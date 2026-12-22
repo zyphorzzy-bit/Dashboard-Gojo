@@ -320,6 +320,10 @@ function App() {
   const [ticketPanel, setTicketPanel] = useState<TicketPanelDraft>({ name: "Atendimento", title: "Central de Atendimento", description: "Selecione abaixo o assunto desejado para abrir um atendimento com nossa equipe.", image: null, channelId: null, menus: [{ id: "principal", placeholder: "Selecione o tipo de atendimento", options: [{ label: "Suporte", description: "Preciso de ajuda.", value: "suporte", emoji: "🎫" }, { label: "Compras", description: "Dúvidas sobre compras.", value: "compras", emoji: "🛒" }, { label: "Pagamento", description: "Problemas com pagamentos.", value: "pagamento", emoji: "💳" }] }] });
   const [securityConfig, setSecurityConfig] =
     useState<SecurityConfig>(DEFAULT_SECURITY);
+  const [blockedWordsDraft, setBlockedWordsDraft] = useState("");
+  useEffect(() => {
+                  <textarea rows={4} disabled={!securityConfig.enabled || !securityConfig.blockedWords.enabled} placeholder="fdp, pnc" value={blockedWordsDraft} onChange={event => setBlockedWordsDraft(event.target.value)} onBlur={() => setSecurityConfig(current => ({ ...current, blockedWords: { ...current.blockedWords, words: [...new Set(blockedWordsDraft.split(/[\n,]+/).map(word => word.trim()).filter(Boolean))].slice(0, 200) } }))} />
+  }, [securityConfig.blockedWords.words]);
   const [identityConfig, setIdentityConfig] = useState<IdentityConfig>(DEFAULT_IDENTITY);
   const [identityCapabilities, setIdentityCapabilities] = useState<IdentityCapabilities>({ avatar: false, banner: false, name: false, bio: false });
   const [logsConfig, setLogsConfig] = useState<LogsDashboard | null>(null);
