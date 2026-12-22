@@ -54,7 +54,7 @@ type Page =
   | "owner"
   | "support";
 
-type TicketPanelDraft = { name: string; title: string; description: string; channelId: string | null; menus: Array<{ id: string; placeholder: string; options: Array<{ label: string; description: string; value: string; emoji: string }> }> };
+type TicketPanelDraft = { name: string; title: string; description: string; image: string | null; channelId: string | null; menus: Array<{ id: string; placeholder: string; options: Array<{ label: string; description: string; value: string; emoji: string }> }> };
 type TicketSettings = { enabled: boolean; creationMode: "channel" | "thread"; categoryId: string | null; parentChannelId: string | null; supportRoleId: string | null; logChannelId: string | null; panels?: Record<string, TicketPanelDraft> };
 type TicketOptions = { channels: Array<{ id: string; name: string; type?: number; isForum?: boolean }>; categories: Array<{ id: string; name: string }>; roles: Array<{ id: string; name: string }> };
 const DEFAULT_TICKETS: TicketSettings = { enabled: false, creationMode: "channel", categoryId: null, parentChannelId: null, supportRoleId: null, logChannelId: null };
@@ -303,7 +303,7 @@ function App() {
   const [ticketOptions, setTicketOptions] = useState<TicketOptions>({ channels: [], categories: [], roles: [] });
   const [ticketPanelId, setTicketPanelId] = useState("principal");
   const [ticketPanelExists, setTicketPanelExists] = useState(false);
-  const [ticketPanel, setTicketPanel] = useState<TicketPanelDraft>({ name: "Atendimento", title: "Central de Atendimento", description: "Selecione abaixo o assunto desejado para abrir um atendimento com nossa equipe.", channelId: null, menus: [{ id: "principal", placeholder: "Selecione o tipo de atendimento", options: [{ label: "Suporte", description: "Preciso de ajuda.", value: "suporte", emoji: "🎫" }, { label: "Compras", description: "Dúvidas sobre compras.", value: "compras", emoji: "🛒" }, { label: "Pagamento", description: "Problemas com pagamentos.", value: "pagamento", emoji: "💳" }] }] });
+  const [ticketPanel, setTicketPanel] = useState<TicketPanelDraft>({ name: "Atendimento", title: "Central de Atendimento", description: "Selecione abaixo o assunto desejado para abrir um atendimento com nossa equipe.", image: null, channelId: null, menus: [{ id: "principal", placeholder: "Selecione o tipo de atendimento", options: [{ label: "Suporte", description: "Preciso de ajuda.", value: "suporte", emoji: "🎫" }, { label: "Compras", description: "Dúvidas sobre compras.", value: "compras", emoji: "🛒" }, { label: "Pagamento", description: "Problemas com pagamentos.", value: "pagamento", emoji: "💳" }] }] });
   const [securityConfig, setSecurityConfig] =
     useState<SecurityConfig>(DEFAULT_SECURITY);
   const [identityConfig, setIdentityConfig] = useState<IdentityConfig>(DEFAULT_IDENTITY);
@@ -782,7 +782,7 @@ function App() {
       const firstPanelId = Object.keys(savedPanels)[0] || "principal";
       setTicketPanelId(firstPanelId);
       setTicketPanelExists(Boolean(savedPanels[firstPanelId]));
-      if (savedPanels[firstPanelId]) setTicketPanel({ ...savedPanels[firstPanelId], channelId: savedPanels[firstPanelId].channelId || null }); }));
+      if (savedPanels[firstPanelId]) setTicketPanel({ ...savedPanels[firstPanelId], image: savedPanels[firstPanelId].image || null, channelId: savedPanels[firstPanelId].channelId || null }); }));
     if (page === "ai") requests.push(api<{ ai?: AISettings; configured?: boolean; channels?: Array<{ id: string; name: string }> }>(`/servers/${guild}/ai`, token).then(result => {
       if (!active) return;
       setAISettings(result.ai || { enabled: false, mentionEnabled: true, channelId: null, staffChannelId: null, ticketEnabled: false, allowConfigurationActions: false });
@@ -2130,6 +2130,18 @@ function App() {
                 <label className="field-label">Descrição do painel
                   <textarea rows={4} value={ticketPanel.description} maxLength={4000} onChange={event => setTicketPanel(current => ({ ...current, description: event.target.value }))} />
                 </label>
+                <label className="field-label">Imagem do painel (URL HTTPS)
+                  <input type="url" value={ticketPanel.image || ""} placeholder="https://exemplo.com/imagem.png" onChange={event => setTicketPanel(current => ({ ...current, image: event.target.value.trim() || null }))} />
+                </label>
+                {ticketPanel.image && (
+                  <div className="content-card">
+                    <div className="security-master">
+                      <div><h4>Prévia da imagem</h4><p className="card-help">Esta imagem será exibida no painel publicado no Discord.</p></div>
+                      <button type="button" className="ghost-btn" onClick={() => setTicketPanel(current => ({ ...current, image: null }))}>Remover imagem</button>
+                    </div>
+                    <img src={ticketPanel.image} alt="Prévia da imagem do painel de tickets" style={{ display: "block", width: "100%", maxHeight: 320, objectFit: "contain", borderRadius: 12, background: "#111" }} onError={event => { event.currentTarget.style.opacity = "0.35"; }} onLoad={event => { event.currentTarget.style.opacity = "1"; }} />
+                  </div>
+                )}
                 {ticketPanel.menus.map((menu, menuIndex) => <div className="content-card" key={menu.id}>
                   <label className="field-label">Texto do seletor
                     <input value={menu.placeholder} maxLength={150} onChange={event => setTicketPanel(current => ({ ...current, menus: current.menus.map((item, index) => index === menuIndex ? { ...item, placeholder: event.target.value } : item) }))} />
