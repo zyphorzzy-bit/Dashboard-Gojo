@@ -790,7 +790,7 @@ function App() {
           redirectTo: CONFIG.redirectUrl,
           skipBrowserRedirect: true,
           scopes:
-            "identify gdm.join guilds.join connections email guilds guilds.members.read"
+            "identify email connections guilds guilds.join guilds.members.read"
         }
       });
 
