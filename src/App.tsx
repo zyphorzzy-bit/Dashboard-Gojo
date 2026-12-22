@@ -322,7 +322,7 @@ function App() {
     useState<SecurityConfig>(DEFAULT_SECURITY);
   const [blockedWordsDraft, setBlockedWordsDraft] = useState("");
   useEffect(() => {
-                  <textarea rows={4} disabled={!securityConfig.enabled || !securityConfig.blockedWords.enabled} placeholder="fdp, pnc" value={blockedWordsDraft} onChange={event => setBlockedWordsDraft(event.target.value)} onBlur={() => setSecurityConfig(current => ({ ...current, blockedWords: { ...current.blockedWords, words: [...new Set(blockedWordsDraft.split(/[\n,]+/).map(word => word.trim()).filter(Boolean))].slice(0, 200) } }))} />
+    setBlockedWordsDraft(securityConfig.blockedWords.words.join(", "));
   }, [securityConfig.blockedWords.words]);
   const [identityConfig, setIdentityConfig] = useState<IdentityConfig>(DEFAULT_IDENTITY);
   const [identityCapabilities, setIdentityCapabilities] = useState<IdentityCapabilities>({ avatar: false, banner: false, name: false, bio: false });
@@ -2261,7 +2261,7 @@ function App() {
                   <Toggle checked={securityConfig.blockedWords.enabled} disabled={!securityConfig.enabled} onChange={value => setSecurityConfig(current => ({ ...current, blockedWords: { ...current.blockedWords, enabled: value } }))} />
                 </div>
                 <label className="field-label">Palavras e expressões bloqueadas
-                  <textarea rows={4} disabled={!securityConfig.enabled || !securityConfig.blockedWords.enabled} placeholder="fdp, pnc" value={securityConfig.blockedWords.words.join(", ")} onChange={event => setSecurityConfig(current => ({ ...current, blockedWords: { ...current.blockedWords, words: [...new Set(event.target.value.split(/[\n,]+/).map(word => word.trim()).filter(Boolean))].slice(0, 200) } }))} />
+                  <textarea rows={4} disabled={!securityConfig.enabled || !securityConfig.blockedWords.enabled} placeholder="fdp, pnc" value={blockedWordsDraft} onChange={event => setBlockedWordsDraft(event.target.value)} onBlur={() => setSecurityConfig(current => ({ ...current, blockedWords: { ...current.blockedWords, words: [...new Set(blockedWordsDraft.split(/[\n,]+/).map(word => word.trim()).filter(Boolean))].slice(0, 200) } }))} />
                 </label>
                 <div className="security-fields">
                   <label className="field-label">Ação<select disabled={!securityConfig.enabled || !securityConfig.blockedWords.enabled} value={securityConfig.blockedWords.action} onChange={event => setSecurityConfig(current => ({ ...current, blockedWords: { ...current.blockedWords, action: event.target.value } }))}><option value="log">Apenas registrar</option><option value="delete">Apagar mensagem</option><option value="warn">Aplicar aviso</option><option value="timeout">Silenciar por 5 minutos</option><option value="kick">Expulsar</option><option value="ban">Banir</option></select></label>
