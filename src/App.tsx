@@ -2215,12 +2215,12 @@ function App() {
                 <div className="anti-head">
                   <div>
                     <div className="anti-title-line"><h3>Filtro de palavras</h3><span className={`status-pill ${securityConfig.blockedWords.enabled ? "is-on" : "is-off"}`}>{securityConfig.blockedWords.enabled ? "ATIVO" : "DESATIVADO"}</span></div>
-                    <p className="card-help">Bloqueia termos que você cadastrar. Uma palavra ou expressão por linha; ignora maiúsculas e minúsculas.</p>
+                    <p className="card-help">Cadastre várias palavras separando por vírgula. Exemplo: fdp, pnc. Também aceita uma por linha.</p>
                   </div>
                   <Toggle checked={securityConfig.blockedWords.enabled} disabled={!securityConfig.enabled} onChange={value => setSecurityConfig(current => ({ ...current, blockedWords: { ...current.blockedWords, enabled: value } }))} />
                 </div>
                 <label className="field-label">Palavras e expressões bloqueadas
-                  <textarea rows={6} disabled={!securityConfig.enabled || !securityConfig.blockedWords.enabled} placeholder={"termo proibido\nsegunda expressão"} value={securityConfig.blockedWords.words.join("\n")} onChange={event => setSecurityConfig(current => ({ ...current, blockedWords: { ...current.blockedWords, words: [...new Set(event.target.value.split("\n").map(word => word.trim()).filter(Boolean))].slice(0, 200) } }))} />
+                  <textarea rows={4} disabled={!securityConfig.enabled || !securityConfig.blockedWords.enabled} placeholder="fdp, pnc" value={securityConfig.blockedWords.words.join(", ")} onChange={event => setSecurityConfig(current => ({ ...current, blockedWords: { ...current.blockedWords, words: [...new Set(event.target.value.split(/[\n,]+/).map(word => word.trim()).filter(Boolean))].slice(0, 200) } }))} />
                 </label>
                 <div className="security-fields">
                   <label className="field-label">Ação<select disabled={!securityConfig.enabled || !securityConfig.blockedWords.enabled} value={securityConfig.blockedWords.action} onChange={event => setSecurityConfig(current => ({ ...current, blockedWords: { ...current.blockedWords, action: event.target.value } }))}><option value="log">Apenas registrar</option><option value="delete">Apagar mensagem</option><option value="warn">Aplicar aviso</option><option value="timeout">Silenciar por 5 minutos</option><option value="kick">Expulsar</option><option value="ban">Banir</option></select></label>
