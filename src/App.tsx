@@ -12,7 +12,7 @@ import {
 const CONFIG = {
   supabaseUrl: "https://jeroibymnfywfosihilh.supabase.co",
   supabaseKey: "sb_publishable_rUZMY2pM6d-jjYhVTiSQUg_7AfhBl1y",
-  redirectUrl: "https://zyphorzzy-bit.github.io/zyphor-dashboard/",
+  redirectUrl: "https://zyphorzzy-bit.github.io/Dashboard-Gojo/",
   apiUrl: "https://gojo-zyphor.fadehost.app",
   supportUrl: "https://discord.gg/7NMvAFPNgD",
   ownerId: "1533306874513068093"
