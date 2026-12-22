@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#090d11" />
+    <meta
+      name="description"
+      content="ZYPhor Dashboard — Central de gerenciamento do Gojo."
+    />
+    <title>ZYPhor Dashboard</title>
+
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body,
+      #root {
+        margin: 0;
+        min-height: 100%;
+        width: 100%;
+        background: #090d11;
+      }
+
+      body {
+        color: #f4f8fa;
+        font-family: Inter, system-ui, Arial, sans-serif;
+      }
+
+      #startup {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        text-align: center;
+      }
+
+      .startup-content {
+        max-width: 420px;
+      }
+
+      .startup-logo {
+        width: 58px;
+        height: 58px;
+        display: grid;
+        place-items: center;
+        margin: 0 auto 20px;
+        border: 1px solid #28505a;
+        border-radius: 18px;
+        background: #102027;
+        color: #67e8f9;
+        font-size: 25px;
+        font-weight: 900;
+      }
+
+      .startup-content h1 {
+        margin: 0 0 10px;
+        font-size: 25px;
+      }
+
+      .startup-content p {
+        color: #91a3ad;
+        font-size: 14px;
+        line-height: 1.6;
+      }
+
+      .startup-loader {
+        width: 25px;
+        height: 25px;
+        margin: 24px auto 0;
+        border: 3px solid #263941;
+        border-top-color: #67e8f9;
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+      }
+
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <div id="root">
+      <div id="startup">
+        <div class="startup-content">
+          <div class="startup-logo">Z</div>
+          <h1>ZYPhor Dashboard</h1>
+          <p>Iniciando a central de gerenciamento do Gojo...</p>
+          <div class="startup-loader"></div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./src/main.tsx"></script>
+  </body>
+</html>
