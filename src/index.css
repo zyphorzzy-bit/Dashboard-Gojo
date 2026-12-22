@@ -1766,3 +1766,14 @@ textarea[readonly] {
     line-height: 1.7;
   }
 }
+
+/* AJUSTES DE NAVEGAÇÃO — MOBILE/TABLET */
+html { min-height: 100%; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+body, #root, .app-shell { min-height: 100vh; min-height: 100dvh; width: 100%; max-width: 100%; overflow-x: clip; }
+body { overflow-y: auto; overscroll-behavior-y: auto; touch-action: pan-y pan-x; }
+.main-area { min-width: 0; width: auto; max-width: 100%; overflow-x: clip; }
+.page-content { width: 100%; min-width: 0; overflow-x: clip; }
+.content-card, .anti-card, .security-fields, .form-grid { min-width: 0; max-width: 100%; }
+input, textarea, select, button { max-width: 100%; }
+@media (max-width: 850px) { .main-area { margin-left: 0; } .page-content { padding-left: 14px; padding-right: 14px; } }
+@media (max-width: 600px) { .page-content { padding-left: 10px; padding-right: 10px; padding-bottom: max(36px, env(safe-area-inset-bottom)); } .content-card { padding-left: 14px; padding-right: 14px; } .security-fields { grid-template-columns: minmax(0, 1fr); } }
