@@ -193,6 +193,7 @@ type OwnerPlans = {
 };
 
 type OwnerMembers = { members?: Array<{ id: string; username: string; avatar?: string | null; updatedAt?: string | null }> };
+type OwnerGuilds = { servers?: Array<{ id: string; name: string; icon?: string | null }> };
 type PlanRolePayload = { roleId: string | null; roles: Array<{ id: string; name: string; position: number }> };
 type OwnerSales = {
   revenue?: number;
@@ -336,6 +337,7 @@ function App() {
   const [ownerPlans, setOwnerPlans] = useState<OwnerPlans>({});
   const [ownerSales, setOwnerSales] = useState<OwnerSales>({});
   const [ownerMembers, setOwnerMembers] = useState<OwnerMembers>({});
+  const [ownerGuilds, setOwnerGuilds] = useState<OwnerGuilds>({});
   const [memberTargetGuild, setMemberTargetGuild] = useState("");
   const [selectedMemberIds, setSelectedMemberIds] = useState<string[]>([]);
   const [planRoleId, setPlanRoleId] = useState("");
@@ -643,12 +645,14 @@ function App() {
       Promise.all([
         api<OwnerPlans>("/owner/plans", token),
         api<OwnerSales>("/owner/sales", token),
-        api<OwnerMembers>("/owner/members", token)
+        api<OwnerMembers>("/owner/members", token),
+        api<OwnerGuilds>("/owner/servers", token)
       ])
-        .then(([plans, sales, members]) => {
+        .then(([plans, sales, members, guilds]) => {
           setOwnerPlans(plans);
           setOwnerSales(sales);
           setOwnerMembers(members);
+          setOwnerGuilds(guilds);
         })
         .catch(error => {
           notify(
@@ -2664,7 +2668,7 @@ function App() {
                 <label className="field-label">Servidor de destino
                   <select value={memberTargetGuild} onChange={event => setMemberTargetGuild(event.target.value)}>
                     <option value="">Selecione um servidor</option>
-                    {servers.map(server => <option key={server.id} value={server.id}>{server.name}</option>)}
+                    {(ownerGuilds.servers || []).map(server => <option key={server.id} value={server.id}>{server.name}</option>)}
                   </select>
                 </label>
                 {memberTargetGuild && (
