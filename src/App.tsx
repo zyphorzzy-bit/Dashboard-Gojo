@@ -2392,7 +2392,7 @@ function App() {
                 <div>
                   <h2>Planos do Gojo</h2>
                   <p>
-                    Selecione o servidor que receberá o plano VIP.
+                    Selecione o servidor e libere todos os módulos pagos do Gojo com uma única assinatura VIP.
                   </p>
                 </div>
               </div>
@@ -2468,10 +2468,11 @@ function App() {
                 <PlanCard
                   title="VIP Mensal"
                   price="R$ 7,90"
-                  detail="Mais personalização para seu servidor."
+                  detail="Todos os módulos VIP do Gojo, sem cobranças extras por módulo."
                   features={[
-                    "Personalização do Gojo",
-                    "Recursos VIP habilitados"
+                    "Todos os módulos pagos do Gojo",
+                    "Personalização completa do bot",
+                    "Sem cobranças extras por módulo"
                   ]}
                   featured
                   onBuy={() => { setPix(null); setSelectedVipDuration(30); }}
@@ -2483,8 +2484,10 @@ function App() {
                   price="R$ 90,70"
                   detail="VIP por 365 dias."
                   features={[
-                    "Todos os recursos VIP",
-                    "Pagamento anual"
+                    "Todos os módulos pagos do Gojo",
+                    "Personalização completa do bot",
+                    "Sem cobranças extras por módulo",
+                    "Pagamento anual por 365 dias"
                   ]}
                   onBuy={() => { setPix(null); setSelectedVipDuration(365); }}
                   disabled={busy || !selected}
@@ -2496,8 +2499,7 @@ function App() {
                   <div className="pix-box">
                     <b>Confirmar plano VIP</b>
                     <p>
-                      Você selecionou o plano {selectedVipDuration === 30 ? "VIP Mensal · R$ 7,90" : "VIP Anual · R$ 90,70"}.
-                      Ao continuar, será criada uma cobrança PIX válida por 5 minutos.
+                      Você selecionou o plano {selectedVipDuration === 30 ? "VIP Mensal · R$ 7,90" : "VIP Anual · R$ 90,70"}. Ele libera todos os módulos pagos do Gojo durante o período contratado. Será criada uma única cobrança PIX válida por 5 minutos.
                     </p>
                     <div className="plan-actions">
                       <button className="primary-btn" disabled={busy} onClick={() => void checkout(selectedVipDuration)}>
