@@ -104,7 +104,7 @@ type AutomationPayload = {
 };
 type SniperDashboard = { enabled: boolean; forumId: string | null };
 type AISettings = { enabled: boolean; mentionEnabled?: boolean; channelId: string | null; staffChannelId: string | null; ticketEnabled: boolean; allowConfigurationActions: boolean };
-type InstagramSettings = { enabled: boolean; approvalRequired: boolean; feedChannelId: string | null };
+type InstagramSettings = { enabled: boolean; approvalRequired: boolean; feedChannelId: string | null; submissionChannelId: string | null };
 type InstagramPost = { id: string; authorId: string; caption: string; mediaUrl: string | null; status: string; createdAt: number };
 type AntiBanSettings = { enabled: boolean; protectedRoleId: string | null; authorizedRoleId: string | null };
 type EmojiSettings = { like: string; trash: string; instagram: string; heart: string; link: string };
@@ -312,7 +312,7 @@ function App() {
   const [aiSettings, setAISettings] = useState<AISettings>({ enabled: false, mentionEnabled: true, channelId: null, staffChannelId: null, ticketEnabled: false, allowConfigurationActions: false });
   const [aiConfigured, setAIConfigured] = useState(false);
   const [aiChannels, setAIChannels] = useState<Array<{ id: string; name: string }>>([]);
-  const [instagramSettings, setInstagramSettings] = useState<InstagramSettings>({ enabled: true, approvalRequired: false, feedChannelId: null });
+  const [instagramSettings, setInstagramSettings] = useState<InstagramSettings>({ enabled: false, approvalRequired: false, feedChannelId: null, submissionChannelId: null });
   const [emojiSettings, setEmojiSettings] = useState<EmojiSettings>({ like: "❤️", trash: "🗑️", instagram: "📸", heart: "💗", link: "🔗" });
   const [instagramPosts, setInstagramPosts] = useState<InstagramPost[]>([]);
   const [antiBanSettings, setAntiBanSettings] = useState<AntiBanSettings>({ enabled: false, protectedRoleId: null, authorizedRoleId: null });
@@ -1887,9 +1887,14 @@ function App() {
               {!selected ? <Empty title="Selecione um servidor" detail="Escolha um servidor para configurar o feed." /> : <>
               <div className="content-card">
                 <div className="security-master"><div><h3>Feed da comunidade</h3><p className="card-help">Ativa ou desativa as publicações do Instagram interno do Gojo.</p></div><Toggle checked={instagramSettings.enabled} onChange={value => void saveInstagramSettings({ ...instagramSettings, enabled: value })} /></div>
-                <label className="field-label">Canal onde as publicações aparecem
+                <label className="field-label">Canal do feed (onde as publicações aparecem)
                   <select disabled={!instagramSettings.enabled} value={instagramSettings.feedChannelId || ""} onChange={event => void saveInstagramSettings({ ...instagramSettings, feedChannelId: event.target.value || null })}>
                     <option value="">Selecione um canal</option>{aiChannels.map(ch => <option key={ch.id} value={ch.id}>#{ch.name}</option>)}
+                  </select>
+                </label>
+                <label className="field-label">Canal de envio (somente mensagens daqui viram publicações)
+                  <select disabled={!instagramSettings.enabled} value={instagramSettings.submissionChannelId || ""} onChange={event => void saveInstagramSettings({ ...instagramSettings, submissionChannelId: event.target.value || null })}>
+                    <option value="">Desativado — não importar mensagens</option>{aiChannels.map(ch => <option key={ch.id} value={ch.id}>#{ch.name}</option>)}
                   </select>
                 </label>
                 <div className="security-master"><span>Exigir aprovação da staff antes de publicar</span><Toggle checked={instagramSettings.approvalRequired} disabled={!instagramSettings.enabled} onChange={value => void saveInstagramSettings({ ...instagramSettings, approvalRequired: value })} /></div>
