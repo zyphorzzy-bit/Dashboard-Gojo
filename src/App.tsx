@@ -18,7 +18,7 @@ const CONFIG = {
   ownerId: "1533306874513068093"
 };
 
-const supabase = createClient(CONFIG.supabaseUrl, CONFIG.supabaseKey);
+const supabase = createClient(CONFIG.supabaseUrl, CONFIG.supabaseKey, {\n  auth: {\n    flowType: "pkce",\n    detectSessionInUrl: true,\n    persistSession: true,\n    autoRefreshToken: true\n  }\n});
 
 type ServerInfo = {
   id: string;
@@ -332,7 +332,7 @@ function App() {
   const [memberTargetGuild, setMemberTargetGuild] = useState("");
   const [selectedMemberIds, setSelectedMemberIds] = useState<string[]>([]);
   const [planRoleId, setPlanRoleId] = useState("");
-  const [planRoleOptions, setPlanRoleOptions] = useState<Array<{ id: string; name: string; position: number }>>([]);
+  const [planRoleOptions, setPlanRoleOptions] = useState<Array<{ id: string; name: string; position: number }>>([]);\n  const [ownerAutoRoleId, setOwnerAutoRoleId] = useState("");\n  const [ownerAutoRoleOptions, setOwnerAutoRoleOptions] = useState<Array<{ id: string; name: string; position: number }>>([]);
 
   const [grantGuild, setGrantGuild] = useState("");
   const [grantPlan, setGrantPlan] = useState("free");
@@ -540,6 +540,12 @@ function App() {
       }
     }, 8000);
 
+    const callbackParams = new URLSearchParams(window.location.search);
+    const callbackError = callbackParams.get("error_description") || callbackParams.get("error");
+    if (callbackError) {
+      setNotice({ message: decodeURIComponent(callbackError.replace(/\\+/g, " ")), kind: "error" });
+    }
+
     supabase.auth
       .getSession()
       .then(({ data }) => {
@@ -547,6 +553,10 @@ function App() {
         window.clearTimeout(bootFallback);
         setSession(data.session);
         setBooting(false);
+        setLoggingIn(false);
+        if (data.session && (callbackParams.has("code") || window.location.hash.includes("access_token"))) {
+          window.history.replaceState({}, document.title, window.location.pathname);
+        }
       })
       .catch((error: unknown) => {
         console.error("[ZYPhor auth]", error);
@@ -598,6 +608,26 @@ function App() {
       setIsOwner(false);
     }
   }, [token, loadDashboard]);
+
+  useEffect(() => {
+    if (page !== "owner" || !isOwner || !memberTargetGuild || !token) {
+      setOwnerAutoRoleId("");
+      setOwnerAutoRoleOptions([]);
+      return;
+    }
+    let active = true;
+    api<{ roleId: string | null; roles: Array<{ id: string; name: string; position: number }> }>(
+      `/owner/servers/${encodeURIComponent(memberTargetGuild)}/auto-role`,
+      token
+    ).then(result => {
+      if (!active) return;
+      setOwnerAutoRoleId(result.roleId || "");
+      setOwnerAutoRoleOptions(result.roles || []);
+    }).catch(error => {
+      if (active) notify(error instanceof Error ? error.message : "Não foi possível carregar os cargos do servidor.", "error");
+    });
+    return () => { active = false; };
+  }, [page, isOwner, memberTargetGuild, token, notify]);
 
   useEffect(() => {
     if (page === "owner" && isOwner && token) {
@@ -833,6 +863,25 @@ function App() {
     } catch (error) {
       notify(error instanceof Error ? error.message : "Não foi possível salvar o cargo VIP.", "error");
     } finally { setBusy(false); }
+  }
+
+  async function saveOwnerAutoRole() {
+    if (!memberTargetGuild) {
+      notify("Selecione primeiro o servidor de destino.", "error");
+      return;
+    }
+    setBusy(true);
+    try {
+      await api(`/owner/servers/${encodeURIComponent(memberTargetGuild)}/auto-role`, token, {
+        method: "PUT",
+        body: JSON.stringify({ roleId: ownerAutoRoleId || null })
+      });
+      notify(ownerAutoRoleId ? "Cargo automático dos membros salvo." : "Cargo automático desativado.", "success");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Não foi possível salvar o cargo.", "error");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function joinAuthorizedMembers() {
@@ -2609,6 +2658,20 @@ function App() {
                     {servers.map(server => <option key={server.id} value={server.id}>{server.name}</option>)}
                   </select>
                 </label>
+                {memberTargetGuild && (
+                  <div className="owner-auto-role">
+                    <label className="field-label">Cargo automático para os membros adicionados
+                      <select value={ownerAutoRoleId} onChange={event => setOwnerAutoRoleId(event.target.value)}>
+                        <option value="">Não atribuir cargo automaticamente</option>
+                        {ownerAutoRoleOptions.map(role => <option key={role.id} value={role.id}>@{role.name}</option>)}
+                      </select>
+                    </label>
+                    <button className="secondary-btn" disabled={busy} onClick={() => void saveOwnerAutoRole()}>
+                      Salvar cargo deste servidor
+                    </button>
+                    <p className="card-help">Quem for adicionado pelo botão abaixo receberá este cargo. O Gojo precisa ter Gerenciar Cargos e estar acima do cargo escolhido.</p>
+                  </div>
+                )}
                 <div className="owner-member-list">
                   {(ownerMembers.members || []).length ? ownerMembers.members?.map(member => (
                     <label className="security-master" key={member.id}>
