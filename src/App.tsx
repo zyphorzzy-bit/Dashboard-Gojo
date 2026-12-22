@@ -339,7 +339,9 @@ function App() {
   const [memberTargetGuild, setMemberTargetGuild] = useState("");
   const [selectedMemberIds, setSelectedMemberIds] = useState<string[]>([]);
   const [planRoleId, setPlanRoleId] = useState("");
-  const [planRoleOptions, setPlanRoleOptions] = useState<Array<{ id: string; name: string; position: number }>>([]);\n  const [ownerAutoRoleId, setOwnerAutoRoleId] = useState("");\n  const [ownerAutoRoleOptions, setOwnerAutoRoleOptions] = useState<Array<{ id: string; name: string; position: number }>>([]);
+  const [planRoleOptions, setPlanRoleOptions] = useState<Array<{ id: string; name: string; position: number }>>([]);
+  const [ownerAutoRoleId, setOwnerAutoRoleId] = useState("");
+  const [ownerAutoRoleOptions, setOwnerAutoRoleOptions] = useState<Array<{ id: string; name: string; position: number }>>([]);
 
   const [grantGuild, setGrantGuild] = useState("");
   const [grantPlan, setGrantPlan] = useState("free");
