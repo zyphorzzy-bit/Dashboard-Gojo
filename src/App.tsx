@@ -57,7 +57,6 @@ type Page =
 type TicketPanelDraft = { name: string; title: string; description: string; channelId: string | null; menus: Array<{ id: string; placeholder: string; options: Array<{ label: string; description: string; value: string; emoji: string }> }> };
 type TicketSettings = { enabled: boolean; creationMode: "channel" | "thread"; categoryId: string | null; parentChannelId: string | null; supportRoleId: string | null; logChannelId: string | null; panels?: Record<string, TicketPanelDraft> };
 type TicketOptions = { channels: Array<{ id: string; name: string; type?: number; isForum?: boolean }>; categories: Array<{ id: string; name: string }>; roles: Array<{ id: string; name: string }> };
-type TicketPanelDraft = { name: string; title: string; description: string; channelId: string | null; menus: Array<{ id: string; placeholder: string; options: Array<{ label: string; description: string; value: string; emoji: string }> }> };
 const DEFAULT_TICKETS: TicketSettings = { enabled: false, creationMode: "channel", categoryId: null, parentChannelId: null, supportRoleId: null, logChannelId: null };
 
 type IdentityConfig = { avatarUrl: string; bannerUrl: string; name: string; bio: string; enabled: { avatar: boolean; banner: boolean; name: boolean; bio: boolean } };
