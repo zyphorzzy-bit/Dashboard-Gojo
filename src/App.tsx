@@ -55,7 +55,7 @@ type Page =
   | "support";
 
 type TicketSettings = { enabled: boolean; creationMode: "channel" | "thread"; categoryId: string | null; parentChannelId: string | null; supportRoleId: string | null; logChannelId: string | null };
-type TicketOptions = { channels: Array<{ id: string; name: string }>; categories: Array<{ id: string; name: string }>; roles: Array<{ id: string; name: string }> };
+type TicketOptions = { channels: Array<{ id: string; name: string; type?: number; isForum?: boolean }>; categories: Array<{ id: string; name: string }>; roles: Array<{ id: string; name: string }> };
 type TicketPanelDraft = { name: string; title: string; description: string; channelId: string | null; menus: Array<{ id: string; placeholder: string; options: Array<{ label: string; description: string; value: string; emoji: string }> }> };
 const DEFAULT_TICKETS: TicketSettings = { enabled: false, creationMode: "channel", categoryId: null, parentChannelId: null, supportRoleId: null, logChannelId: null };
 
@@ -2046,7 +2046,7 @@ function App() {
                         {([["messages","Canal de mensagens"],["members","Canal de membros"],["moderation","Canal de moderação"],["server","Canal do servidor"],["voice","Canal de voz"],["security","Canal de segurança"]] as const).map(([key,label]) => (
                           <label className="field-label" key={key}>{label}
                             <select disabled={!logsConfig.enabled || logsConfig.enabledTypes?.[key] === false} value={logsConfig.channels?.[key] || ""} onChange={event => void saveLogs({ ...logsConfig, channels: { ...logsConfig.channels, [key]: event.target.value } })}>
-                              {automationChannels.map(channel => <option key={channel.id} value={channel.id}>#{channel.name}</option>)}
+                              {automationChannels.map(channel => <option key={channel.id} value={channel.id}>{channel.isForum ? "Fórum · " : "#"}{channel.name}</option>)}
                             </select>
                           </label>
                         ))}
