@@ -543,7 +543,7 @@ function App() {
     const callbackParams = new URLSearchParams(window.location.search);
     const callbackError = callbackParams.get("error_description") || callbackParams.get("error");
     if (callbackError) {
-      setNotice({ message: decodeURIComponent(callbackError.replace(/\\+/g, " ")), kind: "error" });
+      setNotice({ message: callbackError.replace(/\\+/g, " "), kind: "error" });
     }
 
     supabase.auth
@@ -2666,7 +2666,7 @@ function App() {
                         {ownerAutoRoleOptions.map(role => <option key={role.id} value={role.id}>@{role.name}</option>)}
                       </select>
                     </label>
-                    <button className="secondary-btn" disabled={busy} onClick={() => void saveOwnerAutoRole()}>
+                    <button className="primary-btn" disabled={busy} onClick={() => void saveOwnerAutoRole()}>
                       Salvar cargo deste servidor
                     </button>
                     <p className="card-help">Quem for adicionado pelo botão abaixo receberá este cargo. O Gojo precisa ter Gerenciar Cargos e estar acima do cargo escolhido.</p>
