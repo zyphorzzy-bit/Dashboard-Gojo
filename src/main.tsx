@@ -1,6 +1,7 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
+import CheckoutPage from "./Checkout";
 import "./index.css";
 
 class DashboardErrorBoundary extends React.Component<
@@ -75,7 +76,7 @@ ReactDOM.createRoot(
 ).render(
   <React.StrictMode>
     <DashboardErrorBoundary>
-      <App />
+      {new URLSearchParams(window.location.search).has("checkout") ? <CheckoutPage /> : <App />}
     </DashboardErrorBoundary>
   </React.StrictMode>
 );
