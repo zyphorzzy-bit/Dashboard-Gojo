@@ -1,0 +1,2869 @@
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import type { ReactNode } from "react";
+import { createClient, type Session } from "@supabase/supabase-js";
+import {
+  Activity, ArrowUpRight, Bot, Check, ChevronDown, CircleHelp,
+  CreditCard, Crown, Gauge, LayoutDashboard, LogOut, Menu,
+  RefreshCw, Server, Settings, Shield, ShieldCheck, ShoppingBag,
+  Sparkles, Users, X, Zap
+} from "lucide-react";
+
+const CONFIG = {
+  supabaseUrl: "https://jeroibymnfywfosihilh.supabase.co",
+  supabaseKey: "sb_publishable_rUZMY2pM6d-jjYhVTiSQUg_7AfhBl1y",
+  redirectUrl: "https://zyphorzzy-bit.github.io/zyphor-dashboard/",
+  apiUrl: "https://gojo-zyphor.fadehost.app",
+  supportUrl: "https://discord.gg/7NMvAFPNgD",
+  ownerId: "1533306874513068093"
+};
+
+const supabase = createClient(CONFIG.supabaseUrl, CONFIG.supabaseKey);
+
+type ServerInfo = {
+  id: string;
+  name: string;
+  icon?: string | null;
+  memberCount?: number;
+  plan?: string;
+  permissions?: string;
+  owner?: boolean;
+};
+
+type Page =
+  | "overview"
+  | "servers"
+  | "settings"
+  | "security"
+  | "tickets"
+  | "automation"
+  | "ai"
+  | "instagram"
+  | "antiBan"
+  | "welcome"
+  | "identity"
+  | "plans"
+  | "store"
+  | "owner"
+  | "support";
+
+type TicketSettings = { enabled: boolean; creationMode: "channel" | "thread"; categoryId: string | null; parentChannelId: string | null; supportRoleId: string | null; logChannelId: string | null };
+type TicketOptions = { channels: Array<{ id: string; name: string }>; categories: Array<{ id: string; name: string }>; roles: Array<{ id: string; name: string }> };
+const DEFAULT_TICKETS: TicketSettings = { enabled: false, creationMode: "channel", categoryId: null, parentChannelId: null, supportRoleId: null, logChannelId: null };
+
+type IdentityConfig = { avatarUrl: string; bannerUrl: string; name: string; bio: string; enabled: { avatar: boolean; banner: boolean; name: boolean; bio: boolean } };
+const DEFAULT_IDENTITY: IdentityConfig = { avatarUrl: "", bannerUrl: "", name: "", bio: "", enabled: { avatar: false, banner: false, name: false, bio: false } };
+type IdentityCapabilities = { avatar: boolean; banner: boolean; name: boolean; bio: boolean };
+
+type SecurityConfig = {
+  enabled: boolean;
+  antiSpam: { enabled: boolean; maxMessages: number; intervalMs: number; deleteMessages: boolean; action: string };
+  antiFlood: { enabled: boolean; maxDuplicates: number; intervalMs: number; deleteMessages: boolean; action: string };
+  antiLinks: { enabled: boolean; blockInvites: boolean; blockExternalLinks: boolean; allowedDomains: string[]; deleteMessages: boolean; action: string };
+  antiMentions: { enabled: boolean; maxMentions: number; deleteMessages: boolean; action: string };
+  blockedWords: { enabled: boolean; words: string[]; deleteMessages: boolean; action: string };
+  ignoredChannels: string[];
+  ignoredRoles: string[];
+  whitelist: string[];
+  logChannelId: string | null;
+};
+
+const DEFAULT_SECURITY: SecurityConfig = {
+  enabled: true,
+  antiSpam: { enabled: true, maxMessages: 6, intervalMs: 5000, deleteMessages: true, action: "timeout" },
+  antiFlood: { enabled: true, maxDuplicates: 4, intervalMs: 10000, deleteMessages: true, action: "timeout" },
+  antiLinks: { enabled: false, blockInvites: true, blockExternalLinks: false, allowedDomains: [], deleteMessages: true, action: "warn" },
+  antiMentions: { enabled: true, maxMentions: 5, deleteMessages: true, action: "timeout" },
+  blockedWords: { enabled: false, words: [], deleteMessages: true, action: "warn" },
+  ignoredChannels: [],
+  ignoredRoles: [],
+  whitelist: [],
+  logChannelId: null
+};
+
+type LogsDashboard = {
+  enabled: boolean;
+  categoryId: string | null;
+  channels: Record<string, string>;
+  enabledTypes: Record<string, boolean>;
+  accessRoleIds: string[];
+  ignoredChannels: string[];
+  retentionDays: number;
+};
+type AutomationPayload = {
+  logs?: LogsDashboard;
+  roles?: Array<{ id: string; name: string }>;
+  channels?: Array<{ id: string; name: string }>;
+};
+type SniperDashboard = { enabled: boolean; forumId: string | null };
+type AISettings = { enabled: boolean; mentionEnabled?: boolean; channelId: string | null; staffChannelId: string | null; ticketEnabled: boolean; allowConfigurationActions: boolean };
+type InstagramSettings = { enabled: boolean; approvalRequired: boolean; feedChannelId: string | null };
+type InstagramPost = { id: string; authorId: string; caption: string; mediaUrl: string | null; status: string; createdAt: number };
+type AntiBanSettings = { enabled: boolean; protectedRoleId: string | null; authorizedRoleId: string | null };
+type EmojiSettings = { like: string; trash: string; instagram: string; heart: string; link: string };
+
+type Notice = {
+  message: string;
+  kind: "success" | "error" | "info";
+};
+
+type ApiError = {
+  error?: unknown;
+  message?: unknown;
+};
+
+function readableApiMessage(value: unknown): string {
+  if (typeof value === "string" && value.trim()) return value.trim();
+
+  if (value && typeof value === "object") {
+    const item = value as Record<string, unknown>;
+    for (const key of ["message", "error", "detail", "descricao", "description", "msg"]) {
+      const nested = item[key];
+      if (typeof nested === "string" && nested.trim()) return nested.trim();
+      if (nested && typeof nested === "object") {
+        const message = readableApiMessage(nested);
+        if (message) return message;
+      }
+    }
+
+    try {
+      return JSON.stringify(value);
+    } catch {
+      return "A API retornou um erro em formato desconhecido.";
+    }
+  }
+
+  return value == null ? "" : String(value);
+}
+
+type ServerPayload = {
+  server?: {
+    settings?: {
+      settings?: Record<string, unknown>;
+      prefix?: string;
+      language?: string;
+      [key: string]: unknown;
+    };
+    plan?: {
+      id?: string;
+      expiresAt?: string;
+    };
+    [key: string]: unknown;
+  };
+};
+
+type ServerOptions = {
+  channels: Array<{
+    id: string;
+    name: string;
+    type: number;
+    parentId: string | null;
+  }>;
+  roles: Array<{
+    id: string;
+    name: string;
+    position: number;
+  }>;
+  members: Array<{
+    id: string;
+    username: string;
+    displayName: string;
+  }>;
+  permissions?: {
+    managerUserId?: string | null;
+    managerRoleId?: string | null;
+  };
+  canSetManager?: boolean;
+};
+
+type OwnerPlans = {
+  servers?: Array<{
+    guildId: string;
+    serverName?: string;
+    plan?: string;
+    expiresAt?: string;
+  }>;
+};
+
+type OwnerMembers = { members?: Array<{ id: string; username: string; avatar?: string | null; updatedAt?: string | null }> };
+type PlanRolePayload = { roleId: string | null; roles: Array<{ id: string; name: string; position: number }> };
+type OwnerSales = {
+  revenue?: number;
+  sales?: Array<{
+    customerName?: string;
+    userId?: string;
+    amount?: number;
+    status?: string;
+  }>;
+};
+
+async function api<T>(
+  path: string,
+  token: string,
+  init: RequestInit = {}
+): Promise<T> {
+  const headers = new Headers(init.headers);
+
+  headers.set("Authorization", `Bearer ${token}`);
+  headers.set("Accept", "application/json");
+
+  if (init.body) {
+    headers.set("Content-Type", "application/json");
+  }
+
+  let response: Response;
+
+  try {
+    response = await fetch(`${CONFIG.apiUrl}/api${path}`, {
+      ...init,
+      headers,
+      cache: "no-store"
+    });
+  } catch {
+    throw new Error(
+      "Não foi possível conectar à API do Gojo. Verifique se o bot está online."
+    );
+  }
+
+  const result = await response.json().catch(() => ({})) as ApiError & T;
+
+  if (!response.ok || result.error) {
+    const apiMessage = readableApiMessage(result.error) ||
+      readableApiMessage(result.message);
+
+    throw new Error(
+      apiMessage || `Erro na API (${response.status})`
+    );
+  }
+
+  return result as T;
+}
+
+const money = (value: unknown) =>
+  Number(value || 0).toLocaleString("pt-BR", {
+    style: "currency",
+    currency: "BRL"
+  });
+
+const avatarUrl = (server: ServerInfo) => server.icon || "";
+
+const moduleGroups = [
+  {
+    title: "Servidor",
+    items: [
+      ["settings", "Configurações", Settings],
+      ["moderation", "Moderação", Shield],
+      ["security", "Segurança", ShieldCheck],
+      ["tickets", "Tickets", CircleHelp],
+      ["welcome", "Boas-vindas", Users],
+      ["automations", "Automações", Zap]
+    ]
+  },
+  {
+    title: "Comunidade",
+    items: [
+      ["economy", "Economia", CreditCard],
+      ["battle", "Batalhas e cartas", Sparkles],
+      ["music", "Música", Activity],
+      ["levels", "Níveis e conquistas", Crown],
+      ["creator", "Creator", Users],
+      ["store", "Loja", ShoppingBag],
+      ["statistics", "Estatísticas", Gauge]
+    ]
+  }
+] as const;
+
+function App() {
+  const [session, setSession] = useState<Session | null>(null);
+  const [booting, setBooting] = useState(true);
+  const [loggingIn, setLoggingIn] = useState(false);
+
+  const [servers, setServers] = useState<ServerInfo[]>([]);
+  const [isOwner, setIsOwner] = useState(false);
+
+  const [page, setPage] = useState<Page>("overview");
+  const [selected, setSelected] = useState<ServerInfo | null>(null);
+
+  const [serverData, setServerData] =
+    useState<ServerPayload["server"] | null>(null);
+
+  const [serverOptions, setServerOptions] =
+    useState<ServerOptions | null>(null);
+
+  const [ticketSettings, setTicketSettings] = useState<TicketSettings>(DEFAULT_TICKETS);
+  const [ticketOptions, setTicketOptions] = useState<TicketOptions>({ channels: [], categories: [], roles: [] });
+  const [securityConfig, setSecurityConfig] =
+    useState<SecurityConfig>(DEFAULT_SECURITY);
+  const [identityConfig, setIdentityConfig] = useState<IdentityConfig>(DEFAULT_IDENTITY);
+  const [identityCapabilities, setIdentityCapabilities] = useState<IdentityCapabilities>({ avatar: false, banner: false, name: false, bio: false });
+  const [logsConfig, setLogsConfig] = useState<LogsDashboard | null>(null);
+  const [automationRoles, setAutomationRoles] = useState<Array<{ id: string; name: string }>>([]);
+  const [automationChannels, setAutomationChannels] = useState<Array<{ id: string; name: string }>>([]);
+  const [sniperConfig, setSniperConfig] = useState<SniperDashboard>({ enabled: false, forumId: null });
+  const [sniperAvailable, setSniperAvailable] = useState(false);
+  const [aiSettings, setAISettings] = useState<AISettings>({ enabled: false, mentionEnabled: true, channelId: null, staffChannelId: null, ticketEnabled: false, allowConfigurationActions: false });
+  const [aiConfigured, setAIConfigured] = useState(false);
+  const [aiChannels, setAIChannels] = useState<Array<{ id: string; name: string }>>([]);
+  const [instagramSettings, setInstagramSettings] = useState<InstagramSettings>({ enabled: true, approvalRequired: false, feedChannelId: null });
+  const [emojiSettings, setEmojiSettings] = useState<EmojiSettings>({ like: "❤️", trash: "🗑️", instagram: "📸", heart: "💗", link: "🔗" });
+  const [instagramPosts, setInstagramPosts] = useState<InstagramPost[]>([]);
+  const [antiBanSettings, setAntiBanSettings] = useState<AntiBanSettings>({ enabled: false, protectedRoleId: null, authorizedRoleId: null });
+  const [antiBanSetupMode, setAntiBanSetupMode] = useState(false);
+  const [welcomeConfig, setWelcomeConfig] = useState<any>({ enabled: false, format: "v2", channelId: null, title: "Boas-vindas!", message: "Seja bem-vindo(a), {user}! Você é o membro {memberCount} de {server}!", author: "", footer: "", thumbnail: "", image: "", color: 2281199, deleteAfterSeconds: 0, goodbyeEnabled: false, goodbyeFormat: "v2", goodbyeChannelId: null, goodbyeTitle: "Até logo!", goodbyeMessage: "{username} saiu do servidor.", goodbyeImage: "", goodbyeThumbnail: "", goodbyeDeleteAfterSeconds: 0 });
+  const [antiBanRoles, setAntiBanRoles] = useState<Array<{ id: string; name: string; position: number }>>([]);
+
+  const [managerUserId, setManagerUserId] = useState("");
+  const [managerRoleId, setManagerRoleId] = useState("");
+
+  const [busy, setBusy] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  const [notice, setNotice] = useState<Notice | null>(null);
+
+  const [prefix, setPrefix] = useState("z.");
+  const [language, setLanguage] = useState("pt-BR");
+  const [savedSettingsSnapshot, setSavedSettingsSnapshot] = useState("");
+  const [savedSecuritySnapshot, setSavedSecuritySnapshot] = useState("");
+  const [savedIdentitySnapshot, setSavedIdentitySnapshot] = useState("");
+
+  const [ownerPlans, setOwnerPlans] = useState<OwnerPlans>({});
+  const [ownerSales, setOwnerSales] = useState<OwnerSales>({});
+  const [ownerMembers, setOwnerMembers] = useState<OwnerMembers>({});
+  const [memberTargetGuild, setMemberTargetGuild] = useState("");
+  const [selectedMemberIds, setSelectedMemberIds] = useState<string[]>([]);
+  const [planRoleId, setPlanRoleId] = useState("");
+  const [planRoleOptions, setPlanRoleOptions] = useState<Array<{ id: string; name: string; position: number }>>([]);
+
+  const [grantGuild, setGrantGuild] = useState("");
+  const [grantPlan, setGrantPlan] = useState("free");
+  const [grantDays, setGrantDays] = useState("30");
+
+  const [pix, setPix] = useState<{
+    orderId: string;
+    pixCode: string;
+    qrCode?: string;
+    amount: number;
+    duration: number;
+    paymentStatus: string;
+    deliveryStatus: string;
+    [key: string]: unknown;
+  } | null>(null);
+  const [selectedVipDuration, setSelectedVipDuration] = useState<30 | 365 | null>(null);
+  const [pixSecondsLeft, setPixSecondsLeft] = useState(300);
+  const [paymentHistory, setPaymentHistory] = useState<Array<{
+    id: string; type: string; guildName: string; amount: number;
+    paymentStatus: string; deliveryStatus: string; createdAt?: string | null; paidAt?: string | null;
+  }>>([]);
+
+  const token = session?.access_token || "";
+  const user = session?.user;
+
+  const username =
+    user?.user_metadata?.full_name ||
+    user?.user_metadata?.name ||
+    user?.user_metadata?.username ||
+    "Usuário";
+
+  const userAvatar =
+    user?.user_metadata?.avatar_url ||
+    user?.user_metadata?.picture ||
+    "https://cdn.discordapp.com/embed/avatars/0.png";
+
+  const notify = useCallback(
+    (message: string, kind: Notice["kind"] = "info") => {
+      setNotice({ message, kind });
+
+      window.setTimeout(() => {
+        setNotice(current =>
+          current?.message === message ? null : current
+        );
+      }, 4500);
+    },
+    []
+  );
+
+  const loadDashboard = useCallback(
+    async (currentToken: string) => {
+      setBusy(true);
+
+      try {
+        const [serverResponse, ownerResponse] =
+          await Promise.allSettled([
+            api<{ servers?: ServerInfo[] }>(
+              "/servers",
+              currentToken
+            ),
+            api<{ owner?: boolean }>(
+              "/owner/status",
+              currentToken
+            )
+          ]);
+
+        if (serverResponse.status === "fulfilled") {
+          const list = Array.isArray(
+            serverResponse.value.servers
+          )
+            ? serverResponse.value.servers
+            : [];
+
+          setServers(list);
+
+          setSelected(current =>
+            current
+              ? list.find(server => server.id === current.id) || null
+              : null
+          );
+        } else {
+          setServers([]);
+
+          notify(
+            serverResponse.reason instanceof Error
+              ? serverResponse.reason.message
+              : "Não foi possível carregar os servidores.",
+            "error"
+          );
+        }
+
+        setIsOwner(
+          ownerResponse.status === "fulfilled" &&
+          ownerResponse.value.owner === true
+        );
+      } catch (error) {
+        notify(
+          error instanceof Error
+            ? error.message
+            : "Falha ao carregar o dashboard.",
+          "error"
+        );
+      } finally {
+        setBusy(false);
+      }
+    },
+    [notify]
+  );
+
+  const loadServer = useCallback(
+    async (server: ServerInfo) => {
+      setSelected(server);
+      setPage("settings");
+      setBusy(true);
+
+      try {
+        const [result, options, securityResult, identityResult] = await Promise.all([
+          api<ServerPayload>(
+            `/servers/${encodeURIComponent(server.id)}`,
+            token
+          ),
+          api<ServerOptions>(
+            `/servers/${encodeURIComponent(server.id)}/options`,
+            token
+          ).catch(() => ({
+            channels: [],
+            roles: [],
+            members: [],
+            permissions: { managerUserId: null, managerRoleId: null },
+            canSetManager: false
+          })),
+          api<{ security?: SecurityConfig }>(
+            `/servers/${encodeURIComponent(server.id)}/security`,
+            token
+          ).catch(() => ({ security: DEFAULT_SECURITY })),
+          api<{ identity?: IdentityConfig; capabilities?: IdentityCapabilities }>("/servers/" + encodeURIComponent(server.id) + "/identity", token).catch(() => ({ identity: DEFAULT_IDENTITY, capabilities: { avatar: false, banner: false, name: false, bio: false } }))
+        ]);
+
+        const data = result.server || null;
+
+        setServerData(data);
+        setServerOptions(options);
+        const nextSecurity = { ...DEFAULT_SECURITY, ...(securityResult.security || {}) };
+        const nextIdentity = { ...DEFAULT_IDENTITY, ...(identityResult.identity || {}), enabled: { ...DEFAULT_IDENTITY.enabled, ...(identityResult.identity?.enabled || {}) } };
+        setSecurityConfig(nextSecurity);
+        setSavedSecuritySnapshot(JSON.stringify(nextSecurity));
+        setIdentityConfig(nextIdentity);
+        setSavedIdentitySnapshot(JSON.stringify(nextIdentity));
+        setIdentityCapabilities(identityResult.capabilities || { avatar: false, banner: false, name: false, bio: false });
+
+        setManagerUserId(
+          options.permissions?.managerUserId || ""
+        );
+
+        setManagerRoleId(
+          options.permissions?.managerRoleId || ""
+        );
+
+        const settings = data?.settings || {};
+
+        setPrefix(
+          typeof settings.prefix === "string"
+            ? settings.prefix
+            : "z."
+        );
+
+        setLanguage(
+          typeof settings.language === "string"
+            ? settings.language
+            : "pt-BR"
+        );
+        setSavedSettingsSnapshot(JSON.stringify({
+          language: typeof settings.language === "string" ? settings.language : "pt-BR",
+          prefix: typeof settings.prefix === "string" ? settings.prefix : "z.",
+          managerUserId: options.permissions?.managerUserId || "",
+          managerRoleId: options.permissions?.managerRoleId || ""
+        }));
+      } catch (error) {
+        setServerData(null);
+
+        notify(
+          error instanceof Error
+            ? error.message
+            : "Erro ao carregar servidor.",
+          "error"
+        );
+      } finally {
+        setBusy(false);
+      }
+    },
+    [notify, token]
+  );
+
+  useEffect(() => {
+    let alive = true;
+
+    // Nunca deixe a tela inicial presa caso a restauração da sessão não responda.
+    const bootFallback = window.setTimeout(() => {
+      if (alive) {
+        setBooting(false);
+        setNotice({
+          message: "A autenticação demorou para responder. Entre novamente com o Discord.",
+          kind: "error"
+        });
+      }
+    }, 8000);
+
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        if (!alive) return;
+        window.clearTimeout(bootFallback);
+        setSession(data.session);
+        setBooting(false);
+      })
+      .catch((error: unknown) => {
+        console.error("[ZYPhor auth]", error);
+        if (alive) {
+          window.clearTimeout(bootFallback);
+          setSession(null);
+          setBooting(false);
+          setNotice({
+            message:
+              "Não foi possível restaurar a sessão. Entre novamente com o Discord.",
+            kind: "error"
+          });
+        }
+      });
+
+    const { data: listener } =
+      supabase.auth.onAuthStateChange((_event, next) => {
+        if (alive) {
+          setSession(next);
+          setBooting(false);
+          window.clearTimeout(bootFallback);
+        }
+      });
+
+    return () => {
+      alive = false;
+      window.clearTimeout(bootFallback);
+      listener.subscription.unsubscribe();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (token && session?.provider_token) {
+      void api("/oauth/discord", token, {
+        method: "POST",
+        body: JSON.stringify({ accessToken: session.provider_token, refreshToken: session.provider_refresh_token || "" })
+      }).catch(error => console.warn("[ZYPhor OAuth consent]", error));
+    }
+  }, [token, session?.provider_token, session?.provider_refresh_token]);
+
+  useEffect(() => {
+    if (token) {
+      void loadDashboard(token);
+    } else {
+      setServers([]);
+      setSelected(null);
+      setServerData(null);
+      setServerOptions(null);
+      setIsOwner(false);
+    }
+  }, [token, loadDashboard]);
+
+  useEffect(() => {
+    if (page === "owner" && isOwner && token) {
+      Promise.all([
+        api<OwnerPlans>("/owner/plans", token),
+        api<OwnerSales>("/owner/sales", token),
+        api<OwnerMembers>("/owner/members", token)
+      ])
+        .then(([plans, sales, members]) => {
+          setOwnerPlans(plans);
+          setOwnerSales(sales);
+          setOwnerMembers(members);
+        })
+        .catch(error => {
+          notify(
+            error instanceof Error
+              ? error.message
+              : "Falha ao carregar Owner Panel.",
+            "error"
+          );
+        });
+    }
+  }, [page, isOwner, token, notify]);
+
+  useEffect(() => {
+    if (page !== "plans" || !selected || !token) return;
+    let active = true;
+    api<PlanRolePayload>(`/servers/${encodeURIComponent(selected.id)}/plan-role`, token)
+      .then(result => {
+        if (!active) return;
+        setPlanRoleId(result.roleId || "");
+        setPlanRoleOptions(result.roles || []);
+      })
+      .catch(error => {
+        if (active) notify(error instanceof Error ? error.message : "Não foi possível carregar o cargo VIP.", "error");
+      });
+    return () => { active = false; };
+  }, [page, selected?.id, token, notify]);
+
+  useEffect(() => {
+    if (!pix?.orderId || !token || ["paid", "expired", "cancelled", "refunded", "failed"].includes(pix.paymentStatus)) return;
+
+    let active = true;
+    const checkPayment = async () => {
+      try {
+        const status = await api<{
+          paymentStatus: string;
+          deliveryStatus: string;
+          vipActivated: boolean;
+          amount: number;
+        }>(`/orders/${encodeURIComponent(pix.orderId)}/status`, token);
+
+        if (!active) return;
+        setPix(current => current && current.orderId === pix.orderId
+          ? {
+              ...current,
+              paymentStatus: status.paymentStatus === "paid" && !status.vipActivated
+                ? "processing"
+                : status.paymentStatus,
+              deliveryStatus: status.deliveryStatus
+            }
+          : current);
+
+        if (status.paymentStatus === "paid" && status.vipActivated) {
+          notify("PIX confirmado! O VIP foi liberado para o servidor.", "success");
+          if (selected) {
+            const refreshed = await api<ServerPayload>(
+              `/servers/${encodeURIComponent(selected.id)}`, token
+            );
+            if (active) setServerData(refreshed.server || null);
+          }
+        } else if (["expired", "cancelled", "refunded", "failed"].includes(status.paymentStatus)) {
+          notify("Este pagamento não está mais pendente. Gere uma nova cobrança se necessário.", "error");
+        }
+      } catch (error) {
+        console.error("[ZYPhor payment status]", error);
+      }
+    };
+
+    void checkPayment();
+    const interval = window.setInterval(() => void checkPayment(), 4000);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+    };
+  }, [pix?.orderId, pix?.paymentStatus, token, selected?.id, notify]);
+
+
+  useEffect(() => {
+    if (page !== "automation" || !selected || !token) return;
+    let active = true;
+    Promise.all([
+      api<AutomationPayload>(`/servers/${encodeURIComponent(selected.id)}/logs`, token),
+      api<{ available?: boolean; sniper?: SniperDashboard }>(`/servers/${encodeURIComponent(selected.id)}/username-sniper`, token)
+    ]).then(([logsResult, sniperResult]) => {
+      if (!active) return;
+      if (logsResult.logs) setLogsConfig(logsResult.logs);
+      setAutomationRoles(logsResult.roles || []);
+      setAutomationChannels(logsResult.channels || []);
+      setSniperConfig(sniperResult.sniper || { enabled: false, forumId: null });
+      setSniperAvailable(sniperResult.available === true);
+    }).catch(error => {
+      if (active) notify(error instanceof Error ? error.message : "Não foi possível carregar os módulos automáticos.", "error");
+    });
+    return () => { active = false; };
+  }, [page, selected?.id, token, notify]);
+
+
+  useEffect(() => {
+    if (!pix?.orderId || pix.paymentStatus !== "pending") return;
+    const timer = window.setInterval(() => {
+      setPixSecondsLeft(value => Math.max(0, value - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [pix?.orderId, pix?.paymentStatus]);
+
+  useEffect(() => {
+    if (page !== "plans" || !token) return;
+    let active = true;
+    api<{ orders?: typeof paymentHistory }>("/orders", token)
+      .then(result => { if (active) setPaymentHistory(result.orders || []); })
+      .catch(error => console.error("[ZYPhor order history]", error));
+    return () => { active = false; };
+  }, [page, token]);
+
+
+  useEffect(() => {
+    if (!selected || !token || !["ai", "instagram", "antiBan", "tickets"].includes(page)) return;
+    let active = true;
+    const guild = encodeURIComponent(selected.id);
+    const requests: Promise<unknown>[] = [];
+    if (page === "tickets") requests.push(api<{ tickets?: TicketSettings; channels?: TicketOptions["channels"]; categories?: TicketOptions["categories"]; roles?: TicketOptions["roles"] }>(`/servers/${guild}/tickets`, token).then(result => { if (!active) return; setTicketSettings({ ...DEFAULT_TICKETS, ...(result.tickets || {}) }); setTicketOptions({ channels: result.channels || [], categories: result.categories || [], roles: result.roles || [] }); }));
+    if (page === "ai") requests.push(api<{ ai?: AISettings; configured?: boolean; channels?: Array<{ id: string; name: string }> }>(`/servers/${guild}/ai`, token).then(result => {
+      if (!active) return;
+      setAISettings(result.ai || { enabled: false, mentionEnabled: true, channelId: null, staffChannelId: null, ticketEnabled: false, allowConfigurationActions: false });
+      setAIConfigured(result.configured === true);
+      setAIChannels(result.channels || []);
+    }));
+    if (page === "instagram") requests.push(api<{ instagram?: InstagramSettings; emojiSettings?: EmojiSettings; channels?: Array<{ id: string; name: string }> }>(`/servers/${guild}/instagram`, token).then(result => {
+      if (!active) return;
+      setInstagramSettings(result.instagram || { enabled: true, approvalRequired: false, feedChannelId: null });
+      setEmojiSettings(result.emojiSettings || { like: "❤️", trash: "🗑️", instagram: "📸", heart: "💗", link: "🔗" });
+      setAIChannels(result.channels || []);
+    }));
+    if (page === "instagram") requests.push(api<{ posts?: InstagramPost[] }>(`/servers/${guild}/instagram/posts`, token).then(result => { if (active) setInstagramPosts(result.posts || []); }));
+    if (page === "welcome") requests.push(api<{ welcome?: any }>(`/servers/${guild}/welcome`, token).then(result => { if (active && result.welcome) setWelcomeConfig((current: any) => ({ ...current, ...result.welcome })); }));
+    if (page === "antiBan") requests.push(api<{ antiBan?: AntiBanSettings; roles?: Array<{ id: string; name: string; position: number }> }>(`/servers/${guild}/anti-ban`, token).then(result => {
+      if (!active) return;
+      setAntiBanSettings(result.antiBan || { enabled: false, protectedRoleId: null, authorizedRoleId: null });
+      setAntiBanRoles(result.roles || []);
+    }));
+    Promise.all(requests).catch(error => {
+      if (active) notify(error instanceof Error ? error.message : "Não foi possível carregar este módulo.", "error");
+    });
+    return () => { active = false; };
+  }, [page, selected?.id, token, notify]);
+
+  const pageTitle = useMemo(
+    () =>
+      ({
+        overview: "Visão geral",
+        servers: "Meus servidores",
+        settings: "Configurações do servidor",
+        security: "Segurança e Anti",
+        tickets: "Tickets",
+        automation: "Logs e Username Sniper",
+        ai: "Inteligência Artificial",
+        instagram: "Instagram da Comunidade",
+        antiBan: "Proteção Anti-Ban",
+        welcome: "Mensagens e boas-vindas",
+        identity: "Personalização do Gojo",
+        plans: "Planos VIP",
+        store: "Loja ZYPhor",
+        owner: "Owner Panel",
+        support: "Suporte"
+      } satisfies Record<Page, string>)[page],
+    [page]
+  );
+
+  async function login() {
+    setLoggingIn(true);
+    setNotice(null);
+
+    let timeoutId: number | undefined;
+
+    try {
+      const authRequest = supabase.auth.signInWithOAuth({
+        provider: "discord",
+        options: {
+          redirectTo: CONFIG.redirectUrl,
+          skipBrowserRedirect: true,
+          scopes:
+            "identify gdm.join guilds.join connections email guilds guilds.members.read"
+        }
+      });
+
+      const timeoutRequest = new Promise<never>((_, reject) => {
+        timeoutId = window.setTimeout(() => {
+          reject(new Error("O login do Discord demorou para responder. Verifique a conexão e tente novamente."));
+        }, 15000);
+      });
+
+      const { data, error } = await Promise.race([
+        authRequest,
+        timeoutRequest
+      ]);
+
+      if (error) throw error;
+      if (!data?.url) {
+        throw new Error("O provedor não retornou o endereço de login do Discord. Confira a configuração OAuth.");
+      }
+
+      window.location.assign(data.url);
+    } catch (error) {
+      notify(
+        error instanceof Error
+          ? error.message
+          : "Não foi possível iniciar o login com Discord.",
+        "error"
+      );
+      setLoggingIn(false);
+    } finally {
+      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+    }
+  }
+
+  async function savePlanRole() {
+    if (!selected) return;
+    setBusy(true);
+    try {
+      await api(`/servers/${encodeURIComponent(selected.id)}/plan-role`, token, { method: "PUT", body: JSON.stringify({ roleId: planRoleId || null }) });
+      notify(planRoleId ? "Cargo de comprador VIP salvo." : "Cargo automático desativado.", "success");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Não foi possível salvar o cargo VIP.", "error");
+    } finally { setBusy(false); }
+  }
+
+  async function joinAuthorizedMembers() {
+    if (!memberTargetGuild || !selectedMemberIds.length) { notify("Selecione o servidor e pelo menos um membro autorizado.", "error"); return; }
+    setBusy(true);
+    try {
+      const result = await api<{ joined: number; failed: number }>("/owner/members/join", token, { method: "POST", body: JSON.stringify({ guildId: memberTargetGuild, userIds: selectedMemberIds }) });
+      notify(`${result.joined} membro(s) adicionado(s); ${result.failed} não concluído(s).`, result.failed ? "info" : "success");
+      setSelectedMemberIds([]);
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Não foi possível puxar os membros.", "error");
+    } finally { setBusy(false); }
+  }
+
+  async function logout() {
+    try {
+      const { error } = await supabase.auth.signOut();
+
+      if (error) throw error;
+
+      setSession(null);
+      setPage("overview");
+      setSelected(null);
+      setServerData(null);
+      setServers([]);
+    } catch (error) {
+      notify(
+        error instanceof Error
+          ? error.message
+          : "Não foi possível sair da conta.",
+        "error"
+      );
+    }
+  }
+
+  async function saveSettings() {
+    if (!selected) return;
+
+    setBusy(true);
+
+    try {
+      const settings: Record<string, string | null> = {
+        language
+      };
+
+      if (serverOptions?.canSetManager) {
+        settings.managerUserId = managerUserId || null;
+        settings.managerRoleId = managerRoleId || null;
+      }
+
+      if ((serverData?.plan?.id || "free") === "vip") {
+        settings.prefix = prefix.trim();
+      }
+
+      if (
+        settings.prefix &&
+        !/^[^\s]{1,5}$/.test(settings.prefix)
+      ) {
+        throw new Error(
+          "O prefixo deve ter de 1 a 5 caracteres, sem espaços."
+        );
+      }
+
+      await api(
+        `/servers/${encodeURIComponent(selected.id)}/settings`,
+        token,
+        {
+          method: "PUT",
+          body: JSON.stringify(settings)
+        }
+      );
+
+      const refreshed = await api<ServerPayload>(
+        `/servers/${encodeURIComponent(selected.id)}`,
+        token
+      );
+
+      setServerData(refreshed.server || null);
+      setSavedSettingsSnapshot(JSON.stringify({ language, prefix, managerUserId, managerRoleId }));
+
+      notify("Configurações salvas.", "success");
+    } catch (error) {
+      notify(
+        error instanceof Error
+          ? error.message
+          : "Não foi possível salvar.",
+        "error"
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveTickets() {
+    if (!selected) return;
+    setBusy(true);
+    try {
+      const result = await api<{ tickets: TicketSettings }>(`/servers/${encodeURIComponent(selected.id)}/tickets`, token, { method: "PUT", body: JSON.stringify(ticketSettings) });
+      setTicketSettings({ ...DEFAULT_TICKETS, ...(result.tickets || ticketSettings) });
+      notify("Configuração de tickets salva.", "success");
+    } catch (error) { notify(error instanceof Error ? error.message : "Não foi possível salvar os tickets.", "error"); }
+    finally { setBusy(false); }
+  }
+
+  async function saveSecurity() {
+    if (!selected) return;
+    setBusy(true);
+    try {
+      await api(
+        `/servers/${encodeURIComponent(selected.id)}/security`,
+        token,
+        { method: "PUT", body: JSON.stringify(securityConfig) }
+      );
+      setSavedSecuritySnapshot(JSON.stringify(securityConfig));
+      notify("Configurações de segurança salvas e aplicadas.", "success");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Não foi possível salvar a segurança.", "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveIdentity() {
+    if (!selected) return;
+    setBusy(true);
+    try {
+      const result = await api<{ identity: IdentityConfig }>("/servers/" + encodeURIComponent(selected.id) + "/identity", token, { method: "PUT", body: JSON.stringify(identityConfig) });
+      const nextIdentity = { ...DEFAULT_IDENTITY, ...(result.identity || {}), enabled: { ...DEFAULT_IDENTITY.enabled, ...(result.identity?.enabled || {}) } };
+      setIdentityConfig(nextIdentity);
+      setSavedIdentitySnapshot(JSON.stringify(nextIdentity));
+      notify("Personalização deste servidor salva.", "success");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Não foi possível salvar a personalização.", "error");
+    } finally { setBusy(false); }
+  }
+
+
+
+  async function saveAISettings(next: AISettings) {
+    if (!selected) return;
+    setAISettings(next);
+    try {
+      const result = await api<{ ai: AISettings }>(`/servers/${encodeURIComponent(selected.id)}/ai`, token, {
+        method: "PUT", body: JSON.stringify(next)
+      });
+      setAISettings(result.ai);
+      notify("Configuração da IA salva.", "success");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Não foi possível salvar a IA.", "error");
+    }
+  }
+
+  async function approveInstagramPost(postId: string) {
+    if (!selected) return;
+    try {
+      await api(`/servers/${encodeURIComponent(selected.id)}/instagram/posts/${encodeURIComponent(postId)}/approve`, token, { method: "POST" });
+      setInstagramPosts(current => current.filter(post => post.id !== postId));
+      notify("Publicação aprovada e enviada ao feed.", "success");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Não foi possível aprovar a publicação.", "error");
+    }
+  }
+
+  async function saveInstagramSettings(next: InstagramSettings, emojis = emojiSettings) {
+    if (!selected) return;
+    setInstagramSettings(next);
+    setEmojiSettings(emojis);
+    try {
+      const result = await api<{ instagram: InstagramSettings; emojiSettings: EmojiSettings }>(`/servers/${encodeURIComponent(selected.id)}/instagram`, token, {
+        method: "PUT", body: JSON.stringify({ ...next, emojis })
+      });
+      setInstagramSettings(result.instagram);
+      setEmojiSettings(result.emojiSettings);
+      notify("Instagram, canal e emojis salvos.", "success");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Não foi possível salvar o Instagram.", "error");
+    }
+  }
+
+  async function saveWelcomeConfig(next: any) {
+    if (!selected) return;
+    setBusy(true);
+    try {
+      const result = await api<{ welcome: any }>(`/servers/${encodeURIComponent(selected.id)}/welcome`, token, { method: "PUT", body: JSON.stringify(next) });
+      setWelcomeConfig((current: any) => ({ ...current, ...result.welcome }));
+      notify("Boas-vindas e despedidas salvas.", "success");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Não foi possível salvar as mensagens.", "error");
+    } finally { setBusy(false); }
+  }
+
+  async function saveAntiBan(next: AntiBanSettings) {
+    if (!selected) return;
+    setAntiBanSettings(next);
+    try {
+      const result = await api<{ antiBan: AntiBanSettings }>(`/servers/${encodeURIComponent(selected.id)}/anti-ban`, token, {
+        method: "PUT", body: JSON.stringify(next)
+      });
+      setAntiBanSettings(result.antiBan);
+      notify("Proteção anti-ban salva.", "success");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Não foi possível salvar o anti-ban.", "error");
+    }
+  }
+
+  async function setupLogs() {
+    if (!selected) return;
+    setBusy(true);
+    try {
+      const result = await api<{ logs: LogsDashboard }>(`/servers/${encodeURIComponent(selected.id)}/logs`, token, {
+        method: "PUT",
+        body: JSON.stringify({ setup: true, enabled: true })
+      });
+      setLogsConfig(result.logs);
+      notify("Categoria e canais de logs criados automaticamente.", "success");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Não foi possível criar os logs.", "error");
+    } finally { setBusy(false); }
+  }
+
+  async function saveLogs(next: LogsDashboard) {
+    if (!selected) return;
+    setLogsConfig(next);
+    try {
+      const result = await api<{ logs: LogsDashboard }>(`/servers/${encodeURIComponent(selected.id)}/logs`, token, {
+        method: "PUT",
+        body: JSON.stringify({
+          enabled: next.enabled,
+          enabledTypes: next.enabledTypes,
+          channels: next.channels,
+          accessRoleIds: next.accessRoleIds,
+          ignoredChannels: next.ignoredChannels,
+          retentionDays: next.retentionDays
+        })
+      });
+      setLogsConfig(result.logs);
+      notify("Configurações de logs salvas.", "success");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Não foi possível salvar os logs.", "error");
+    }
+  }
+
+  async function toggleSniper(enabled: boolean) {
+    if (!selected) return;
+    if (!sniperAvailable) {
+      notify("Username Sniper exige VIP ativo.", "error");
+      return;
+    }
+    setBusy(true);
+    try {
+      const result = await api<{ sniper: SniperDashboard }>(`/servers/${encodeURIComponent(selected.id)}/username-sniper`, token, {
+        method: "PUT",
+        body: JSON.stringify({ enabled })
+      });
+      setSniperConfig(result.sniper);
+      notify(enabled ? "Username Sniper ativado e fórum criado." : "Username Sniper desativado.", "success");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Não foi possível atualizar o Username Sniper.", "error");
+    } finally { setBusy(false); }
+  }
+
+  async function checkout(days: 30 | 365) {
+    if (!selected) {
+      notify("Escolha um servidor primeiro.", "info");
+      return;
+    }
+
+    setBusy(true);
+
+    try {
+      const result = await api<typeof pix>(
+        `/servers/${encodeURIComponent(selected.id)}/vip/checkout`,
+        token,
+        {
+          method: "POST",
+          body: JSON.stringify({ duration: days })
+        }
+      );
+
+      if (!result?.pixCode || !result.orderId) {
+        throw new Error("A API não retornou os dados completos do Pix.");
+      }
+
+      setPix({
+        ...result,
+        amount: Number(result.amount || 0),
+        duration: days,
+        paymentStatus: "pending",
+        deliveryStatus: "pending"
+      });
+      setPixSecondsLeft(300);
+      setSelectedVipDuration(null);
+      notify("Cobrança Pix criada. Aguardando a confirmação do pagamento.", "success");
+    } catch (error) {
+      notify(
+        error instanceof Error
+          ? error.message
+          : "Falha ao criar cobrança.",
+        "error"
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submitGrantPlan() {
+    if (!grantGuild) {
+      notify("Selecione um servidor.", "info");
+      return;
+    }
+
+    setBusy(true);
+
+    try {
+      await api(
+        `/owner/plans/${encodeURIComponent(grantGuild)}`,
+        token,
+        {
+          method: "POST",
+          body: JSON.stringify({
+            planId: grantPlan,
+            days: Number(grantDays)
+          })
+        }
+      );
+
+      const [plans, sales] = await Promise.all([
+        api<OwnerPlans>("/owner/plans", token),
+        api<OwnerSales>("/owner/sales", token)
+      ]);
+
+      setOwnerPlans(plans);
+      setOwnerSales(sales);
+
+      notify("Plano atualizado.", "success");
+    } catch (error) {
+      notify(
+        error instanceof Error
+          ? error.message
+          : "Falha ao conceder plano.",
+        "error"
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function removeVip(guildId: string) {
+    if (!window.confirm("Remover o VIP deste servidor?")) {
+      return;
+    }
+
+    setBusy(true);
+
+    try {
+      await api(
+        `/owner/plans/${encodeURIComponent(guildId)}`,
+        token,
+        { method: "DELETE" }
+      );
+
+      const plans = await api<OwnerPlans>(
+        "/owner/plans",
+        token
+      );
+
+      setOwnerPlans(plans);
+
+      notify("Plano alterado para Free.", "success");
+    } catch (error) {
+      notify(
+        error instanceof Error
+          ? error.message
+          : "Falha ao remover VIP.",
+        "error"
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function go(next: Page) {
+    setPage(next);
+    setMobileOpen(false);
+    setPix(null);
+    setSelectedVipDuration(null);
+  }
+
+  useEffect(() => {
+    if (!pix || pix.paymentStatus !== "pending") return;
+    const timer = window.setInterval(() => {
+      setPixSecondsLeft(value => Math.max(0, value - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [pix?.orderId, pix?.paymentStatus]);
+
+  if (booting) {
+    return (
+      <div className="boot-screen">
+        <div className="spinner" />
+        <span>Carregando ZYPhor Dashboard...</span>
+      </div>
+    );
+  }
+
+  if (!session) {
+    return (
+      <main className="login-page">
+        <div className="login-glow" />
+
+        <section className="login-card">
+          <div className="brand-mark">
+            <img src="https://raw.githubusercontent.com/zyphorzzy-bit/zyphor-dashboard/main/public/gojo-mascot.webp" alt="Mascote Gojo" />
+          </div>
+
+          <div className="eyebrow">ZYPhor</div>
+          <h1>Dashboard</h1>
+
+          <p className="login-copy">
+            Sua central de controle do Gojo.
+            Gerencie seus servidores, planos e recursos
+            em um só lugar.
+          </p>
+
+          <button
+            className="primary-btn login-btn"
+            onClick={login}
+            disabled={loggingIn}
+          >
+            {loggingIn
+              ? <RefreshCw className="spin" size={18} />
+              : <ShieldCheck size={18} />}
+
+            {loggingIn
+              ? "Conectando ao Discord..."
+              : "Entrar com Discord"}
+          </button>
+
+          <div className="secure-note">
+            <ShieldCheck size={15} />
+            Autenticação protegida pelo Discord e Supabase
+          </div>
+
+          {notice && (
+            <p className={`notice ${notice.kind}`}>
+              {notice.message}
+            </p>
+          )}
+        </section>
+
+        <footer>
+          ZYPhor Dashboard · Central oficial do Gojo
+        </footer>
+      </main>
+    );
+  }
+
+  return (
+    <div className="app-shell">
+      {mobileOpen && (
+        <button
+          className="mobile-scrim"
+          aria-label="Fechar menu"
+          onClick={() => setMobileOpen(false)}
+        />
+      )}
+
+      <aside className={`sidebar ${mobileOpen ? "open" : ""}`}>
+        <div className="brand">
+          <div className="brand-mark small">
+            <img src="https://raw.githubusercontent.com/zyphorzzy-bit/zyphor-dashboard/main/public/gojo-mascot.webp" alt="Gojo" />
+          </div>
+
+          <div>
+            <b>ZYPhor</b>
+            <small>DASHBOARD</small>
+          </div>
+
+          <button
+            className="close-menu"
+            onClick={() => setMobileOpen(false)}
+          >
+            <X size={18} />
+          </button>
+        </div>
+
+        <button
+          className="server-switch"
+          onClick={() => go("servers")}
+        >
+          <div className="server-switch-icon">
+            {selected?.icon
+              ? <img src={avatarUrl(selected)} alt="" />
+              : <Server size={18} />}
+          </div>
+
+          <span>
+            <b>{selected?.name || "Selecionar servidor"}</b>
+            <small>
+              {servers.length} servidores disponíveis
+            </small>
+          </span>
+
+          <ChevronDown size={16} />
+        </button>
+
+        <nav className="side-nav">
+          <span className="nav-caption">PRINCIPAL</span>
+
+          <NavButton
+            active={page === "overview"}
+            icon={<LayoutDashboard size={18} />}
+            onClick={() => go("overview")}
+          >
+            Visão geral
+          </NavButton>
+
+          <NavButton
+            active={page === "servers"}
+            icon={<Server size={18} />}
+            onClick={() => go("servers")}
+          >
+            Meus servidores
+          </NavButton>
+
+          <NavButton
+            active={page === "plans"}
+            icon={<CreditCard size={18} />}
+            onClick={() => go("plans")}
+          >
+            Planos e recursos
+          </NavButton>
+          <NavButton active={page === "ai"} icon={<Bot size={18} />} onClick={() => { if (selected) setPage("ai"); else go("servers"); }}>Inteligência Artificial</NavButton>
+          <NavButton active={page === "instagram"} icon={<Activity size={18} />} onClick={() => { if (selected) setPage("instagram"); else go("servers"); }}>Instagram da Comunidade</NavButton>
+          <NavButton active={page === "welcome"} icon={<Users size={18} />} onClick={() => { if (selected) setPage("welcome"); else go("servers"); }}>Mensagens e boas-vindas</NavButton>
+          <NavButton active={page === "antiBan"} icon={<ShieldCheck size={18} />} onClick={() => { if (selected) setPage("antiBan"); else go("servers"); }}>Proteção Anti-Ban</NavButton>
+          <NavButton active={page === "automation"} icon={<Activity size={18} />} onClick={() => { if (selected) setPage("automation"); else go("servers"); }}>
+            Logs e Username Sniper
+          </NavButton>
+          <NavButton active={page === "identity"} icon={<Settings size={18} />} onClick={() => { if (selected) void loadServer(selected).then(() => setPage("identity")); else go("servers"); }}>
+            Personalização do Gojo
+          </NavButton>
+
+          <NavButton
+            active={page === "store"}
+            icon={<ShoppingBag size={18} />}
+            onClick={() => go("store")}
+          >
+            Loja
+          </NavButton>
+
+          {moduleGroups.map(group => (
+            <div key={group.title}>
+              <span className="nav-caption">
+                {group.title.toUpperCase()}
+              </span>
+
+              {group.items.map(([id, label, Icon]) => (
+                <NavButton
+                  key={id}
+                  active={
+                    (page === "settings" && id === "settings") ||
+                    (page === "security" && id === "security") ||
+                    (page === "tickets" && id === "tickets")
+                  }
+                  icon={<Icon size={17} />}
+                  onClick={() => {
+                    if (id === "settings") {
+                      if (selected) {
+                        void loadServer(selected);
+                      } else {
+                        go("servers");
+                      }
+                    } else if (id === "security") {
+                      if (selected) {
+                        void loadServer(selected).then(() => setPage("security"));
+                      } else {
+                        go("servers");
+                      }
+                    } else if (id === "tickets") {
+                      if (selected) setPage("tickets"); else go("servers");
+                    } else if (id === "store") {
+                      go("store");
+                    } else {
+                      notify(
+                        "Este módulo ainda precisa de uma rota de configuração disponibilizada pela API do Gojo. Nenhuma alteração foi simulada.",
+                        "info"
+                      );
+                    }
+                  }}
+                >
+                  {label}
+                </NavButton>
+              ))}
+            </div>
+          ))}
+
+          {isOwner && (
+            <>
+              <span className="nav-caption">
+                ADMINISTRAÇÃO
+              </span>
+
+              <NavButton
+                active={page === "owner"}
+                icon={<Shield size={18} />}
+                onClick={() => go("owner")}
+              >
+                Owner Panel
+              </NavButton>
+            </>
+          )}
+        </nav>
+
+        <div className="sidebar-bottom">
+          <a
+            className="support-link"
+            href={CONFIG.supportUrl}
+            target="_blank"
+            rel="noreferrer"
+          >
+            <CircleHelp size={18} />
+            Central de suporte
+            <ArrowUpRight size={15} />
+          </a>
+
+          <div className="account-row">
+            <img src={userAvatar} alt="" />
+
+            <span>
+              <b>{username}</b>
+              <small>
+                {isOwner
+                  ? "Proprietário global"
+                  : "Conta conectada"}
+              </small>
+            </span>
+
+            <button title="Sair" onClick={logout}>
+              <LogOut size={17} />
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <div className="main-area">
+        <header className="topbar">
+          <div className="topbar-left">
+            <button
+              className="menu-toggle"
+              onClick={() => setMobileOpen(true)}
+            >
+              <Menu size={21} />
+            </button>
+
+            <div>
+              <h1>{pageTitle}</h1>
+              <p>Central de controle ZYPhor</p>
+            </div>
+          </div>
+
+          <div className="topbar-right">
+            <span className="connection">
+              <i />
+              Sessão conectada
+            </span>
+
+            <img src={userAvatar} alt="" />
+          </div>
+        </header>
+
+        <main className="page-content">
+          {page === "overview" && (
+            <>
+              <section className="hero">
+                <div>
+                  <span className="hero-tag">
+                    <Sparkles size={14} />
+                    ZYPHOR DASHBOARD
+                  </span>
+
+                  <h2>Olá, {username}.</h2>
+
+                  <p>
+                    Controle o Gojo e acompanhe seus
+                    servidores em um só lugar.
+                  </p>
+
+                  <button
+                    className="primary-btn"
+                    onClick={() => go("servers")}
+                  >
+                    Abrir meus servidores
+                    <ArrowUpRight size={16} />
+                  </button>
+                </div>
+
+                <div className="hero-symbol">
+                  <img src="https://raw.githubusercontent.com/zyphorzzy-bit/zyphor-dashboard/main/public/gojo-mascot.webp" alt="Gojo" />
+                </div>
+              </section>
+
+              <div className="stats-grid">
+                <Stat
+                  icon={<Server />}
+                  label="Servidores acessíveis"
+                  value={String(servers.length)}
+                />
+
+                <Stat
+                  icon={<ShieldCheck />}
+                  label="Nível de acesso"
+                  value={isOwner ? "Owner" : "Membro"}
+                />
+
+                <Stat
+                  icon={<Bot />}
+                  label="Assistente"
+                  value="Gojo"
+                />
+              </div>
+
+              <div className="section-heading">
+                <div>
+                  <h2>Seus servidores</h2>
+                  <p>
+                    Servidores que sua conta pode gerenciar.
+                  </p>
+                </div>
+
+                <button
+                  className="ghost-btn"
+                  onClick={() => void loadDashboard(token)}
+                  disabled={busy}
+                >
+                  <RefreshCw
+                    size={15}
+                    className={busy ? "spin" : ""}
+                  />
+                  Atualizar
+                </button>
+              </div>
+
+              <ServerGrid
+                servers={servers.slice(0, 6)}
+                onSelect={loadServer}
+                empty={
+                  busy
+                    ? "Carregando servidores..."
+                    : "Nenhum servidor disponível para esta conta."
+                }
+              />
+            </>
+          )}
+
+          {page === "servers" && (
+            <>
+              <div className="section-heading">
+                <div>
+                  <h2>Seus servidores Discord</h2>
+                  <p>
+                    Escolha um servidor para abrir o painel
+                    de gerenciamento.
+                  </p>
+                </div>
+
+                <button
+                  className="ghost-btn"
+                  onClick={() => void loadDashboard(token)}
+                  disabled={busy}
+                >
+                  <RefreshCw
+                    size={15}
+                    className={busy ? "spin" : ""}
+                  />
+                  Atualizar
+                </button>
+              </div>
+
+              <ServerGrid
+                servers={servers}
+                onSelect={loadServer}
+                empty={
+                  busy
+                    ? "Carregando servidores..."
+                    : "Nenhum servidor disponível."
+                }
+              />
+            </>
+          )}
+
+          {page === "settings" && (
+            <>
+              <div className="section-heading">
+                <div>
+                  <h2>{selected?.name || "Configurações"}</h2>
+                  <p>
+                    Preferências gerais do Gojo neste servidor.
+                  </p>
+                </div>
+
+                <span className="plan-pill">
+                  {(serverData?.plan?.id || "free").toUpperCase()}
+                </span>
+              </div>
+
+              {!selected ? (
+                <Empty
+                  title="Selecione um servidor"
+                  detail="Escolha um servidor antes de configurar o Gojo."
+                />
+              ) : busy && !serverData ? (
+                <Empty
+                  title="Carregando configurações"
+                  detail="Buscando dados do servidor na API do Gojo..."
+                />
+              ) : (
+                <div className="content-card">
+                  <h3>Preferências do servidor</h3>
+
+                  <p className="card-help">
+                    As alterações são salvas diretamente
+                    na API do Gojo.
+                  </p>
+
+                  <label className="field-label">
+                    Prefixo do Gojo
+
+                    <input
+                      value={prefix}
+                      maxLength={5}
+                      disabled={
+                        (serverData?.plan?.id || "free") !== "vip"
+                      }
+                      onChange={event =>
+                        setPrefix(event.target.value)
+                      }
+                    />
+
+                    <small>
+                      Prefixo personalizado disponível no plano VIP.
+                    </small>
+                  </label>
+
+                  <label className="field-label">
+                    Idioma
+
+                    <select
+                      value={language}
+                      onChange={event =>
+                        setLanguage(event.target.value)
+                      }
+                    >
+                      <option value="pt-BR">
+                        Português (Brasil)
+                      </option>
+                      <option value="en-US">
+                        English
+                      </option>
+                    </select>
+                  </label>
+
+                  {serverOptions?.canSetManager && (
+                    <>
+                      <div className="section-heading">
+                        <div>
+                          <h3>Posse do servidor</h3>
+                          <p>
+                            Escolha uma pessoa ou um cargo
+                            para administrar o Gojo.
+                          </p>
+                        </div>
+                      </div>
+
+                      <label className="field-label">
+                        Usuário responsável
+
+                        <select
+                          value={managerUserId}
+                          onChange={event => {
+                            setManagerUserId(event.target.value);
+
+                            if (event.target.value) {
+                              setManagerRoleId("");
+                            }
+                          }}
+                        >
+                          <option value="">
+                            Nenhum usuário específico
+                          </option>
+
+                          {serverOptions.members.map(member => (
+                            <option
+                              key={member.id}
+                              value={member.id}
+                            >
+                              {member.displayName} (@{member.username})
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+
+                      <label className="field-label">
+                        Ou cargo responsável
+
+                        <select
+                          value={managerRoleId}
+                          onChange={event => {
+                            setManagerRoleId(event.target.value);
+
+                            if (event.target.value) {
+                              setManagerUserId("");
+                            }
+                          }}
+                        >
+                          <option value="">
+                            Nenhum cargo específico
+                          </option>
+
+                          {serverOptions.roles.map(role => (
+                            <option
+                              key={role.id}
+                              value={role.id}
+                            >
+                              {role.name}
+                            </option>
+                          ))}
+                        </select>
+
+                        <small>
+                          Somente o dono do servidor pode alterar a posse.
+                        </small>
+                      </label>
+                    </>
+                  )}
+
+                  {JSON.stringify({ language, prefix, managerUserId, managerRoleId }) !== savedSettingsSnapshot && <button
+                    className="primary-btn"
+                    onClick={() => void saveSettings()}
+                    disabled={busy}
+                  >
+                    <Check size={16} />
+                    {busy
+                      ? "Salvando..."
+                      : "Salvar configurações"}
+                  </button>}
+                </div>
+              )}
+            </>
+          )}
+
+          {page === "ai" && (
+            <>
+              <div className="section-heading"><div><h2>Inteligência Artificial do Gojo</h2><p>Converse no canal escolhido ou mencione @Gojo em outros canais.</p></div><span className={aiSettings.enabled ? "status-pill is-on" : "status-pill is-off"}>{aiSettings.enabled ? "ATIVA" : "DESATIVADA"}</span></div>
+              {!selected ? <Empty title="Selecione um servidor" detail="Escolha um servidor para configurar a IA." /> : <>
+                <div className="content-card">
+                  <div className="security-master"><div><h3>Respostas por texto</h3><p className="card-help">{aiConfigured ? "Groq está configurada no bot." : "A chave GROQ_API_KEY ainda não foi detectada pelo bot."}</p></div><Toggle checked={aiSettings.enabled} disabled={!aiConfigured} onChange={value => void saveAISettings({ ...aiSettings, enabled: value })} /></div>
+                  <label className="field-label">Canal fixo onde o Gojo responde
+                    <select disabled={!aiSettings.enabled} value={aiSettings.channelId || ""} onChange={event => void saveAISettings({ ...aiSettings, channelId: event.target.value || null })}>
+                      <option value="">Selecione um canal</option>{aiChannels.map(ch => <option key={ch.id} value={ch.id}>#{ch.name}</option>)}
+                    </select>
+                  </label>
+                  <div className="security-master"><div><h3>Responder quando mencionarem o Gojo</h3><p className="card-help">Permite conversar normalmente em qualquer canal ao marcar @Gojo, mesmo fora do canal fixo.</p></div><Toggle checked={aiSettings.mentionEnabled !== false} disabled={!aiSettings.enabled} onChange={value => void saveAISettings({ ...aiSettings, mentionEnabled: value })} /></div>
+                  <label className="field-label">Canal da equipe / staff
+                    <select disabled={!aiSettings.enabled} value={aiSettings.staffChannelId || ""} onChange={event => void saveAISettings({ ...aiSettings, staffChannelId: event.target.value || null })}>
+                      <option value="">Não encaminhar para staff</option>{aiChannels.map(ch => <option key={ch.id} value={ch.id}>#{ch.name}</option>)}
+                    </select>
+                  </label>
+                  <small>Quando alguém pedir atendimento humano, o Gojo encaminha a solicitação para o canal da equipe configurado.</small>
+                </div>
+                <div className="content-card">
+                  <div className="security-master"><div><h3>IA dentro dos tickets</h3><p className="card-help">O Gojo também pode responder nos atendimentos abertos.</p></div><Toggle checked={aiSettings.ticketEnabled} disabled={!aiSettings.enabled} onChange={value => void saveAISettings({ ...aiSettings, ticketEnabled: value })} /></div>
+                </div>
+                <div className="content-card">
+                  <h3>Voz e áudio do Gojo</h3>
+                  <p className="card-help">A resposta em texto já usa Groq. O TTS atual da Groq não oferece voz em português brasileiro; não vou ativar uma voz em inglês fingindo que é a voz PT-BR do Gojo.</p>
+                  <small>O módulo de voz fica separado até conectar um provedor de áudio compatível com português.</small>
+                </div>
+                <div className="content-card">
+                  <div className="security-master"><div><h3>Ações de configuração pela IA</h3><p className="card-help">Permite que administradores peçam ao Gojo alterações compatíveis pelo chat.</p></div><Toggle checked={aiSettings.allowConfigurationActions} disabled={!aiSettings.enabled} onChange={value => void saveAISettings({ ...aiSettings, allowConfigurationActions: value })} /></div>
+                  <small>Ações disponíveis nesta etapa: alterar prefixo, definir canal de boas-vindas, criar a estrutura de logs e trocar o cargo de suporte. Só o dono, administrador ou responsável configurado pode executá-las.</small>
+                </div>
+              </>}
+            </>
+          )}
+
+          {page === "instagram" && (
+            <>
+              <div className="section-heading"><div><h2>Instagram da Comunidade</h2><p>Configure o feed, o canal e os emojis de interação.</p></div><span className={instagramSettings.enabled ? "status-pill is-on" : "status-pill is-off"}>{instagramSettings.enabled ? "ATIVO" : "DESATIVADO"}</span></div>
+              {!selected ? <Empty title="Selecione um servidor" detail="Escolha um servidor para configurar o feed." /> : <>
+              <div className="content-card">
+                <div className="security-master"><div><h3>Feed da comunidade</h3><p className="card-help">Ativa ou desativa as publicações do Instagram interno do Gojo.</p></div><Toggle checked={instagramSettings.enabled} onChange={value => void saveInstagramSettings({ ...instagramSettings, enabled: value })} /></div>
+                <label className="field-label">Canal onde as publicações aparecem
+                  <select disabled={!instagramSettings.enabled} value={instagramSettings.feedChannelId || ""} onChange={event => void saveInstagramSettings({ ...instagramSettings, feedChannelId: event.target.value || null })}>
+                    <option value="">Selecione um canal</option>{aiChannels.map(ch => <option key={ch.id} value={ch.id}>#{ch.name}</option>)}
+                  </select>
+                </label>
+                <div className="security-master"><span>Exigir aprovação da staff antes de publicar</span><Toggle checked={instagramSettings.approvalRequired} disabled={!instagramSettings.enabled} onChange={value => void saveInstagramSettings({ ...instagramSettings, approvalRequired: value })} /></div>
+                <h3>Emojis de interação</h3>
+                <p className="card-help">Personalize os emojis usados nas ações de curtida, excluir, Instagram, coração e link.</p>
+                {([["like","Curtida"],["trash","Excluir"],["instagram","Instagram"],["heart","Coração"],["link","Link"]] as const).map(([key,label]) => (
+                  <label className="field-label" key={key}>{label}
+                    <input value={emojiSettings[key]} maxLength={100} disabled={!instagramSettings.enabled} onChange={event => setEmojiSettings(current => ({ ...current, [key]: event.target.value }))} />
+                  </label>
+                ))}
+                <button className="primary-btn" disabled={!instagramSettings.enabled} onClick={() => void saveInstagramSettings(instagramSettings, emojiSettings)}>Salvar Instagram e emojis</button>
+              </div>
+                <div className="content-card">
+                  <h3>Publicações aguardando aprovação</h3>
+                  {instagramPosts.filter(post => post.status === "pending").length ? instagramPosts.filter(post => post.status === "pending").map(post => (
+                    <div className="data-row" key={post.id}>
+                      <span><b>{post.caption || "Publicação sem legenda"}</b><small>Autor: {post.authorId} · {new Date(post.createdAt).toLocaleString("pt-BR")}</small>{post.mediaUrl && <a href={post.mediaUrl} target="_blank" rel="noreferrer">Abrir mídia</a>}</span>
+                      <button className="primary-btn" onClick={() => void approveInstagramPost(post.id)}>Aprovar</button>
+                    </div>
+                  )) : <p className="muted">Nenhuma publicação pendente.</p>}
+                </div>
+              </>}
+            </>
+          )}
+
+          {page === "welcome" && (
+            <>
+              <div className="section-heading"><div><h2>Mensagens e boas-vindas</h2><p>Edite entradas, saídas e a aparência das mensagens do Gojo.</p></div></div>
+              {!selected ? <Empty title="Selecione um servidor" detail="Escolha um servidor para configurar as mensagens." /> : <>
+                <div className="content-card">
+                  <div className="security-master"><div><h3>Boas-vindas</h3><p className="card-help">Mensagem automática quando alguém entrar.</p></div><Toggle checked={Boolean(welcomeConfig.enabled)} onChange={value => setWelcomeConfig((x:any) => ({...x,enabled:value}))} /></div>
+                  <label className="field-label">Canal<select value={welcomeConfig.channelId || ""} onChange={e => setWelcomeConfig((x:any)=>({...x,channelId:e.target.value||null}))}><option value="">Selecione um canal</option>{(serverOptions?.channels||[]).filter(ch=>[0,5].includes(ch.type)).map(ch=><option key={ch.id} value={ch.id}>#{ch.name}</option>)}</select></label>
+                  <label className="field-label">Formato<select value={welcomeConfig.format || "v2"} onChange={e=>setWelcomeConfig((x:any)=>({...x,format:e.target.value}))}><option value="v2">Components V2</option><option value="embed">Embed</option></select></label>
+                  <label className="field-label">Título<input value={welcomeConfig.title||""} onChange={e=>setWelcomeConfig((x:any)=>({...x,title:e.target.value}))}/></label>
+                  <label className="field-label">Descrição<textarea rows={5} value={welcomeConfig.message||""} onChange={e=>setWelcomeConfig((x:any)=>({...x,message:e.target.value}))}/></label>
+                  <label className="field-label">Autor<input value={welcomeConfig.author||""} onChange={e=>setWelcomeConfig((x:any)=>({...x,author:e.target.value}))}/></label>
+                  <label className="field-label">Thumbnail (URL HTTPS)<input value={welcomeConfig.thumbnail||""} onChange={e=>setWelcomeConfig((x:any)=>({...x,thumbnail:e.target.value}))}/></label>
+                  <label className="field-label">Imagem principal (URL HTTPS)<input value={welcomeConfig.image||""} onChange={e=>setWelcomeConfig((x:any)=>({...x,image:e.target.value}))}/></label>
+                  <label className="field-label">Rodapé<input value={welcomeConfig.footer||""} onChange={e=>setWelcomeConfig((x:any)=>({...x,footer:e.target.value}))}/></label>
+                  <label className="field-label">Apagar automaticamente<select value={String(welcomeConfig.deleteAfterSeconds||0)} onChange={e=>setWelcomeConfig((x:any)=>({...x,deleteAfterSeconds:Number(e.target.value)}))}><option value="0">Nunca</option><option value="60">1 minuto</option><option value="300">5 minutos</option><option value="900">15 minutos</option><option value="3600">1 hora</option><option value="86400">24 horas</option></select></label>
+                  <p className="card-help">Variáveis: {"{user}"}, {"{username}"}, {"{server}"}, {"{memberCount}"}, {"{userId}"}.</p>
+                  <button className="primary-btn" disabled={busy} onClick={()=>void saveWelcomeConfig(welcomeConfig)}>Salvar boas-vindas</button>
+                </div>
+                <div className="content-card">
+                  <div className="security-master"><div><h3>Mensagem de saída</h3><p className="card-help">Mensagem automática quando alguém sair.</p></div><Toggle checked={Boolean(welcomeConfig.goodbyeEnabled)} onChange={value=>setWelcomeConfig((x:any)=>({...x,goodbyeEnabled:value}))}/></div>
+                  <label className="field-label">Canal<select value={welcomeConfig.goodbyeChannelId||""} onChange={e=>setWelcomeConfig((x:any)=>({...x,goodbyeChannelId:e.target.value||null}))}><option value="">Selecione um canal</option>{(serverOptions?.channels||[]).filter(ch=>[0,5].includes(ch.type)).map(ch=><option key={ch.id} value={ch.id}>#{ch.name}</option>)}</select></label>
+                  <label className="field-label">Formato<select value={welcomeConfig.goodbyeFormat||"v2"} onChange={e=>setWelcomeConfig((x:any)=>({...x,goodbyeFormat:e.target.value}))}><option value="v2">Components V2</option><option value="embed">Embed</option></select></label>
+                  <label className="field-label">Título<input value={welcomeConfig.goodbyeTitle||""} onChange={e=>setWelcomeConfig((x:any)=>({...x,goodbyeTitle:e.target.value}))}/></label>
+                  <label className="field-label">Descrição<textarea rows={4} value={welcomeConfig.goodbyeMessage||""} onChange={e=>setWelcomeConfig((x:any)=>({...x,goodbyeMessage:e.target.value}))}/></label>
+                  <label className="field-label">Thumbnail (URL HTTPS)<input value={welcomeConfig.goodbyeThumbnail||""} onChange={e=>setWelcomeConfig((x:any)=>({...x,goodbyeThumbnail:e.target.value}))}/></label>
+                  <label className="field-label">Imagem principal (URL HTTPS)<input value={welcomeConfig.goodbyeImage||""} onChange={e=>setWelcomeConfig((x:any)=>({...x,goodbyeImage:e.target.value}))}/></label>
+                  <label className="field-label">Apagar automaticamente<select value={String(welcomeConfig.goodbyeDeleteAfterSeconds||0)} onChange={e=>setWelcomeConfig((x:any)=>({...x,goodbyeDeleteAfterSeconds:Number(e.target.value)}))}><option value="0">Nunca</option><option value="60">1 minuto</option><option value="300">5 minutos</option><option value="900">15 minutos</option><option value="3600">1 hora</option><option value="86400">24 horas</option></select></label>
+                  <button className="primary-btn" disabled={busy} onClick={()=>void saveWelcomeConfig(welcomeConfig)}>Salvar mensagens</button>
+                </div>
+              </>}
+            </>
+          )}
+
+          {page === "antiBan" && (
+            <>
+              <div className="section-heading"><div><h2>Proteção Anti-Ban</h2><p>Proteja membros que possuem um cargo específico.</p></div><span className={antiBanSettings.enabled ? "status-pill is-on" : "status-pill is-off"}>{antiBanSettings.enabled ? "ATIVA" : "DESATIVADA"}</span></div>
+              {!selected ? <Empty title="Selecione um servidor" detail="Escolha um servidor para configurar a proteção." /> : <div className="content-card">
+                <div className="security-master"><div><h3>Ativar proteção de cargo</h3><p className="card-help">Se alguém retirar o cargo protegido de um membro, o Gojo tentará restaurá-lo automaticamente.</p></div><Toggle checked={antiBanSettings.enabled} onChange={value => void saveAntiBan({ ...antiBanSettings, enabled: value })} /></div>
+                <label className="field-label">Cargo protegido
+                  <select disabled={!antiBanSettings.enabled && !antiBanSetupMode} value={antiBanSettings.protectedRoleId || ""} onChange={event => setAntiBanSettings(current => ({ ...current, protectedRoleId: event.target.value || null }))}>
+                    <option value="">Selecione o cargo protegido</option>{antiBanRoles.map(role => <option key={role.id} value={role.id}>{role.name}</option>)}
+                  </select>
+                </label>
+                <label className="field-label">Único cargo autorizado a banir quem tem o cargo protegido
+                  <select disabled={!antiBanSettings.enabled && !antiBanSetupMode} value={antiBanSettings.authorizedRoleId || ""} onChange={event => setAntiBanSettings(current => ({ ...current, authorizedRoleId: event.target.value || null }))}>
+                    <option value="">Selecione o cargo autorizado</option>{antiBanRoles.map(role => <option key={role.id} value={role.id}>{role.name}</option>)}
+                  </select>
+                </label>
+                <p className="card-help">O dono do servidor continua com controle total. O Gojo precisa ter Gerenciar Cargos e ficar acima do cargo protegido.</p>
+                {!antiBanSettings.enabled && <button className="ghost-btn" onClick={() => setAntiBanSetupMode(value => !value)}>{antiBanSetupMode ? "Bloquear edição" : "Configurar cargos protegidos"}</button>}
+                <button className="primary-btn" onClick={() => { setAntiBanSetupMode(false); void saveAntiBan(antiBanSettings); }}>Salvar proteção</button>
+              </div>}
+            </>
+          )}
+
+          {page === "automation" && (
+            <>
+              <div className="section-heading">
+                <div><h2>Logs automáticos</h2><p>Crie a estrutura uma vez e controle cada tipo de registro.</p></div>
+                <span className={logsConfig?.enabled ? "status-pill is-on" : "status-pill is-off"}>{logsConfig?.enabled ? "ATIVO" : "DESATIVADO"}</span>
+              </div>
+              {!selected ? <Empty title="Selecione um servidor" detail="Escolha um servidor para configurar os módulos automáticos." /> : (
+                <>
+                  <div className="content-card">
+                    <h3>Configuração automática</h3>
+                    <p className="card-help">Um clique cria a categoria logs・ZYPhor e os seis canais privados. Administradores do servidor continuam tendo acesso; os cargos selecionados também poderão visualizar.</p>
+                    <button className="primary-btn" disabled={busy} onClick={() => void setupLogs()}>{busy ? "Configurando..." : logsConfig?.categoryId ? "Recriar / sincronizar canais" : "Criar todos os logs automaticamente"}</button>
+                    {logsConfig?.categoryId && <small>Estrutura criada. Você pode desligar registros individuais sem apagar os canais.</small>}
+                  </div>
+                  {logsConfig?.categoryId && (
+                    <div className="content-card">
+                      <div className="security-master"><div><h3>Sistema de logs</h3><p className="card-help">Desligado significa que nenhum evento novo será registrado.</p></div><Toggle checked={logsConfig.enabled} onChange={value => void saveLogs({ ...logsConfig, enabled: value })} /></div>
+                      <div className="security-fields">
+                        {([["messages","Mensagens"],["members","Membros"],["moderation","Moderação"],["server","Servidor"],["voice","Voz"],["security","Segurança"]] as const).map(([key,label]) => (
+                          <div className="security-master" key={key}><span>{label}</span><Toggle checked={logsConfig.enabledTypes?.[key] !== false} disabled={!logsConfig.enabled} onChange={value => void saveLogs({ ...logsConfig, enabledTypes: { ...logsConfig.enabledTypes, [key]: value } })} /></div>
+                        ))}
+
+                        {([["messages","Canal de mensagens"],["members","Canal de membros"],["moderation","Canal de moderação"],["server","Canal do servidor"],["voice","Canal de voz"],["security","Canal de segurança"]] as const).map(([key,label]) => (
+                          <label className="field-label" key={key}>{label}
+                            <select disabled={!logsConfig.enabled || logsConfig.enabledTypes?.[key] === false} value={logsConfig.channels?.[key] || ""} onChange={event => void saveLogs({ ...logsConfig, channels: { ...logsConfig.channels, [key]: event.target.value } })}>
+                              {automationChannels.map(channel => <option key={channel.id} value={channel.id}>#{channel.name}</option>)}
+                            </select>
+                          </label>
+                        ))}
+                        <label className="field-label">Cargos que podem visualizar os logs
+                          <select multiple disabled={!logsConfig.enabled} value={logsConfig.accessRoleIds || []} onChange={event => void saveLogs({ ...logsConfig, accessRoleIds: Array.from(event.target.selectedOptions, option => option.value) })}>
+                            {automationRoles.map(role => <option key={role.id} value={role.id}>@{role.name}</option>)}
+                          </select>
+                        </label>
+                        <label className="field-label">Retenção do histórico
+                          <select disabled={!logsConfig.enabled} value={logsConfig.retentionDays || 30} onChange={event => void saveLogs({ ...logsConfig, retentionDays: Number(event.target.value) })}>
+                            <option value={7}>7 dias</option><option value={30}>30 dias</option><option value={90}>90 dias</option><option value={180}>180 dias</option><option value={365}>365 dias</option>
+                          </select>
+                        </label>
+                      </div>
+                    </div>
+                  )}
+                  <div className="section-heading"><div><h2>Username Sniper</h2><p>Registra alterações de usernames observadas dos membros no fórum do servidor.</p></div><span className="plan-pill">{sniperAvailable ? "VIP" : "BLOQUEADO"}</span></div>
+                  <div className="content-card">
+                    <div className="security-master"><div><h3>Monitoramento de usernames</h3><p className="card-help">{sniperAvailable ? "Ao ativar, o Gojo cria o fórum automaticamente. Você pode desligar sem apagar o histórico." : "Este recurso exige VIP ativo neste servidor."}</p></div><Toggle checked={sniperConfig.enabled} disabled={!sniperAvailable || busy} onChange={value => void toggleSniper(value)} /></div>
+                    {sniperConfig.forumId && <small>Fórum criado: <code>{sniperConfig.forumId}</code></small>}
+                  </div>
+                </>
+              )}
+            </>
+          )}
+
+          {page === "identity" && (
+            <>
+              <div className="section-heading"><div><h2>Personalização do Gojo</h2><p>Configurações individuais de {selected?.name || "cada servidor"}.</p></div><span className="plan-pill">{(serverData?.plan?.id || "free").toUpperCase()}</span></div>
+              {!selected ? <Empty title="Selecione um servidor" detail="Escolha um servidor para personalizar o Gojo." /> : <>
+                <div className="content-card"><h3>Avatar do Gojo</h3><p className="card-help">Altera a foto do perfil do Gojo somente neste servidor. O Discord mantém uma identidade de membro separada em cada servidor.</p><Toggle checked={identityConfig.enabled.avatar} disabled={!identityCapabilities.avatar} onChange={value => setIdentityConfig(current => ({ ...current, enabled: { ...current.enabled, avatar: value } }))} /><label className="field-label">URL da foto<input value={identityConfig.avatarUrl} disabled={!identityCapabilities.avatar || !identityConfig.enabled.avatar} onChange={event => setIdentityConfig(current => ({ ...current, avatarUrl: event.target.value }))} placeholder="https://..." /></label>{!identityCapabilities.avatar && <small>Disponível com VIP ativo.</small>}</div>
+                <div className="content-card"><h3>Banner do perfil</h3><p className="card-help">Altera o banner do perfil do Gojo somente neste servidor.</p><Toggle checked={identityConfig.enabled.banner} disabled={!identityCapabilities.banner} onChange={value => setIdentityConfig(current => ({ ...current, enabled: { ...current.enabled, banner: value } }))} /><label className="field-label">URL do banner<input value={identityConfig.bannerUrl} disabled={!identityCapabilities.banner || !identityConfig.enabled.banner} onChange={event => setIdentityConfig(current => ({ ...current, bannerUrl: event.target.value }))} placeholder="https://..." /></label>{!identityCapabilities.banner && <small>Disponível com VIP ativo.</small>}</div>
+                <div className="content-card"><h3>Nome exibido</h3><p className="card-help">Altera o apelido/nome exibido do Gojo somente neste servidor.</p><Toggle checked={identityConfig.enabled.name} disabled={!identityCapabilities.name} onChange={value => setIdentityConfig(current => ({ ...current, enabled: { ...current.enabled, name: value } }))} /><label className="field-label">Nome personalizado<input value={identityConfig.name} maxLength={32} disabled={!identityCapabilities.name || !identityConfig.enabled.name} onChange={event => setIdentityConfig(current => ({ ...current, name: event.target.value }))} placeholder="Nome do Gojo" /></label>{!identityCapabilities.name && <small>Disponível com VIP ativo.</small>}</div>
+                <div className="content-card"><h3>Bio do perfil</h3><p className="card-help">Altera a bio do perfil do Gojo somente neste servidor.</p><Toggle checked={identityConfig.enabled.bio} disabled={!identityCapabilities.bio} onChange={value => setIdentityConfig(current => ({ ...current, enabled: { ...current.enabled, bio: value } }))} /><label className="field-label">Descrição<input value={identityConfig.bio} maxLength={190} disabled={!identityCapabilities.bio || !identityConfig.enabled.bio} onChange={event => setIdentityConfig(current => ({ ...current, bio: event.target.value }))} placeholder="Descrição personalizada" /></label>{!identityCapabilities.bio && <small>Disponível com VIP ativo.</small>}</div>
+                {JSON.stringify(identityConfig) !== savedIdentitySnapshot && <div className="security-savebar"><span>Salvo separadamente por servidor.</span><button className="primary-btn" onClick={() => void saveIdentity()} disabled={busy}><Check size={16} /> {busy ? "Salvando..." : "Salvar personalização"}</button></div>}
+              </>}
+            </>
+          )}
+
+          {page === "tickets" && (
+            <>
+              <div className="section-heading"><div><h2>Sistema de Tickets</h2><p>Escolha criar tickets em canais privados ou tópicos privados. O nome sempre identifica quem abriu.</p></div></div>
+              <div className="content-card">
+                <div className="security-master"><div><h3>Sistema ativado</h3><p className="card-help">Permite que os painéis publicados criem novos atendimentos.</p></div><Toggle checked={ticketSettings.enabled} onChange={value => setTicketSettings(current => ({ ...current, enabled: value }))}/></div>
+              </div>
+              <div className="content-card">
+                <h3>Onde criar os tickets</h3>
+                <label className="field-label">Formato de criação
+                  <select value={ticketSettings.creationMode} onChange={event => setTicketSettings(current => ({ ...current, creationMode: event.target.value as "channel" | "thread" }))}>
+                    <option value="channel">Canal privado</option><option value="thread">Tópico privado</option>
+                  </select>
+                </label>
+                {ticketSettings.creationMode === "channel" ? (
+                  <label className="field-label">Categoria para os canais
+                    <select value={ticketSettings.categoryId || ""} onChange={event => setTicketSettings(current => ({ ...current, categoryId: event.target.value || null }))}>
+                      <option value="">Sem categoria</option>{ticketOptions.categories.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+                    </select>
+                  </label>
+                ) : (
+                  <label className="field-label">Canal onde os tópicos privados serão criados
+                    <select value={ticketSettings.parentChannelId || ""} onChange={event => setTicketSettings(current => ({ ...current, parentChannelId: event.target.value || null }))}>
+                      <option value="">Selecione um canal de texto</option>{ticketOptions.channels.map(item => <option key={item.id} value={item.id}>#{item.name}</option>)}
+                    </select>
+                  </label>
+                )}
+                <p className="card-help">No modo tópico, o Gojo adiciona o autor e a equipe de suporte ao tópico privado. O bot precisa de Gerenciar Tópicos e permissões de acesso.</p>
+              </div>
+              <div className="content-card">
+                <h3>Equipe e registros</h3>
+                <label className="field-label">Cargo de suporte
+                  <select value={ticketSettings.supportRoleId || ""} onChange={event => setTicketSettings(current => ({ ...current, supportRoleId: event.target.value || null }))}><option value="">Sem cargo específico</option>{ticketOptions.roles.map(item => <option key={item.id} value={item.id}>@{item.name}</option>)}</select>
+                </label>
+                <label className="field-label">Canal de logs
+                  <select value={ticketSettings.logChannelId || ""} onChange={event => setTicketSettings(current => ({ ...current, logChannelId: event.target.value || null }))}><option value="">Sem canal de logs</option>{ticketOptions.channels.map(item => <option key={item.id} value={item.id}>#{item.name}</option>)}</select>
+                </label>
+                <p className="card-help">Todo ticket recebe o nome de quem abriu e um número único, independentemente do painel ou assunto escolhido.</p>
+                <button className="primary-btn" onClick={() => void saveTickets()} disabled={busy}>{busy ? "Salvando..." : "Salvar configuração de tickets"}</button>
+              </div>
+            </>
+          )}
+
+          {page === "security" && (
+            <>
+              <div className="section-heading">
+                <div>
+                  <h2>Proteção automática</h2>
+                  <p>Ative cada Anti, escolha a ação automática e ajuste os limites.</p>
+                </div>
+                <span className={`status-pill ${securityConfig.enabled ? "is-on" : "is-off"}`}>
+                  {securityConfig.enabled ? "PROTEÇÃO ATIVA" : "PROTEÇÃO DESATIVADA"}
+                </span>
+              </div>
+
+              <div className="content-card">
+                <div className="security-master">
+                  <div>
+                    <h3>Segurança geral</h3>
+                    <p className="card-help">Desative para pausar todas as verificações automáticas deste servidor.</p>
+                  </div>
+                  <Toggle checked={securityConfig.enabled} onChange={value => setSecurityConfig(current => ({ ...current, enabled: value }))} />
+                </div>
+              </div>
+
+              <div className="content-card anti-card">
+                <div className="anti-head">
+                  <div>
+                    <div className="anti-title-line"><h3>Filtro de palavras</h3><span className={`status-pill ${securityConfig.blockedWords.enabled ? "is-on" : "is-off"}`}>{securityConfig.blockedWords.enabled ? "ATIVO" : "DESATIVADO"}</span></div>
+                    <p className="card-help">Bloqueia termos que você cadastrar. Uma palavra ou expressão por linha; ignora maiúsculas e minúsculas.</p>
+                  </div>
+                  <Toggle checked={securityConfig.blockedWords.enabled} disabled={!securityConfig.enabled} onChange={value => setSecurityConfig(current => ({ ...current, blockedWords: { ...current.blockedWords, enabled: value } }))} />
+                </div>
+                <label className="field-label">Palavras e expressões bloqueadas
+                  <textarea rows={6} disabled={!securityConfig.enabled || !securityConfig.blockedWords.enabled} placeholder={"termo proibido\nsegunda expressão"} value={securityConfig.blockedWords.words.join("\n")} onChange={event => setSecurityConfig(current => ({ ...current, blockedWords: { ...current.blockedWords, words: [...new Set(event.target.value.split("\n").map(word => word.trim()).filter(Boolean))].slice(0, 200) } }))} />
+                </label>
+                <div className="security-fields">
+                  <label className="field-label">Ação<select disabled={!securityConfig.enabled || !securityConfig.blockedWords.enabled} value={securityConfig.blockedWords.action} onChange={event => setSecurityConfig(current => ({ ...current, blockedWords: { ...current.blockedWords, action: event.target.value } }))}><option value="log">Apenas registrar</option><option value="delete">Apagar mensagem</option><option value="warn">Aplicar aviso</option><option value="timeout">Silenciar por 5 minutos</option><option value="kick">Expulsar</option><option value="ban">Banir</option></select></label>
+                  <label className="security-check"><input type="checkbox" disabled={!securityConfig.enabled || !securityConfig.blockedWords.enabled} checked={securityConfig.blockedWords.deleteMessages} onChange={event => setSecurityConfig(current => ({ ...current, blockedWords: { ...current.blockedWords, deleteMessages: event.target.checked } }))}/>Apagar a mensagem detectada</label>
+                </div>
+                <small>Limite de 200 termos. Administradores, canais ignorados e cargos ignorados seguem as exceções gerais da segurança.</small>
+              </div>
+
+              {([
+                { key: "antiSpam", title: "Anti-Spam", description: "Detecta excesso de mensagens em sequência." },
+                { key: "antiFlood", title: "Anti-Flood", description: "Detecta repetição de mensagens iguais." },
+                { key: "antiLinks", title: "Anti-Links", description: "Controla convites e links externos." },
+                { key: "antiMentions", title: "Anti-Menção", description: "Evita excesso de menções em uma mensagem." }
+              ] as const).map(item => {
+                const section = securityConfig[item.key];
+                return (
+                  <div className="content-card anti-card" key={item.key}>
+                    <div className="anti-head">
+                      <div>
+                        <div className="anti-title-line">
+                          <h3>{item.title}</h3>
+                          <span className={`status-pill ${section.enabled ? "is-on" : "is-off"}`}>
+                            {section.enabled ? "ATIVO" : "DESATIVADO"}
+                          </span>
+                        </div>
+                        <p className="card-help">{item.description}</p>
+                      </div>
+                      <Toggle checked={section.enabled} disabled={!securityConfig.enabled} onChange={value => setSecurityConfig(current => ({ ...current, [item.key]: { ...current[item.key], enabled: value } }))} />
+                    </div>
+
+                    <div className="security-fields">
+                      <label className="field-label">
+                        Ação automática
+                        <select
+                          disabled={!securityConfig.enabled || !section.enabled}
+                          value={section.action}
+                          onChange={event => setSecurityConfig(current => ({ ...current, [item.key]: { ...current[item.key], action: event.target.value } }))}
+                        >
+                          <option value="log">Apenas registrar</option>
+                          <option value="warn">Aplicar aviso</option>
+                          <option value="timeout">Silenciar por 5 minutos</option>
+                          <option value="kick">Expulsar do servidor</option>
+                          <option value="ban">Banir do servidor</option>
+                        </select>
+                      </label>
+
+                      <label className="security-check security-wide">
+                        <input
+                          type="checkbox"
+                          disabled={!securityConfig.enabled || !section.enabled}
+                          checked={section.deleteMessages}
+                          onChange={event => setSecurityConfig(current => ({
+                            ...current,
+                            [item.key]: { ...current[item.key], deleteMessages: event.target.checked }
+                          }))}
+                        />
+                        Apagar automaticamente as mensagens que causarem esta infração
+                      </label>
+
+                      {(item.key === "antiSpam" || item.key === "antiFlood" || item.key === "antiMentions") && (
+                        <label className="field-label">
+                          {item.key === "antiSpam" ? "Máximo de mensagens" : item.key === "antiFlood" ? "Repetições máximas" : "Menções máximas"}
+                          <input
+                            type="number"
+                            disabled={!securityConfig.enabled || !section.enabled}
+                            min={2}
+                            max={100}
+                            value={item.key === "antiSpam" ? securityConfig.antiSpam.maxMessages : item.key === "antiFlood" ? securityConfig.antiFlood.maxDuplicates : securityConfig.antiMentions.maxMentions}
+                            onChange={event => {
+                              const value = Math.max(2, Math.min(100, Number(event.target.value) || 2));
+                              setSecurityConfig(current => item.key === "antiSpam"
+                                ? { ...current, antiSpam: { ...current.antiSpam, maxMessages: value } }
+                                : item.key === "antiFlood"
+                                  ? { ...current, antiFlood: { ...current.antiFlood, maxDuplicates: value } }
+                                  : { ...current, antiMentions: { ...current.antiMentions, maxMentions: value } });
+                            }}
+                          />
+                        </label>
+                      )}
+
+                      {(item.key === "antiSpam" || item.key === "antiFlood") && (
+                        <label className="field-label">
+                          Intervalo de análise
+                          <select
+                            disabled={!securityConfig.enabled || !section.enabled}
+                            value={item.key === "antiSpam" ? securityConfig.antiSpam.intervalMs : securityConfig.antiFlood.intervalMs}
+                            onChange={event => {
+                              const value = Number(event.target.value);
+                              setSecurityConfig(current => item.key === "antiSpam"
+                                ? { ...current, antiSpam: { ...current.antiSpam, intervalMs: value } }
+                                : { ...current, antiFlood: { ...current.antiFlood, intervalMs: value } });
+                            }}
+                          >
+                            <option value={3000}>3 segundos</option>
+                            <option value={5000}>5 segundos</option>
+                            <option value={10000}>10 segundos</option>
+                            <option value={15000}>15 segundos</option>
+                            <option value={30000}>30 segundos</option>
+                            <option value={60000}>60 segundos</option>
+                          </select>
+                        </label>
+                      )}
+
+                      {item.key === "antiLinks" && (
+                        <>
+                          <label className="security-check">
+                            <input type="checkbox" disabled={!securityConfig.enabled || !section.enabled} checked={securityConfig.antiLinks.blockInvites} onChange={event => setSecurityConfig(current => ({ ...current, antiLinks: { ...current.antiLinks, blockInvites: event.target.checked } }))} />
+                            Bloquear convites do Discord
+                          </label>
+                          <label className="security-check">
+                            <input type="checkbox" disabled={!securityConfig.enabled || !section.enabled} checked={securityConfig.antiLinks.blockExternalLinks} onChange={event => setSecurityConfig(current => ({ ...current, antiLinks: { ...current.antiLinks, blockExternalLinks: event.target.checked } }))} />
+                            Bloquear links fora da lista permitida
+                          </label>
+                          <label className="field-label security-wide">
+                            Domínios permitidos (separados por vírgula)
+                            <input
+                              disabled={!securityConfig.enabled || !section.enabled}
+                              value={securityConfig.antiLinks.allowedDomains.join(", ")}
+                              onChange={event => setSecurityConfig(current => ({ ...current, antiLinks: { ...current.antiLinks, allowedDomains: event.target.value.split(",").map(value => value.trim()).filter(Boolean) } }))}
+                              placeholder="youtube.com, discord.com"
+                            />
+                          </label>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+
+              <div className="content-card">
+                <h3>Exceções e registros</h3>
+                <p className="card-help">Defina onde o Anti não atua e onde o Gojo registra as ocorrências.</p>
+                <div className="security-fields">
+                  <label className="field-label">
+                    Canal de logs
+                    <select disabled={!securityConfig.enabled} value={securityConfig.logChannelId || ""} onChange={event => setSecurityConfig(current => ({ ...current, logChannelId: event.target.value || null }))}>
+                      <option value="">Não definido</option>
+                      {(serverOptions?.channels || []).map(channel => <option key={channel.id} value={channel.id}>#{channel.name}</option>)}
+                    </select>
+                  </label>
+                  <label className="field-label">
+                    Canais ignorados
+                    <select multiple disabled={!securityConfig.enabled} value={securityConfig.ignoredChannels} onChange={event => setSecurityConfig(current => ({ ...current, ignoredChannels: Array.from(event.target.selectedOptions, option => option.value) }))}>
+                      {(serverOptions?.channels || []).map(channel => <option key={channel.id} value={channel.id}>#{channel.name}</option>)}
+                    </select>
+                    <small>Use Ctrl ou seleção múltipla no dispositivo para marcar vários canais.</small>
+                  </label>
+                  <label className="field-label">
+                    Cargos ignorados
+                    <select multiple disabled={!securityConfig.enabled} value={securityConfig.ignoredRoles} onChange={event => setSecurityConfig(current => ({ ...current, ignoredRoles: Array.from(event.target.selectedOptions, option => option.value) }))}>
+                      {(serverOptions?.roles || []).map(role => <option key={role.id} value={role.id}>@{role.name}</option>)}
+                    </select>
+                  </label>
+                  <label className="field-label">
+                    Usuários na lista de permissões
+                    <select multiple disabled={!securityConfig.enabled} value={securityConfig.whitelist} onChange={event => setSecurityConfig(current => ({ ...current, whitelist: Array.from(event.target.selectedOptions, option => option.value) }))}>
+                      {(serverOptions?.members || []).map(member => <option key={member.id} value={member.id}>{member.displayName} (@{member.username})</option>)}
+                    </select>
+                  </label>
+                </div>
+              </div>
+
+              {JSON.stringify(securityConfig) !== savedSecuritySnapshot && <div className="security-savebar">
+                <span>As alterações só entram em vigor depois de salvar.</span>
+                <button className="primary-btn" onClick={() => void saveSecurity()} disabled={busy || !selected}>
+                  <Check size={16} /> {busy ? "Salvando..." : "Salvar segurança"}
+                </button>
+              </div>}
+            </>
+          )}
+
+          {page === "plans" && (
+            <>
+              <div className="section-heading">
+                <div>
+                  <h2>Planos do Gojo</h2>
+                  <p>
+                    Selecione o servidor que receberá o plano VIP.
+                  </p>
+                </div>
+              </div>
+
+              <div className="content-card compact-card plan-target">
+                <label className="field-label">
+                  Servidor que receberá o VIP
+
+                  <select
+                    value={selected?.id || ""}
+                    onChange={event => {
+                      const server = servers.find(
+                        item => item.id === event.target.value
+                      );
+
+                      setSelected(server || null);
+                      setPix(null);
+                    }}
+                  >
+                    <option value="">
+                      Selecione um servidor
+                    </option>
+
+                    {servers.map(server => (
+                      <option
+                        key={server.id}
+                        value={server.id}
+                      >
+                        {server.name}
+                      </option>
+                    ))}
+                  </select>
+
+                  <small>
+                    Escolha primeiro o servidor.
+                    O pagamento será associado a ele.
+                  </small>
+                </label>
+
+                {selected && (
+                  <div className="selected-plan-server">
+                    <span>Servidor selecionado</span>
+                    <strong>{selected.name}</strong>
+                  </div>
+                )}
+              </div>
+
+              {selected && (
+                <div className="content-card">
+                  <h3>Cargo automático do VIP</h3>
+                  <p className="card-help">Quando o Pix do plano VIP for confirmado, o Gojo entrega este cargo ao comprador neste servidor. O Gojo precisa ter Gerenciar Cargos e ficar acima do cargo escolhido.</p>
+                  <label className="field-label">Cargo que o comprador vai receber
+                    <select value={planRoleId} onChange={event => setPlanRoleId(event.target.value)}>
+                      <option value="">Não atribuir cargo automaticamente</option>
+                      {planRoleOptions.map(role => <option key={role.id} value={role.id}>@{role.name}</option>)}
+                    </select>
+                  </label>
+                  <button className="primary-btn" disabled={busy} onClick={() => void savePlanRole()}>{busy ? "Salvando..." : "Salvar cargo do VIP"}</button>
+                </div>
+              )}
+
+              <div className="plan-grid">
+                <PlanCard
+                  title="Free"
+                  price="R$ 0"
+                  detail="Recursos essenciais para começar."
+                  features={[
+                    "Acesso aos recursos gratuitos",
+                    "Configurações básicas"
+                  ]}
+                />
+
+                <PlanCard
+                  title="VIP Mensal"
+                  price="R$ 7,90"
+                  detail="Mais personalização para seu servidor."
+                  features={[
+                    "Personalização do Gojo",
+                    "Recursos VIP habilitados"
+                  ]}
+                  featured
+                  onBuy={() => { setPix(null); setSelectedVipDuration(30); }}
+                  disabled={busy || !selected}
+                />
+
+                <PlanCard
+                  title="VIP Anual"
+                  price="R$ 90,70"
+                  detail="VIP por 365 dias."
+                  features={[
+                    "Todos os recursos VIP",
+                    "Pagamento anual"
+                  ]}
+                  onBuy={() => { setPix(null); setSelectedVipDuration(365); }}
+                  disabled={busy || !selected}
+                />
+              </div>
+
+              {selectedVipDuration && !pix && (
+                <div className="content-card compact-card">
+                  <div className="pix-box">
+                    <b>Confirmar plano VIP</b>
+                    <p>
+                      Você selecionou o plano {selectedVipDuration === 30 ? "VIP Mensal · R$ 7,90" : "VIP Anual · R$ 90,70"}.
+                      Ao continuar, será criada uma cobrança PIX válida por 5 minutos.
+                    </p>
+                    <div className="plan-actions">
+                      <button className="primary-btn" disabled={busy} onClick={() => void checkout(selectedVipDuration)}>
+                        {busy ? "Preparando PIX..." : "Ir ao pagamento"}
+                      </button>
+                      <button className="ghost-btn" disabled={busy} onClick={() => setSelectedVipDuration(null)}>
+                        Não pagar
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {pix && (
+                <div className="content-card compact-card">
+                  <div className="pix-box">
+                    <b>Pagamento Pix</b>
+
+                    <p>
+                      Plano VIP de {pix.duration === 365 ? "365 dias" : "30 dias"} · Valor exato: <strong>{money(pix.amount)}</strong>
+                    </p>
+
+                    <div className="pix-payment-status" role="status">
+                      {pix.paymentStatus === "paid"
+                        ? "PIX confirmado · VIP liberado"
+                        : ["expired", "cancelled", "refunded", "failed"].includes(pix.paymentStatus) || pixSecondsLeft === 0
+                          ? "Cobrança expirada · se você já pagou, entre em contato com o suporte"
+                          : `Aguardando pagamento · Expira em ${String(Math.floor(pixSecondsLeft / 60)).padStart(2, "0")}:${String(pixSecondsLeft % 60).padStart(2, "0")}`}
+                    </div>
+
+                    {pix.qrCode && (
+                      <img
+                        className="pix-qr"
+                        src={String(pix.qrCode)}
+                        alt="QR Code Pix para pagamento do plano VIP"
+                      />
+                    )}
+
+                    <textarea
+                      readOnly
+                      value={pix.pixCode}
+                    />
+
+                    <button className="ghost-btn" onClick={() => setPix(null)}>
+                      Fechar pagamento
+                    </button>
+
+                    <button
+                      className="ghost-btn"
+                      onClick={() => {
+                        void navigator.clipboard
+                          .writeText(pix.pixCode)
+                          .then(() =>
+                            notify(
+                              "Código Pix copiado.",
+                              "success"
+                            )
+                          )
+                          .catch(() =>
+                            notify(
+                              "Não foi possível copiar automaticamente.",
+                              "error"
+                            )
+                          );
+                      }}
+                    >
+                      Copiar código Pix
+                    </button>
+
+
+                  </div>
+                </div>
+              )}
+
+              <div className="content-card">
+                <h3>Histórico de pagamentos</h3>
+                <p className="card-help">Pedidos vinculados à sua conta Discord.</p>
+                {paymentHistory.length ? paymentHistory.map(order => (
+                  <div className="data-row" key={order.id}>
+                    <span>
+                      <b>{order.type === "vip" ? "Plano VIP" : "Compra na loja"} · {order.guildName}</b>
+                      <small>{order.createdAt ? new Date(order.createdAt).toLocaleString("pt-BR") : "Data indisponível"} · {order.deliveryStatus === "delivered" ? "Entrega concluída" : order.deliveryStatus === "manual_required" ? "Aguardando equipe" : "Entrega pendente"}</small>
+                    </span>
+                    <span><b>{money(order.amount)}</b><small>{order.paymentStatus === "paid" ? "Pago" : order.paymentStatus === "pending" ? "Pendente" : order.paymentStatus === "expired" ? "Expirado" : order.paymentStatus}</small></span>
+                  </div>
+                )) : <p className="muted">Nenhum pagamento encontrado.</p>}
+              </div>
+            </>
+          )}
+
+          {page === "store" && (
+            <>
+              <div className="section-heading">
+                <div>
+                  <h2>Loja ZYPhor</h2>
+                  <p>
+                    Produtos e personalizações disponíveis
+                    para sua conta.
+                  </p>
+                </div>
+              </div>
+
+              <Empty
+                title="Loja em integração"
+                detail="A API atual não expõe rotas de catálogo, carrinho e entrega. Nenhuma compra será simulada. Esta área será conectada quando as rotas da loja estiverem prontas."
+              />
+            </>
+          )}
+
+          {page === "owner" && isOwner && (
+            <>
+              <div className="section-heading">
+                <div>
+                  <h2>Administração global</h2>
+                  <p>
+                    Gerencie planos dos servidores
+                    e acompanhe as vendas.
+                  </p>
+                </div>
+
+                <div className="owner-actions">
+                  <span className="plan-pill owner-pill">OWNER</span>
+                  <a
+                    className="primary-btn inline-btn"
+                    href="https://discord.com/oauth2/authorize?client_id=1565501078001426432&permissions=1099513724935&scope=bot%20applications.commands"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <Bot size={16} /> Adicionar Gojo a um servidor <ArrowUpRight size={16} />
+                  </a>
+                </div>
+              </div>
+
+              <div className="stats-grid">
+                <Stat
+                  icon={<CreditCard />}
+                  label="Receita registrada"
+                  value={money(ownerSales.revenue)}
+                />
+
+                <Stat
+                  icon={<Server />}
+                  label="Planos registrados"
+                  value={String(
+                    ownerPlans.servers?.length || 0
+                  )}
+                />
+
+                <Stat
+                  icon={<Users />}
+                  label="Vendas registradas"
+                  value={String(
+                    ownerSales.sales?.length || 0
+                  )}
+                />
+              </div>
+
+              <div className="content-card">
+                <h3>Conceder plano</h3>
+
+                <div className="form-grid">
+                  <label className="field-label">
+                    Servidor
+
+                    <select
+                      value={grantGuild}
+                      onChange={event =>
+                        setGrantGuild(event.target.value)
+                      }
+                    >
+                      <option value="">
+                        Selecione um servidor
+                      </option>
+
+                      {servers.map(server => (
+                        <option
+                          key={server.id}
+                          value={server.id}
+                        >
+                          {server.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="field-label">
+                    Plano
+
+                    <select
+                      value={grantPlan}
+                      onChange={event =>
+                        setGrantPlan(event.target.value)
+                      }
+                    >
+                      <option value="free">Free</option>
+                      <option value="vip">VIP</option>
+                    </select>
+                  </label>
+
+                  {grantPlan === "vip" && (
+                    <label className="field-label">
+                      Duração
+
+                      <select
+                        value={grantDays}
+                        onChange={event =>
+                          setGrantDays(event.target.value)
+                        }
+                      >
+                        <option value="30">30 dias</option>
+                        <option value="365">365 dias</option>
+                      </select>
+                    </label>
+                  )}
+                </div>
+
+                <button
+                  className="primary-btn"
+                  onClick={() => void submitGrantPlan()}
+                  disabled={busy}
+                >
+                  {busy ? "Processando..." : "Conceder plano"}
+                </button>
+              </div>
+
+              <div className="content-card">
+                <h3>Planos dos servidores</h3>
+
+                {(ownerPlans.servers || []).length ? (
+                  ownerPlans.servers?.map(item => (
+                    <div
+                      className="data-row"
+                      key={item.guildId}
+                    >
+                      <span>
+                        <b>
+                          {item.serverName || item.guildId}
+                        </b>
+
+                        <small>
+                          {String(item.plan).toUpperCase()}
+                          {item.expiresAt
+                            ? " · expira " +
+                              new Date(
+                                item.expiresAt
+                              ).toLocaleDateString("pt-BR")
+                            : ""}
+                        </small>
+                      </span>
+
+                      {item.plan === "vip" && (
+                        <button
+                          className="danger-btn"
+                          onClick={() =>
+                            void removeVip(item.guildId)
+                          }
+                          disabled={busy}
+                        >
+                          Remover VIP
+                        </button>
+                      )}
+                    </div>
+                  ))
+                ) : (
+                  <p className="muted">
+                    Nenhum plano registrado.
+                  </p>
+                )}
+              </div>
+
+              <div className="content-card">
+                <h3>Puxar membros autenticados</h3>
+                <p className="card-help">Adiciona ao servidor selecionado somente membros que já autorizaram o aplicativo pelo login do Discord. Limite de 50 por operação.</p>
+                <label className="field-label">Servidor de destino
+                  <select value={memberTargetGuild} onChange={event => setMemberTargetGuild(event.target.value)}>
+                    <option value="">Selecione um servidor</option>
+                    {servers.map(server => <option key={server.id} value={server.id}>{server.name}</option>)}
+                  </select>
+                </label>
+                <div className="owner-member-list">
+                  {(ownerMembers.members || []).length ? ownerMembers.members?.map(member => (
+                    <label className="security-master" key={member.id}>
+                      <span><b>{member.username}</b><small>{member.id}</small></span>
+                      <input type="checkbox" checked={selectedMemberIds.includes(member.id)} onChange={event => setSelectedMemberIds(current => event.target.checked ? [...current, member.id] : current.filter(id => id !== member.id))} />
+                    </label>
+                  )) : <p className="muted">Nenhum membro autorizou a integração ainda. Eles precisam entrar no Dashboard com o Discord e aceitar os escopos solicitados.</p>}
+                </div>
+                <button className="primary-btn" disabled={busy || !memberTargetGuild || !selectedMemberIds.length || selectedMemberIds.length > 50} onClick={() => void joinAuthorizedMembers()}>{busy ? "Adicionando..." : `Puxar ${selectedMemberIds.length} membro(s)`}</button>
+              </div>
+
+              <div className="content-card">
+                <h3>Vendas VIP</h3>
+
+                {(ownerSales.sales || []).length ? (
+                  ownerSales.sales?.map((sale, index) => (
+                    <div
+                      className="data-row"
+                      key={index}
+                    >
+                      <span>
+                        <b>
+                          {sale.customerName ||
+                            sale.userId ||
+                            "Cliente"}
+                        </b>
+
+                        <small>
+                          {sale.status || "Pendente"}
+                        </small>
+                      </span>
+
+                      <strong>
+                        {money(sale.amount)}
+                      </strong>
+                    </div>
+                  ))
+                ) : (
+                  <p className="muted">
+                    Nenhuma venda registrada.
+                  </p>
+                )}
+              </div>
+            </>
+          )}
+
+          {page === "support" && (
+            <div className="content-card">
+              <CircleHelp size={30} />
+
+              <h2>Central de suporte</h2>
+
+              <p className="card-help">
+                Entre no servidor oficial de suporte do ZYPhor.
+              </p>
+
+              <a
+                className="primary-btn inline-btn"
+                href={CONFIG.supportUrl}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Abrir comunidade
+                <ArrowUpRight size={16} />
+              </a>
+            </div>
+          )}
+
+          {notice && (
+            <div className={`toast ${notice.kind}`}>
+              {notice.kind === "success"
+                ? <Check size={17} />
+                : <Activity size={17} />}
+
+              {notice.message}
+
+              <button onClick={() => setNotice(null)}>
+                <X size={16} />
+              </button>
+            </div>
+          )}
+        </main>
+      </div>
+    </div>
+  );
+}
+
+function Toggle({ checked, onChange, disabled = false }: { checked: boolean; onChange: (value: boolean) => void; disabled?: boolean }) {
+  return (
+    <button type="button" role="switch" aria-checked={checked} className={`toggle-switch ${checked ? "on" : "off"}`} disabled={disabled} onClick={() => onChange(!checked)}>
+      <span />
+      <b>{checked ? "ATIVO" : "OFF"}</b>
+    </button>
+  );
+}
+
+function NavButton({
+  active,
+  icon,
+  onClick,
+  children
+}: {
+  active: boolean;
+  icon: ReactNode;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      className={`nav-item ${active ? "active" : ""}`}
+      onClick={onClick}
+    >
+      {icon}
+      <span>{children}</span>
+    </button>
+  );
+}
+
+function Stat({
+  icon,
+  label,
+  value
+}: {
+  icon: ReactNode;
+  label: string;
+  value: string;
+}) {
+  return (
+    <div className="stat-card">
+      <div className="stat-icon">{icon}</div>
+      <small>{label}</small>
+      <strong>{value}</strong>
+    </div>
+  );
+}
+
+function ServerGrid({
+  servers,
+  onSelect,
+  empty
+}: {
+  servers: ServerInfo[];
+  onSelect: (server: ServerInfo) => void;
+  empty: string;
+}) {
+  if (!servers.length) {
+    return (
+      <Empty
+        title="Nenhum servidor encontrado"
+        detail={empty}
+      />
+    );
+  }
+
+  return (
+    <div className="server-grid">
+      {servers.map(server => (
+        <button
+          className="server-card"
+          key={server.id}
+          onClick={() => onSelect(server)}
+        >
+          <div className="server-icon">
+            {server.icon
+              ? <img src={avatarUrl(server)} alt="" />
+              : <Server size={23} />}
+          </div>
+
+          <span>
+            <b>{server.name}</b>
+
+            <small>
+              {server.memberCount
+                ? `${server.memberCount.toLocaleString("pt-BR")} membros`
+                : "Servidor Discord"}
+            </small>
+          </span>
+
+          <ArrowUpRight size={17} />
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Empty({
+  title,
+  detail
+}: {
+  title: string;
+  detail: string;
+}) {
+  return (
+    <div className="empty-state">
+      <div className="empty-icon">
+        <Server size={24} />
+      </div>
+
+      <b>{title}</b>
+      <p>{detail}</p>
+    </div>
+  );
+}
+
+function PlanCard({
+  title,
+  price,
+  detail,
+  features,
+  featured,
+  onBuy,
+  disabled
+}: {
+  title: string;
+  price: string;
+  detail: string;
+  features: string[];
+  featured?: boolean;
+  onBuy?: () => void;
+  disabled?: boolean;
+}) {
+  return (
+    <article
+      className={`plan-card ${featured ? "featured" : ""}`}
+    >
+      {featured && (
+        <span className="popular-tag">
+          MAIS ESCOLHIDO
+        </span>
+      )}
+
+      <h3>{title}</h3>
+      <strong className="plan-price">{price}</strong>
+      <p>{detail}</p>
+
+      <ul>
+        {features.map(item => (
+          <li key={item}>
+            <Check size={15} />
+            {item}
+          </li>
+        ))}
+      </ul>
+
+      {onBuy && (
+        <button
+          className={featured ? "primary-btn" : "ghost-btn"}
+          onClick={onBuy}
+          disabled={disabled}
+        >
+          Gerar Pix
+        </button>
+      )}
+    </article>
+  );
+}
+
+export default App;
