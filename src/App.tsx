@@ -56,6 +56,7 @@ type Page =
 
 type TicketSettings = { enabled: boolean; creationMode: "channel" | "thread"; categoryId: string | null; parentChannelId: string | null; supportRoleId: string | null; logChannelId: string | null };
 type TicketOptions = { channels: Array<{ id: string; name: string }>; categories: Array<{ id: string; name: string }>; roles: Array<{ id: string; name: string }> };
+type TicketPanelDraft = { name: string; title: string; description: string; channelId: string | null; menus: Array<{ id: string; placeholder: string; options: Array<{ label: string; description: string; value: string; emoji: string }> }> };
 const DEFAULT_TICKETS: TicketSettings = { enabled: false, creationMode: "channel", categoryId: null, parentChannelId: null, supportRoleId: null, logChannelId: null };
 
 type IdentityConfig = { avatarUrl: string; bannerUrl: string; name: string; bio: string; enabled: { avatar: boolean; banner: boolean; name: boolean; bio: boolean } };
@@ -300,6 +301,8 @@ function App() {
 
   const [ticketSettings, setTicketSettings] = useState<TicketSettings>(DEFAULT_TICKETS);
   const [ticketOptions, setTicketOptions] = useState<TicketOptions>({ channels: [], categories: [], roles: [] });
+  const [ticketPanelId, setTicketPanelId] = useState("principal");
+  const [ticketPanel, setTicketPanel] = useState<TicketPanelDraft>({ name: "Atendimento", title: "Central de Atendimento", description: "Selecione abaixo o assunto desejado para abrir um atendimento com nossa equipe.", channelId: null, menus: [{ id: "principal", placeholder: "Selecione o tipo de atendimento", options: [{ label: "Suporte", description: "Preciso de ajuda.", value: "suporte", emoji: "🎫" }, { label: "Compras", description: "Dúvidas sobre compras.", value: "compras", emoji: "🛒" }, { label: "Pagamento", description: "Problemas com pagamentos.", value: "pagamento", emoji: "💳" }] }] });
   const [securityConfig, setSecurityConfig] =
     useState<SecurityConfig>(DEFAULT_SECURITY);
   const [identityConfig, setIdentityConfig] = useState<IdentityConfig>(DEFAULT_IDENTITY);
@@ -773,7 +776,11 @@ function App() {
     let active = true;
     const guild = encodeURIComponent(selected.id);
     const requests: Promise<unknown>[] = [];
-    if (page === "tickets") requests.push(api<{ tickets?: TicketSettings; channels?: TicketOptions["channels"]; categories?: TicketOptions["categories"]; roles?: TicketOptions["roles"] }>(`/servers/${guild}/tickets`, token).then(result => { if (!active) return; setTicketSettings({ ...DEFAULT_TICKETS, ...(result.tickets || {}) }); setTicketOptions({ channels: result.channels || [], categories: result.categories || [], roles: result.roles || [] }); }));
+    if (page === "tickets") requests.push(api<{ tickets?: TicketSettings; channels?: TicketOptions["channels"]; categories?: TicketOptions["categories"]; roles?: TicketOptions["roles"] }>(`/servers/${guild}/tickets`, token).then(result => { if (!active) return; setTicketSettings({ ...DEFAULT_TICKETS, ...(result.tickets || {}) }); setTicketOptions({ channels: result.channels || [], categories: result.categories || [], roles: result.roles || [] });
+      const savedPanels = result.tickets?.panels || {};
+      const firstPanelId = Object.keys(savedPanels)[0] || "principal";
+      setTicketPanelId(firstPanelId);
+      if (savedPanels[firstPanelId]) setTicketPanel({ ...savedPanels[firstPanelId], channelId: savedPanels[firstPanelId].channelId || null }); }));
     if (page === "ai") requests.push(api<{ ai?: AISettings; configured?: boolean; channels?: Array<{ id: string; name: string }> }>(`/servers/${guild}/ai`, token).then(result => {
       if (!active) return;
       setAISettings(result.ai || { enabled: false, mentionEnabled: true, channelId: null, staffChannelId: null, ticketEnabled: false, allowConfigurationActions: false });
@@ -997,6 +1004,42 @@ function App() {
       setTicketSettings({ ...DEFAULT_TICKETS, ...(result.tickets || ticketSettings) });
       notify("Configuração de tickets salva.", "success");
     } catch (error) { notify(error instanceof Error ? error.message : "Não foi possível salvar os tickets.", "error"); }
+    finally { setBusy(false); }
+  }
+
+
+  async function saveTicketPanel() {
+    if (!selected) return;
+    setBusy(true);
+    try {
+      const base = `/servers/${encodeURIComponent(selected.id)}/tickets/panels`;
+      let panelId = ticketPanelId;
+      const exists = (ticketSettings as any).panels?.[panelId];
+      if (!exists) {
+        await api(base, token, { method: "POST", body: JSON.stringify({ panelId, panel: { ...ticketPanel, channelId: null, messageId: null } }) });
+      } else {
+        await api(`${base}/${encodeURIComponent(panelId)}`, token, { method: "PUT", body: JSON.stringify({ ...ticketPanel, channelId: null }) });
+      }
+      notify("Painel de tickets salvo.", "success");
+    } catch (error) { notify(error instanceof Error ? error.message : "Não foi possível salvar o painel.", "error"); }
+    finally { setBusy(false); }
+  }
+
+  async function publishTicketPanel() {
+    if (!selected || !ticketPanel.channelId) { notify("Escolha o canal onde o painel será enviado.", "error"); return; }
+    setBusy(true);
+    try {
+      const base = `/servers/${encodeURIComponent(selected.id)}/tickets/panels`;
+      const exists = (ticketSettings as any).panels?.[ticketPanelId];
+      if (!exists) {
+        await api(base, token, { method: "POST", body: JSON.stringify({ panelId: ticketPanelId, panel: { ...ticketPanel, channelId: null, messageId: null } }) });
+      } else {
+        await api(`${base}/${encodeURIComponent(ticketPanelId)}`, token, { method: "PUT", body: JSON.stringify({ ...ticketPanel, channelId: null }) });
+      }
+      const result = await api<{ channelId: string; messageId: string }>(`${base}/${encodeURIComponent(ticketPanelId)}/publish`, token, { method: "POST", body: JSON.stringify({ channelId: ticketPanel.channelId }) });
+      setTicketPanel(current => ({ ...current, channelId: result.channelId }));
+      notify("Painel publicado no canal selecionado.", "success");
+    } catch (error) { notify(error instanceof Error ? error.message : "Não foi possível publicar o painel.", "error"); }
     finally { setBusy(false); }
   }
 
@@ -2068,6 +2111,49 @@ function App() {
                   </label>
                 )}
                 <p className="card-help">No modo tópico, o Gojo adiciona o autor e a equipe de suporte ao tópico privado. O bot precisa de Gerenciar Tópicos e permissões de acesso.</p>
+              </div>
+
+              <div className="content-card">
+                <h3>Montar painel de atendimento</h3>
+                <p className="card-help">Edite o título, a descrição, o texto do menu e cada opção. Depois salve e publique no canal escolhido.</p>
+                <label className="field-label">ID do painel
+                  <input value={ticketPanelId} maxLength={30} onChange={event => setTicketPanelId(event.target.value.replace(/[^a-zA-Z0-9_-]/g, ""))} />
+                </label>
+                <label className="field-label">Nome interno
+                  <input value={ticketPanel.name} maxLength={80} onChange={event => setTicketPanel(current => ({ ...current, name: event.target.value }))} />
+                </label>
+                <label className="field-label">Título exibido
+                  <input value={ticketPanel.title} maxLength={256} onChange={event => setTicketPanel(current => ({ ...current, title: event.target.value }))} />
+                </label>
+                <label className="field-label">Descrição do painel
+                  <textarea rows={4} value={ticketPanel.description} maxLength={4000} onChange={event => setTicketPanel(current => ({ ...current, description: event.target.value }))} />
+                </label>
+                {ticketPanel.menus.map((menu, menuIndex) => <div className="content-card" key={menu.id}>
+                  <label className="field-label">Texto do seletor
+                    <input value={menu.placeholder} maxLength={150} onChange={event => setTicketPanel(current => ({ ...current, menus: current.menus.map((item, index) => index === menuIndex ? { ...item, placeholder: event.target.value } : item) }))} />
+                  </label>
+                  {menu.options.map((option, optionIndex) => <div className="content-card" key={option.value}>
+                    <h4>Opção {optionIndex + 1}</h4>
+                    <label className="field-label">Nome do botão/opção
+                      <input value={option.label} maxLength={100} onChange={event => setTicketPanel(current => ({ ...current, menus: current.menus.map((item, index) => index === menuIndex ? { ...item, options: item.options.map((opt, oi) => oi === optionIndex ? { ...opt, label: event.target.value } : opt) } : item) }))} />
+                    </label>
+                    <label className="field-label">Descrição da opção
+                      <input value={option.description} maxLength={100} onChange={event => setTicketPanel(current => ({ ...current, menus: current.menus.map((item, index) => index === menuIndex ? { ...item, options: item.options.map((opt, oi) => oi === optionIndex ? { ...opt, description: event.target.value } : opt) } : item) }))} />
+                    </label>
+                    <label className="field-label">Emoji (normal ou emoji personalizado do servidor)
+                      <input value={option.emoji} maxLength={100} onChange={event => setTicketPanel(current => ({ ...current, menus: current.menus.map((item, index) => index === menuIndex ? { ...item, options: item.options.map((opt, oi) => oi === optionIndex ? { ...opt, emoji: event.target.value } : opt) } : item) }))} />
+                    </label>
+                  </div>)}
+                </div>)}
+                <label className="field-label">Canal onde o painel será publicado
+                  <select value={ticketPanel.channelId || ""} onChange={event => setTicketPanel(current => ({ ...current, channelId: event.target.value || null }))}>
+                    <option value="">Selecione um canal</option>{ticketOptions.channels.map(item => <option key={item.id} value={item.id}>#{item.name}</option>)}
+                  </select>
+                </label>
+                <div className="button-row">
+                  <button className="ghost-btn" disabled={busy} onClick={() => void saveTicketPanel()}>Salvar painel</button>
+                  <button className="primary-btn" disabled={busy || !ticketPanel.channelId} onClick={() => void publishTicketPanel()}>{busy ? "Enviando..." : "Enviar painel no canal"}</button>
+                </div>
               </div>
               <div className="content-card">
                 <h3>Equipe e registros</h3>
