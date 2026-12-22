@@ -312,6 +312,7 @@ function App() {
   const [aiSettings, setAISettings] = useState<AISettings>({ enabled: false, mentionEnabled: true, channelId: null, staffChannelId: null, ticketEnabled: false, allowConfigurationActions: false });
   const [aiConfigured, setAIConfigured] = useState(false);
   const [aiChannels, setAIChannels] = useState<Array<{ id: string; name: string }>>([]);
+  const [instagramChannels, setInstagramChannels] = useState<Array<{ id: string; name: string }>>([]);
   const [instagramSettings, setInstagramSettings] = useState<InstagramSettings>({ enabled: false, approvalRequired: false, feedChannelId: null, submissionChannelId: null });
   const [emojiSettings, setEmojiSettings] = useState<EmojiSettings>({ like: "❤️", trash: "🗑️", instagram: "📸", heart: "💗", link: "🔗" });
   const [instagramPosts, setInstagramPosts] = useState<InstagramPost[]>([]);
@@ -781,9 +782,9 @@ function App() {
     }));
     if (page === "instagram") requests.push(api<{ instagram?: InstagramSettings; emojiSettings?: EmojiSettings; channels?: Array<{ id: string; name: string }> }>(`/servers/${guild}/instagram`, token).then(result => {
       if (!active) return;
-      setInstagramSettings(result.instagram || { enabled: true, approvalRequired: false, feedChannelId: null });
+      setInstagramSettings(result.instagram || { enabled: false, approvalRequired: false, feedChannelId: null, submissionChannelId: null });
       setEmojiSettings(result.emojiSettings || { like: "❤️", trash: "🗑️", instagram: "📸", heart: "💗", link: "🔗" });
-      setAIChannels(result.channels || []);
+      setInstagramChannels(result.channels || []);
     }));
     if (page === "instagram") requests.push(api<{ posts?: InstagramPost[] }>(`/servers/${guild}/instagram/posts`, token).then(result => { if (active) setInstagramPosts(result.posts || []); }));
     if (page === "welcome") requests.push(api<{ welcome?: any }>(`/servers/${guild}/welcome`, token).then(result => { if (active && result.welcome) setWelcomeConfig((current: any) => ({ ...current, ...result.welcome })); }));
@@ -1889,12 +1890,12 @@ function App() {
                 <div className="security-master"><div><h3>Feed da comunidade</h3><p className="card-help">Ativa ou desativa as publicações do Instagram interno do Gojo.</p></div><Toggle checked={instagramSettings.enabled} onChange={value => void saveInstagramSettings({ ...instagramSettings, enabled: value })} /></div>
                 <label className="field-label">Canal do feed (onde as publicações aparecem)
                   <select disabled={!instagramSettings.enabled} value={instagramSettings.feedChannelId || ""} onChange={event => void saveInstagramSettings({ ...instagramSettings, feedChannelId: event.target.value || null })}>
-                    <option value="">Selecione um canal</option>{aiChannels.map(ch => <option key={ch.id} value={ch.id}>#{ch.name}</option>)}
+                    <option value="">Selecione um canal</option>{instagramChannels.map(ch => <option key={ch.id} value={ch.id}>#{ch.name}</option>)}
                   </select>
                 </label>
                 <label className="field-label">Canal de envio (somente mensagens daqui viram publicações)
                   <select disabled={!instagramSettings.enabled} value={instagramSettings.submissionChannelId || ""} onChange={event => void saveInstagramSettings({ ...instagramSettings, submissionChannelId: event.target.value || null })}>
-                    <option value="">Desativado — não importar mensagens</option>{aiChannels.map(ch => <option key={ch.id} value={ch.id}>#{ch.name}</option>)}
+                    <option value="">Desativado — não importar mensagens</option>{instagramChannels.map(ch => <option key={ch.id} value={ch.id}>#{ch.name}</option>)}
                   </select>
                 </label>
                 <div className="security-master"><span>Exigir aprovação da staff antes de publicar</span><Toggle checked={instagramSettings.approvalRequired} disabled={!instagramSettings.enabled} onChange={value => void saveInstagramSettings({ ...instagramSettings, approvalRequired: value })} /></div>
