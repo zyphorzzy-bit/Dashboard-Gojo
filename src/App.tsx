@@ -2063,9 +2063,9 @@ function App() {
                       </div>
                     </div>
                   )}
-                  <div className="section-heading"><div><h2>Username Sniper</h2><p>Monitora alterações de username dos membros do servidor e publica cada alteração no fórum criado pelo Gojo.</p></div><span className="plan-pill">{sniperAvailable ? "VIP" : "BLOQUEADO"}</span></div>
+                  <div className="section-heading"><div><h2>Username Sniper</h2><p>Monitora alterações de username nos servidores em que o módulo está ativado e publica cada mudança com ideias de nomes alternativos. As sugestões não confirmam disponibilidade.</p></div><span className="plan-pill">{sniperAvailable ? "VIP" : "BLOQUEADO"}</span></div>
                   <div className="content-card">
-                    <div className="security-master"><div><h3>Monitoramento automático de usernames</h3><p className="card-help">{sniperAvailable ? "Ao ativar, o Gojo cria o fórum automaticamente. Depois, cada alteração de username observada de um membro do servidor gera uma publicação. Não reivindica nomes automaticamente." : "Este recurso exige VIP ativo neste servidor."}</p></div><Toggle checked={sniperConfig.enabled} disabled={!sniperAvailable || busy} onChange={value => void toggleSniper(value)} /></div>
+                    <div className="security-master"><div><h3>Monitoramento automático de usernames</h3><p className="card-help">{sniperAvailable ? "Ao ativar, o Gojo cria o fórum automaticamente. O Gojo observa mudanças nos servidores onde este módulo está ativado e publica o nome anterior, o novo nome e sugestões de variações. As sugestões não verificam disponibilidade nem reivindicam nomes." : "Este recurso exige VIP ativo neste servidor."}</p></div><Toggle checked={sniperConfig.enabled} disabled={!sniperAvailable || busy} onChange={value => void toggleSniper(value)} /></div>
                     {sniperConfig.forumId && <small>Fórum criado: <code>{sniperConfig.forumId}</code></small>}
                   </div>
                 </>
