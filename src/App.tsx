@@ -121,24 +121,35 @@ type ApiError = {
 };
 
 function readableApiMessage(value: unknown): string {
-  if (typeof value === "string" && value.trim()) return value.trim();
+  if (value instanceof Error && value.message) return readableApiMessage(value.message);
+
+  if (typeof value === "string" && value.trim()) {
+    const message = value.trim();
+    if (message !== "[object Object]") return message;
+    return "A API retornou um objeto de erro sem uma mensagem legível.";
+  }
+
+  if (Array.isArray(value)) {
+    const messages = value.map(readableApiMessage).filter(Boolean);
+    return messages.join(" · ");
+  }
 
   if (value && typeof value === "object") {
     const item = value as Record<string, unknown>;
-    for (const key of ["message", "error", "detail", "descricao", "description", "msg"]) {
+    for (const key of ["message", "error", "detail", "descricao", "description", "msg", "errors", "data", "cause"]) {
       const nested = item[key];
-      if (typeof nested === "string" && nested.trim()) return nested.trim();
-      if (nested && typeof nested === "object") {
-        const message = readableApiMessage(nested);
-        if (message) return message;
-      }
+      if (nested == null || nested === value) continue;
+      const message = readableApiMessage(nested);
+      if (message && message !== "[object Object]") return message;
     }
 
     try {
-      return JSON.stringify(value);
+      const serialized = JSON.stringify(value);
+      if (serialized && serialized !== "{}") return serialized;
     } catch {
-      return "A API retornou um erro em formato desconhecido.";
+      // Mantém a mensagem segura abaixo.
     }
+    return "A API retornou um erro em formato desconhecido. Consulte os logs do Gojo.";
   }
 
   return value == null ? "" : String(value);
@@ -393,7 +404,7 @@ function App() {
         setNotice(current =>
           current?.message === message ? null : current
         );
-      }, 4500);
+      }, 12000);
     },
     []
   );
@@ -1235,10 +1246,12 @@ function App() {
       setSelectedVipDuration(null);
       notify("Cobrança Pix criada. Aguardando a confirmação do pagamento.", "success");
     } catch (error) {
+      console.error("[ZYPhor VIP checkout] Falha ao iniciar o pagamento:", error);
+      const message = readableApiMessage(error);
       notify(
-        error instanceof Error
-          ? error.message
-          : "Falha ao criar cobrança.",
+        message && message !== "[object Object]"
+          ? `Falha ao gerar Pix: ${message}`
+          : "Falha ao gerar Pix. Verifique os logs da API do Gojo para identificar a resposta da Wyvi Pay.",
         "error"
       );
     } finally {
