@@ -1235,16 +1235,9 @@ function App() {
         throw new Error("A API não retornou os dados completos do Pix.");
       }
 
-      setPix({
-        ...result,
-        amount: Number(result.amount || 0),
-        duration: days,
-        paymentStatus: "pending",
-        deliveryStatus: "pending"
-      });
-      setPixSecondsLeft(300);
       setSelectedVipDuration(null);
-      notify("Cobrança Pix criada. Aguardando a confirmação do pagamento.", "success");
+      notify("Checkout criado. Abrindo a página de pagamento...", "success");
+      window.location.assign(`${CONFIG.redirectUrl}?checkout=${encodeURIComponent(result.orderId)}`);
     } catch (error) {
       console.error("[ZYPhor VIP checkout] Falha ao iniciar o pagamento:", error);
       const message = readableApiMessage(error);
