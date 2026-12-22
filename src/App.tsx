@@ -54,7 +54,8 @@ type Page =
   | "owner"
   | "support";
 
-type TicketSettings = { enabled: boolean; creationMode: "channel" | "thread"; categoryId: string | null; parentChannelId: string | null; supportRoleId: string | null; logChannelId: string | null };
+type TicketPanelDraft = { name: string; title: string; description: string; channelId: string | null; menus: Array<{ id: string; placeholder: string; options: Array<{ label: string; description: string; value: string; emoji: string }> }> };
+type TicketSettings = { enabled: boolean; creationMode: "channel" | "thread"; categoryId: string | null; parentChannelId: string | null; supportRoleId: string | null; logChannelId: string | null; panels?: Record<string, TicketPanelDraft> };
 type TicketOptions = { channels: Array<{ id: string; name: string; type?: number; isForum?: boolean }>; categories: Array<{ id: string; name: string }>; roles: Array<{ id: string; name: string }> };
 type TicketPanelDraft = { name: string; title: string; description: string; channelId: string | null; menus: Array<{ id: string; placeholder: string; options: Array<{ label: string; description: string; value: string; emoji: string }> }> };
 const DEFAULT_TICKETS: TicketSettings = { enabled: false, creationMode: "channel", categoryId: null, parentChannelId: null, supportRoleId: null, logChannelId: null };
@@ -310,7 +311,7 @@ function App() {
   const [identityCapabilities, setIdentityCapabilities] = useState<IdentityCapabilities>({ avatar: false, banner: false, name: false, bio: false });
   const [logsConfig, setLogsConfig] = useState<LogsDashboard | null>(null);
   const [automationRoles, setAutomationRoles] = useState<Array<{ id: string; name: string }>>([]);
-  const [automationChannels, setAutomationChannels] = useState<Array<{ id: string; name: string }>>([]);
+  const [automationChannels, setAutomationChannels] = useState<Array<{ id: string; name: string; type?: number; isForum?: boolean }>>([]);
   const [sniperConfig, setSniperConfig] = useState<SniperDashboard>({ enabled: false, forumId: null });
   const [sniperAvailable, setSniperAvailable] = useState(false);
   const [aiSettings, setAISettings] = useState<AISettings>({ enabled: false, mentionEnabled: true, channelId: null, staffChannelId: null, ticketEnabled: false, allowConfigurationActions: false });
