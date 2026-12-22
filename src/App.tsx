@@ -302,6 +302,7 @@ function App() {
   const [ticketSettings, setTicketSettings] = useState<TicketSettings>(DEFAULT_TICKETS);
   const [ticketOptions, setTicketOptions] = useState<TicketOptions>({ channels: [], categories: [], roles: [] });
   const [ticketPanelId, setTicketPanelId] = useState("principal");
+  const [ticketPanelExists, setTicketPanelExists] = useState(false);
   const [ticketPanel, setTicketPanel] = useState<TicketPanelDraft>({ name: "Atendimento", title: "Central de Atendimento", description: "Selecione abaixo o assunto desejado para abrir um atendimento com nossa equipe.", channelId: null, menus: [{ id: "principal", placeholder: "Selecione o tipo de atendimento", options: [{ label: "Suporte", description: "Preciso de ajuda.", value: "suporte", emoji: "🎫" }, { label: "Compras", description: "Dúvidas sobre compras.", value: "compras", emoji: "🛒" }, { label: "Pagamento", description: "Problemas com pagamentos.", value: "pagamento", emoji: "💳" }] }] });
   const [securityConfig, setSecurityConfig] =
     useState<SecurityConfig>(DEFAULT_SECURITY);
@@ -780,6 +781,7 @@ function App() {
       const savedPanels = result.tickets?.panels || {};
       const firstPanelId = Object.keys(savedPanels)[0] || "principal";
       setTicketPanelId(firstPanelId);
+      setTicketPanelExists(Boolean(savedPanels[firstPanelId]));
       if (savedPanels[firstPanelId]) setTicketPanel({ ...savedPanels[firstPanelId], channelId: savedPanels[firstPanelId].channelId || null }); }));
     if (page === "ai") requests.push(api<{ ai?: AISettings; configured?: boolean; channels?: Array<{ id: string; name: string }> }>(`/servers/${guild}/ai`, token).then(result => {
       if (!active) return;
@@ -1013,13 +1015,13 @@ function App() {
     setBusy(true);
     try {
       const base = `/servers/${encodeURIComponent(selected.id)}/tickets/panels`;
-      let panelId = ticketPanelId;
-      const exists = (ticketSettings as any).panels?.[panelId];
-      if (!exists) {
+      const panelId = ticketPanelId;
+      if (!ticketPanelExists) {
         await api(base, token, { method: "POST", body: JSON.stringify({ panelId, panel: { ...ticketPanel, channelId: null, messageId: null } }) });
       } else {
         await api(`${base}/${encodeURIComponent(panelId)}`, token, { method: "PUT", body: JSON.stringify({ ...ticketPanel, channelId: null }) });
       }
+      setTicketPanelExists(true);
       notify("Painel de tickets salvo.", "success");
     } catch (error) { notify(error instanceof Error ? error.message : "Não foi possível salvar o painel.", "error"); }
     finally { setBusy(false); }
@@ -1030,13 +1032,13 @@ function App() {
     setBusy(true);
     try {
       const base = `/servers/${encodeURIComponent(selected.id)}/tickets/panels`;
-      const exists = (ticketSettings as any).panels?.[ticketPanelId];
-      if (!exists) {
+      if (!ticketPanelExists) {
         await api(base, token, { method: "POST", body: JSON.stringify({ panelId: ticketPanelId, panel: { ...ticketPanel, channelId: null, messageId: null } }) });
       } else {
         await api(`${base}/${encodeURIComponent(ticketPanelId)}`, token, { method: "PUT", body: JSON.stringify({ ...ticketPanel, channelId: null }) });
       }
       const result = await api<{ channelId: string; messageId: string }>(`${base}/${encodeURIComponent(ticketPanelId)}/publish`, token, { method: "POST", body: JSON.stringify({ channelId: ticketPanel.channelId }) });
+      setTicketPanelExists(true);
       setTicketPanel(current => ({ ...current, channelId: result.channelId }));
       notify("Painel publicado no canal selecionado.", "success");
     } catch (error) { notify(error instanceof Error ? error.message : "Não foi possível publicar o painel.", "error"); }
@@ -2117,7 +2119,7 @@ function App() {
                 <h3>Montar painel de atendimento</h3>
                 <p className="card-help">Edite o título, a descrição, o texto do menu e cada opção. Depois salve e publique no canal escolhido.</p>
                 <label className="field-label">ID do painel
-                  <input value={ticketPanelId} maxLength={30} onChange={event => setTicketPanelId(event.target.value.replace(/[^a-zA-Z0-9_-]/g, ""))} />
+                  <input value={ticketPanelId} maxLength={30} onChange={event => { setTicketPanelId(event.target.value.replace(/[^a-zA-Z0-9_-]/g, "")); setTicketPanelExists(Boolean((ticketSettings as any).panels?.[event.target.value])); }} />
                 </label>
                 <label className="field-label">Nome interno
                   <input value={ticketPanel.name} maxLength={80} onChange={event => setTicketPanel(current => ({ ...current, name: event.target.value }))} />
