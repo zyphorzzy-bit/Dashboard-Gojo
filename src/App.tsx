@@ -2001,7 +2001,7 @@ function App() {
                   {punishmentDm.imageUrl && <img src={punishmentDm.imageUrl} alt="Prévia da imagem da DM" style={{ display: "block", width: "100%", maxHeight: 260, objectFit: "contain", borderRadius: 12, background: "#111" }} /> }
                 </div>
                 <div className="content-card">
-                  <div className="security-master"><div><h3>Botão de suporte</h3><p className="card-help">Não há botão de apelação. Somente o link de suporte configurado aparece na DM.</p></div><Toggle checked={punishmentDm.supportEnabled} disabled={!punishmentDm.enabled} onChange={value => setPunishmentDm(current => ({ ...current, supportEnabled: value }))} /></div>
+                  <div className="security-master"><div><h3>Botão de suporte</h3><p className="card-help">Somente o botão de suporte configurado aparece na DM.</p></div><Toggle checked={punishmentDm.supportEnabled} disabled={!punishmentDm.enabled} onChange={value => setPunishmentDm(current => ({ ...current, supportEnabled: value }))} /></div>
                   <label className="field-label">Texto do botão<input maxLength={80} value={punishmentDm.supportLabel} disabled={!punishmentDm.enabled || !punishmentDm.supportEnabled} onChange={event => setPunishmentDm(current => ({ ...current, supportLabel: event.target.value }))} /></label>
                   <label className="field-label">Link do suporte<input type="url" placeholder="https://discord.gg/..." value={punishmentDm.supportUrl} disabled={!punishmentDm.enabled || !punishmentDm.supportEnabled} onChange={event => setPunishmentDm(current => ({ ...current, supportUrl: event.target.value }))} /></label>
                 </div>
