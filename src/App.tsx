@@ -2063,9 +2063,9 @@ function App() {
                       </div>
                     </div>
                   )}
-                  <div className="section-heading"><div><h2>Username Sniper</h2><p>Registra alterações de usernames observadas dos membros no fórum do servidor.</p></div><span className="plan-pill">{sniperAvailable ? "VIP" : "BLOQUEADO"}</span></div>
+                  <div className="section-heading"><div><h2>Username Sniper</h2><p>Monitora alterações de username dos membros do servidor e publica cada alteração no fórum criado pelo Gojo.</p></div><span className="plan-pill">{sniperAvailable ? "VIP" : "BLOQUEADO"}</span></div>
                   <div className="content-card">
-                    <div className="security-master"><div><h3>Monitoramento de usernames</h3><p className="card-help">{sniperAvailable ? "Ao ativar, o Gojo cria o fórum automaticamente. Você pode desligar sem apagar o histórico." : "Este recurso exige VIP ativo neste servidor."}</p></div><Toggle checked={sniperConfig.enabled} disabled={!sniperAvailable || busy} onChange={value => void toggleSniper(value)} /></div>
+                    <div className="security-master"><div><h3>Monitoramento automático de usernames</h3><p className="card-help">{sniperAvailable ? "Ao ativar, o Gojo cria o fórum automaticamente. Depois, cada alteração de username observada de um membro do servidor gera uma publicação. Não reivindica nomes automaticamente." : "Este recurso exige VIP ativo neste servidor."}</p></div><Toggle checked={sniperConfig.enabled} disabled={!sniperAvailable || busy} onChange={value => void toggleSniper(value)} /></div>
                     {sniperConfig.forumId && <small>Fórum criado: <code>{sniperConfig.forumId}</code></small>}
                   </div>
                 </>
