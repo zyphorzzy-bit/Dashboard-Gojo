@@ -47,6 +47,7 @@ type Page =
   | "ai"
   | "instagram"
   | "antiBan"
+  | "punishmentDm"
   | "welcome"
   | "identity"
   | "plans"
@@ -108,6 +109,8 @@ type AISettings = { enabled: boolean; mentionEnabled?: boolean; channelId: strin
 type InstagramSettings = { enabled: boolean; approvalRequired: boolean; feedChannelId: string | null; submissionChannelId: string | null };
 type InstagramPost = { id: string; authorId: string; caption: string; mediaUrl: string | null; status: string; createdAt: number };
 type AntiBanSettings = { enabled: boolean; protectedRoleId: string | null; authorizedRoleId: string | null };
+type PunishmentDmSettings = { enabled: boolean; title: string; imageUrl: string; supportEnabled: boolean; supportLabel: string; supportUrl: string };
+const DEFAULT_PUNISHMENT_DM: PunishmentDmSettings = { enabled: true, title: "Você recebeu uma punição", imageUrl: "", supportEnabled: true, supportLabel: "Suporte", supportUrl: CONFIG.supportUrl };
 type EmojiSettings = { like: string; trash: string; instagram: string; heart: string; link: string };
 
 type Notice = {
@@ -333,6 +336,7 @@ function App() {
   const [instagramPosts, setInstagramPosts] = useState<InstagramPost[]>([]);
   const [antiBanSettings, setAntiBanSettings] = useState<AntiBanSettings>({ enabled: false, protectedRoleId: null, authorizedRoleId: null });
   const [antiBanSetupMode, setAntiBanSetupMode] = useState(false);
+  const [punishmentDm, setPunishmentDm] = useState<PunishmentDmSettings>(DEFAULT_PUNISHMENT_DM);
   const [welcomeConfig, setWelcomeConfig] = useState<any>({ enabled: false, format: "v2", channelId: null, title: "Boas-vindas!", message: "Seja bem-vindo(a), {user}! Você é o membro {memberCount} de {server}!", author: "", footer: "", thumbnail: "", image: "", color: 2281199, deleteAfterSeconds: 0, goodbyeEnabled: false, goodbyeFormat: "v2", goodbyeChannelId: null, goodbyeTitle: "Até logo!", goodbyeMessage: "{username} saiu do servidor.", goodbyeImage: "", goodbyeThumbnail: "", goodbyeDeleteAfterSeconds: 0 });
   const [antiBanRoles, setAntiBanRoles] = useState<Array<{ id: string; name: string; position: number }>>([]);
 
@@ -476,7 +480,7 @@ function App() {
       setBusy(true);
 
       try {
-        const [result, options, securityResult, identityResult] = await Promise.all([
+        const [result, options, securityResult, identityResult, punishmentDmResult] = await Promise.all([
           api<ServerPayload>(
             `/servers/${encodeURIComponent(server.id)}`,
             token
@@ -495,7 +499,8 @@ function App() {
             `/servers/${encodeURIComponent(server.id)}/security`,
             token
           ).catch(() => ({ security: DEFAULT_SECURITY })),
-          api<{ identity?: IdentityConfig; capabilities?: IdentityCapabilities }>("/servers/" + encodeURIComponent(server.id) + "/identity", token).catch(() => ({ identity: DEFAULT_IDENTITY, capabilities: { avatar: false, banner: false, name: false, bio: false } }))
+          api<{ identity?: IdentityConfig; capabilities?: IdentityCapabilities }>("/servers/" + encodeURIComponent(server.id) + "/identity", token).catch(() => ({ identity: DEFAULT_IDENTITY, capabilities: { avatar: false, banner: false, name: false, bio: false } })),
+          api<{ punishmentDm?: PunishmentDmSettings }>(`/servers/${encodeURIComponent(server.id)}/punishment-dm`, token).catch(() => ({ punishmentDm: DEFAULT_PUNISHMENT_DM }))
         ]);
 
         const data = result.server || null;
@@ -509,6 +514,7 @@ function App() {
         setIdentityConfig(nextIdentity);
         setSavedIdentitySnapshot(JSON.stringify(nextIdentity));
         setIdentityCapabilities(identityResult.capabilities || { avatar: false, banner: false, name: false, bio: false });
+        setPunishmentDm({ ...DEFAULT_PUNISHMENT_DM, ...(punishmentDmResult.punishmentDm || {}) });
 
         setManagerUserId(
           options.permissions?.managerUserId || ""
@@ -831,6 +837,7 @@ function App() {
         ai: "Inteligência Artificial",
         instagram: "Instagram da Comunidade",
         antiBan: "Proteção Anti-Ban",
+        punishmentDm: "DMs de punição",
         welcome: "Mensagens e boas-vindas",
         identity: "Personalização do Gojo",
         plans: "Planos VIP",
@@ -1143,6 +1150,16 @@ function App() {
     } finally { setBusy(false); }
   }
 
+  async function savePunishmentDm(next: PunishmentDmSettings) {
+    if (!selected) return;
+    setBusy(true);
+    try {
+      const result = await api<{ punishmentDm: PunishmentDmSettings }>("/servers/" + encodeURIComponent(selected.id) + "/punishment-dm", token, { method: "PUT", body: JSON.stringify(next) });
+      setPunishmentDm({ ...DEFAULT_PUNISHMENT_DM, ...result.punishmentDm });
+      notify("Modelo das DMs de punição salvo.", "success");
+    } catch (error) { notify(error instanceof Error ? error.message : "Não foi possível salvar as DMs de punição.", "error"); }
+    finally { setBusy(false); }
+  }
   async function saveAntiBan(next: AntiBanSettings) {
     if (!selected) return;
     setAntiBanSettings(next);
@@ -1483,6 +1500,7 @@ function App() {
           <NavButton active={page === "instagram"} icon={<Activity size={18} />} onClick={() => { if (selected) setPage("instagram"); else go("servers"); }}>Instagram da Comunidade</NavButton>
           <NavButton active={page === "welcome"} icon={<Users size={18} />} onClick={() => { if (selected) setPage("welcome"); else go("servers"); }}>Mensagens e boas-vindas</NavButton>
           <NavButton active={page === "antiBan"} icon={<ShieldCheck size={18} />} onClick={() => { if (selected) setPage("antiBan"); else go("servers"); }}>Proteção Anti-Ban</NavButton>
+          <NavButton active={page === "punishmentDm"} icon={<Shield size={18} />} onClick={() => { if (selected) setPage("punishmentDm"); else go("servers"); }}>DMs de punição</NavButton>
           <NavButton active={page === "automation"} icon={<Activity size={18} />} onClick={() => { if (selected) setPage("automation"); else go("servers"); }}>
             Logs e Username Sniper
           </NavButton>
@@ -1972,6 +1990,25 @@ function App() {
             </>
           )}
 
+          {page === "punishmentDm" && (
+            <>
+              <div className="section-heading"><div><h2>DMs automáticas de punição</h2><p>Personalize a aparência e o botão de suporte. O Gojo preenche os dados automaticamente.</p></div><span className={punishmentDm.enabled ? "status-pill is-on" : "status-pill is-off"}>{punishmentDm.enabled ? "ATIVAS" : "DESATIVADAS"}</span></div>
+              {!selected ? <Empty title="Selecione um servidor" detail="Escolha um servidor para configurar as DMs de punição." /> : <>
+                <div className="content-card">
+                  <div className="security-master"><div><h3>Enviar DM após punições</h3><p className="card-help">Advertência, banimento, expulsão e timeout. Os logs continuam ativos mesmo se a DM for desligada.</p></div><Toggle checked={punishmentDm.enabled} onChange={value => setPunishmentDm(current => ({ ...current, enabled: value }))} /></div>
+                  <label className="field-label">Título da mensagem<input maxLength={256} value={punishmentDm.title} disabled={!punishmentDm.enabled} onChange={event => setPunishmentDm(current => ({ ...current, title: event.target.value }))} /></label>
+                  <label className="field-label">Imagem da DM (URL HTTPS)<input type="url" placeholder="https://exemplo.com/imagem.png" value={punishmentDm.imageUrl} disabled={!punishmentDm.enabled} onChange={event => setPunishmentDm(current => ({ ...current, imageUrl: event.target.value }))} /></label>
+                  {punishmentDm.imageUrl && <img src={punishmentDm.imageUrl} alt="Prévia da imagem da DM" style={{ display: "block", width: "100%", maxHeight: 260, objectFit: "contain", borderRadius: 12, background: "#111" }} /> }
+                </div>
+                <div className="content-card">
+                  <div className="security-master"><div><h3>Botão de suporte</h3><p className="card-help">Não há botão de apelação. Somente o link de suporte configurado aparece na DM.</p></div><Toggle checked={punishmentDm.supportEnabled} disabled={!punishmentDm.enabled} onChange={value => setPunishmentDm(current => ({ ...current, supportEnabled: value }))} /></div>
+                  <label className="field-label">Texto do botão<input maxLength={80} value={punishmentDm.supportLabel} disabled={!punishmentDm.enabled || !punishmentDm.supportEnabled} onChange={event => setPunishmentDm(current => ({ ...current, supportLabel: event.target.value }))} /></label>
+                  <label className="field-label">Link do suporte<input type="url" placeholder="https://discord.gg/..." value={punishmentDm.supportUrl} disabled={!punishmentDm.enabled || !punishmentDm.supportEnabled} onChange={event => setPunishmentDm(current => ({ ...current, supportUrl: event.target.value }))} /></label>
+                </div>
+                <div className="content-card"><h3>Dados preenchidos automaticamente</h3><p className="card-help">Tipo de punição, servidor, motivo informado no comando, moderador, data e duração quando aplicável. Banimento aparece como permanente.</p><button className="primary-btn" disabled={busy} onClick={() => void savePunishmentDm(punishmentDm)}>{busy ? "Salvando..." : "Salvar DMs de punição"}</button></div>
+              </>}
+            </>
+          )}
           {page === "welcome" && (
             <>
               <div className="section-heading"><div><h2>Mensagens e boas-vindas</h2><p>Edite entradas, saídas e a aparência das mensagens do Gojo.</p></div></div>
