@@ -18,7 +18,14 @@ const CONFIG = {
   ownerId: "1533306874513068093"
 };
 
-const supabase = createClient(CONFIG.supabaseUrl, CONFIG.supabaseKey, {\n  auth: {\n    flowType: "pkce",\n    detectSessionInUrl: true,\n    persistSession: true,\n    autoRefreshToken: true\n  }\n});
+const supabase = createClient(CONFIG.supabaseUrl, CONFIG.supabaseKey, {
+  auth: {
+    flowType: "pkce",
+    detectSessionInUrl: true,
+    persistSession: true,
+    autoRefreshToken: true
+  }
+});
 
 type ServerInfo = {
   id: string;
@@ -543,7 +550,7 @@ function App() {
     const callbackParams = new URLSearchParams(window.location.search);
     const callbackError = callbackParams.get("error_description") || callbackParams.get("error");
     if (callbackError) {
-      setNotice({ message: callbackError.replace(/\\+/g, " "), kind: "error" });
+      setNotice({ message: callbackError, kind: "error" });
     }
 
     supabase.auth
