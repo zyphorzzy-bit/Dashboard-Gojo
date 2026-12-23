@@ -859,7 +859,6 @@ function App() {
         welcome: "Mensagens e boas-vindas",
         identity: "Personalização do Gojo",
         plans: "Planos VIP",
-        store: "Loja ZYPhor",
         owner: "Owner Panel",
         support: "Suporte"
       } satisfies Record<Page, string>)[page],
