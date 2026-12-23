@@ -6,7 +6,7 @@ import GifManager from "./GifManager";
 import {
   Activity, ArrowUpRight, Bot, Check, ChevronDown, CircleHelp, Film,
   CreditCard, Crown, Gauge, LayoutDashboard, LogOut, Menu,
-  RefreshCw, Server, Settings, Shield, ShieldCheck, ShoppingBag,
+  RefreshCw, Server, Settings, Shield, ShieldCheck,
   Sparkles, Users, X, Zap
 } from "lucide-react";
 
