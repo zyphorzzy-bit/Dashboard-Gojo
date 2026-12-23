@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Film, Plus, RefreshCw, Save, Trash2, Link2, FolderPlus } from "lucide-react";
+import { Film, Plus, RefreshCw, Save, Trash2, FolderPlus } from "lucide-react";
 
 type GifItem = { id: string; label: string; url: string };
 type GifCategory = { key: string; name: string; items: GifItem[] };
