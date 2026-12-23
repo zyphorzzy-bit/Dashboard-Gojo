@@ -1049,6 +1049,19 @@ function App() {
     finally { setBusy(false); }
   }
 
+  async function deleteTicketPanel() {
+    if (!selected || !ticketPanelExists) return;
+    if (!window.confirm("Excluir este painel de tickets salvo? A mensagem já publicada no Discord não será apagada automaticamente.")) return;
+    setBusy(true);
+    try {
+      await api(`/servers/${encodeURIComponent(selected.id)}/tickets/panels/${encodeURIComponent(ticketPanelId)}`, token, { method: "DELETE" });
+      setTicketPanelExists(false);
+      setTicketPanel(current => ({ ...current, channelId: null, menus: [{ id: "principal", placeholder: "Selecione o tipo de atendimento", options: [{ label: "Suporte", description: "Preciso de ajuda.", value: "suporte", emoji: "🎫" }] }] }));
+      notify("Painel removido das configurações.", "success");
+    } catch (error) { notify(error instanceof Error ? error.message : "Não foi possível remover o painel.", "error"); }
+    finally { setBusy(false); }
+  }
+
   async function publishTicketPanel() {
     if (!selected || !ticketPanel.channelId) { notify("Escolha o canal onde o painel será enviado.", "error"); return; }
     setBusy(true);
@@ -2189,12 +2202,25 @@ function App() {
                     <img src={ticketPanel.image} alt="Prévia da imagem do painel de tickets" style={{ display: "block", width: "100%", maxHeight: 320, objectFit: "contain", borderRadius: 12, background: "#111" }} onError={event => { event.currentTarget.style.opacity = "0.35"; }} onLoad={event => { event.currentTarget.style.opacity = "1"; }} />
                   </div>
                 )}
+                <div className="button-row">
+                  <button type="button" className="ghost-btn" disabled={ticketPanel.menus.length >= 5} onClick={() => setTicketPanel(current => ({ ...current, menus: [...current.menus, { id: `menu_${Date.now()}`, placeholder: "Selecione uma opção", options: [{ label: "Novo atendimento", description: "Abrir um atendimento.", value: `opcao_${Date.now()}`, emoji: "🎫" }] }] }))}>Adicionar select menu</button>
+                </div>
                 {ticketPanel.menus.map((menu, menuIndex) => <div className="content-card" key={menu.id}>
+                  <div className="button-row">
+                    <strong>Select menu {menuIndex + 1}</strong>
+                    <button type="button" className="ghost-btn" disabled={ticketPanel.menus.length <= 1} onClick={() => setTicketPanel(current => ({ ...current, menus: current.menus.filter((_, index) => index !== menuIndex) }))}>Remover select menu</button>
+                  </div>
                   <label className="field-label">Texto do seletor
                     <input value={menu.placeholder} maxLength={150} onChange={event => setTicketPanel(current => ({ ...current, menus: current.menus.map((item, index) => index === menuIndex ? { ...item, placeholder: event.target.value } : item) }))} />
                   </label>
+                  <div className="button-row">
+                    <button type="button" className="ghost-btn" disabled={menu.options.length >= 25} onClick={() => setTicketPanel(current => ({ ...current, menus: current.menus.map((item, index) => index === menuIndex ? { ...item, options: [...item.options, { label: "Nova opção", description: "Descreva este atendimento.", value: `opcao_${Date.now()}`, emoji: "🎫" }] } : item) }))}>Adicionar opção</button>
+                  </div>
                   {menu.options.map((option, optionIndex) => <div className="content-card" key={option.value}>
-                    <h4>Opção {optionIndex + 1}</h4>
+                    <div className="button-row">
+                      <h4>Opção {optionIndex + 1}</h4>
+                      <button type="button" className="ghost-btn" disabled={menu.options.length <= 1} onClick={() => setTicketPanel(current => ({ ...current, menus: current.menus.map((item, index) => index === menuIndex ? { ...item, options: item.options.filter((_, oi) => oi !== optionIndex) } : item) }))}>Remover opção</button>
+                    </div>
                     <label className="field-label">Nome do botão/opção
                       <input value={option.label} maxLength={100} onChange={event => setTicketPanel(current => ({ ...current, menus: current.menus.map((item, index) => index === menuIndex ? { ...item, options: item.options.map((opt, oi) => oi === optionIndex ? { ...opt, label: event.target.value } : opt) } : item) }))} />
                     </label>
@@ -2213,6 +2239,7 @@ function App() {
                 </label>
                 <div className="button-row">
                   <button className="ghost-btn" disabled={busy} onClick={() => void saveTicketPanel()}>Salvar painel</button>
+                  <button className="ghost-btn" disabled={busy || !ticketPanelExists} onClick={() => void deleteTicketPanel()}>Excluir painel</button>
                   <button className="primary-btn" disabled={busy || !ticketPanel.channelId} onClick={() => void publishTicketPanel()}>{busy ? "Enviando..." : "Enviar painel no canal"}</button>
                 </div>
               </div>
