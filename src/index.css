@@ -1808,3 +1808,28 @@ input, textarea, select, button { max-width: 100%; }
 .owner-member-actions .primary-btn{margin:0}
 .owner-auto-role{margin:12px 0;padding:14px;border:1px solid #343e42;border-radius:12px;background:#191f21}
 @media(max-width:700px){.owner-hero{align-items:flex-start;flex-direction:column;padding:20px}.owner-hero .inline-btn{width:100%;justify-content:center}.owner-tabs{margin:0 -2px}.owner-tabs button{padding:0 12px}.owner-stats{grid-template-columns:1fr}.owner-card-heading{align-items:flex-start;flex-direction:column}.owner-member-actions{align-items:stretch;flex-direction:column}.owner-member-actions .primary-btn{width:100%}}
+
+
+/* Owner Panel — Central de GIFs */
+.gif-manager { display: grid; gap: 18px; }
+.gif-category-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 10px 0; }
+.gif-category-actions .primary-btn, .gif-category-actions .ghost-btn, .gif-category-actions .danger-btn { display: inline-flex; align-items: center; gap: 7px; }
+.gif-preview { display: flex; align-items: center; gap: 12px; margin: 12px 0; color: var(--muted, #9ca3af); font-size: 13px; }
+.gif-preview img { width: 150px; max-height: 110px; object-fit: cover; border-radius: 10px; border: 1px solid rgba(255,255,255,.1); }
+.gif-list { display: grid; gap: 10px; margin-top: 18px; }
+.gif-item { display: flex; align-items: center; gap: 12px; padding: 10px; border: 1px solid rgba(255,255,255,.08); border-radius: 12px; background: rgba(255,255,255,.025); min-width: 0; }
+.gif-item > img { width: 112px; height: 76px; object-fit: cover; border-radius: 8px; background: #111; flex: 0 0 auto; }
+.gif-item-info { display: grid; gap: 5px; min-width: 0; flex: 1; }
+.gif-item-info b { color: var(--text, #f4f4f5); }
+.gif-item-info small { color: var(--muted, #9ca3af); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.gif-presets { display: flex; flex-wrap: wrap; gap: 8px; }
+.gif-presets button { display: inline-flex; align-items: center; gap: 6px; text-transform: capitalize; }
+@media (max-width: 600px) {
+  .gif-item { align-items: flex-start; flex-wrap: wrap; }
+  .gif-item > img { width: 92px; height: 68px; }
+  .gif-item-info { min-width: calc(100% - 110px); }
+  .gif-item > button { margin-left: auto; }
+  .gif-preview { align-items: flex-start; flex-direction: column; }
+}
+
+

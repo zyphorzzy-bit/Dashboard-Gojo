@@ -2,8 +2,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { createClient, type Session } from "@supabase/supabase-js";
+import GifManager from "./GifManager";
 import {
-  Activity, ArrowUpRight, Bot, Check, ChevronDown, CircleHelp,
+  Activity, ArrowUpRight, Bot, Check, ChevronDown, CircleHelp, Film,
   CreditCard, Crown, Gauge, LayoutDashboard, LogOut, Menu,
   RefreshCw, Server, Settings, Shield, ShieldCheck, ShoppingBag,
   Sparkles, Users, X, Zap
@@ -363,7 +364,7 @@ function App() {
 
   const [ownerPlans, setOwnerPlans] = useState<OwnerPlans>({});
   const [ownerSales, setOwnerSales] = useState<OwnerSales>({});
-  const [ownerTab, setOwnerTab] = useState<"overview" | "plans" | "members">("overview");
+  const [ownerTab, setOwnerTab] = useState<"overview" | "plans" | "members" | "gifs">("overview");
   const [ownerMembers, setOwnerMembers] = useState<OwnerMembers>({});
   const [ownerGuilds, setOwnerGuilds] = useState<OwnerGuilds>({});
   const [memberTargetGuild, setMemberTargetGuild] = useState("");
@@ -2726,6 +2727,9 @@ function App() {
                 <button type="button" className={ownerTab === "members" ? "active" : ""} onClick={() => setOwnerTab("members")}>
                   <Users size={16} /> Membros
                 </button>
+                <button type="button" className={ownerTab === "gifs" ? "active" : ""} onClick={() => setOwnerTab("gifs")}>
+                  <Film size={16} /> Central de GIFs
+                </button>
               </nav>
 
               {ownerTab === "overview" && (
@@ -2848,6 +2852,18 @@ function App() {
                       <p className="muted">Nenhum plano registrado.</p>
                     )}
                   </div>
+                </section>
+              )}
+
+              {ownerTab === "gifs" && (
+                <section className="owner-section">
+                  <div className="owner-section-heading">
+                    <div>
+                      <h3>Personalização das ações</h3>
+                      <p>Organize as categorias e os GIFs globais utilizados pelo Gojo.</p>
+                    </div>
+                  </div>
+                  <GifManager token={token} onNotice={notify} />
                 </section>
               )}
 
