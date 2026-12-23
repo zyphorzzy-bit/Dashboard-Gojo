@@ -1777,3 +1777,34 @@ body { overflow-y: auto; overscroll-behavior-y: auto; touch-action: pan-y pan-x;
 input, textarea, select, button { max-width: 100%; }
 @media (max-width: 850px) { .main-area { margin-left: 0; } .page-content { padding-left: 14px; padding-right: 14px; } }
 @media (max-width: 600px) { .page-content { padding-left: 10px; padding-right: 10px; padding-bottom: max(36px, env(safe-area-inset-bottom)); } .content-card { padding-left: 14px; padding-right: 14px; } .security-fields { grid-template-columns: minmax(0, 1fr); } }
+
+
+/* OWNER PANEL — ORGANIZAÇÃO */
+.owner-panel{display:flex;flex-direction:column;gap:18px;max-width:1180px;margin:0 auto}
+.owner-hero{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:25px 27px;border:1px solid #3b4a50;border-radius:18px;background:radial-gradient(ellipse at 85% 0%,#17333b 0%,transparent 48%),linear-gradient(145deg,#202629,#191919)}
+.owner-eyebrow{display:block;margin-bottom:8px;color:#a5f3fc;font-size:10px;font-weight:800;letter-spacing:.16em}
+.owner-hero h2{margin:0;font-size:25px;letter-spacing:-.04em}
+.owner-hero p{margin:7px 0 0;color:#a1aab0;font-size:12px;max-width:560px;line-height:1.6}
+.owner-hero .inline-btn{margin:0;white-space:nowrap}
+.owner-tabs{display:flex;gap:7px;padding:7px;border:1px solid #343b3e;border-radius:14px;background:#151515;overflow-x:auto}
+.owner-tabs button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 15px;border:1px solid transparent;border-radius:10px;background:transparent;color:#9ba6ac;font:inherit;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer}
+.owner-tabs button:hover{background:#252525;color:#f1f1f1}
+.owner-tabs button.active{border-color:#3d6269;background:#173039;color:#b8f5fa}
+.owner-section{display:flex;flex-direction:column;gap:16px}
+.owner-section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.owner-section-heading h3{margin:0;font-size:16px}
+.owner-section-heading p,.owner-card-heading p{margin:5px 0 0;color:#929da3;font-size:11px;line-height:1.55}
+.owner-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.owner-card-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.owner-card-heading h3{margin:0}
+.owner-confirmed-count,.owner-muted-count{padding:6px 9px;border:1px solid #31505a;border-radius:999px;background:#17282d;color:#b8f5fa;font-size:10px;font-weight:700;white-space:nowrap}
+.owner-muted-count{border-color:#414141;background:#242424;color:#c2c2c2}
+.owner-revenue-line{display:flex;align-items:center;justify-content:space-between;padding:13px 0;border-bottom:1px solid #353535;margin-bottom:4px;color:#a0a9ad;font-size:12px}
+.owner-revenue-line strong{color:#b8f5fa;font-size:20px}
+.owner-no-sales{margin:0;padding:14px 16px;border:1px dashed #444;border-radius:12px;color:#a0a0a0;font-size:11px;line-height:1.65}
+.owner-plan-vip{color:#b8f5fa;font-weight:800}
+.owner-plan-free{color:#b9b9b9;font-weight:700}
+.owner-member-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;color:#9ca5a9;font-size:11px}
+.owner-member-actions .primary-btn{margin:0}
+.owner-auto-role{margin:12px 0;padding:14px;border:1px solid #343e42;border-radius:12px;background:#191f21}
+@media(max-width:700px){.owner-hero{align-items:flex-start;flex-direction:column;padding:20px}.owner-hero .inline-btn{width:100%;justify-content:center}.owner-tabs{margin:0 -2px}.owner-tabs button{padding:0 12px}.owner-stats{grid-template-columns:1fr}.owner-card-heading{align-items:flex-start;flex-direction:column}.owner-member-actions{align-items:stretch;flex-direction:column}.owner-member-actions .primary-btn{width:100%}}

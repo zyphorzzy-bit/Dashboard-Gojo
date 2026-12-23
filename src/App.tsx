@@ -213,10 +213,13 @@ type PlanRolePayload = { roleId: string | null; roles: Array<{ id: string; name:
 type OwnerSales = {
   revenue?: number;
   sales?: Array<{
+    id?: string;
     customerName?: string;
     userId?: string;
     amount?: number;
     status?: string;
+    paymentStatus?: string;
+    createdAt?: string;
   }>;
 };
 
@@ -360,6 +363,7 @@ function App() {
 
   const [ownerPlans, setOwnerPlans] = useState<OwnerPlans>({});
   const [ownerSales, setOwnerSales] = useState<OwnerSales>({});
+  const [ownerTab, setOwnerTab] = useState<"overview" | "plans" | "members">("overview");
   const [ownerMembers, setOwnerMembers] = useState<OwnerMembers>({});
   const [ownerGuilds, setOwnerGuilds] = useState<OwnerGuilds>({});
   const [memberTargetGuild, setMemberTargetGuild] = useState("");
@@ -392,6 +396,17 @@ function App() {
 
   const token = session?.access_token || "";
   const user = session?.user;
+  const confirmedSales = (ownerSales.sales || []).filter(sale =>
+    String(sale.paymentStatus || sale.status || "").toLowerCase() === "paid"
+  );
+  const confirmedRevenue = confirmedSales.reduce(
+    (total, sale) => total + (Number.isFinite(Number(sale.amount)) ? Number(sale.amount) : 0),
+    0
+  );
+  const activeVipCount = (ownerPlans.servers || []).filter(item =>
+    item.plan === "vip" &&
+    (!item.expiresAt || (Number.isFinite(Date.parse(item.expiresAt)) && Date.parse(item.expiresAt) > Date.now()))
+  ).length;
 
   const username =
     user?.user_metadata?.full_name ||
@@ -2684,233 +2699,231 @@ function App() {
           )}
 
           {page === "owner" && isOwner && (
-            <>
-              <div className="section-heading">
+            <div className="owner-panel">
+              <div className="owner-hero">
                 <div>
-                  <h2>Administração global</h2>
-                  <p>
-                    Gerencie planos dos servidores
-                    e acompanhe as vendas.
-                  </p>
+                  <span className="owner-eyebrow">ZYPhor · CONTROLE GLOBAL</span>
+                  <h2>Owner Panel</h2>
+                  <p>Administre planos, acessos e recursos globais do Gojo em um só lugar.</p>
                 </div>
-
-                <div className="owner-actions">
-                  <span className="plan-pill owner-pill">OWNER</span>
-                  <a
-                    className="primary-btn inline-btn"
-                    href="https://discord.com/oauth2/authorize?client_id=1565501078001426432&permissions=1099513724935&scope=bot%20applications.commands"
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    <Bot size={16} /> Adicionar Gojo a um servidor <ArrowUpRight size={16} />
-                  </a>
-                </div>
-              </div>
-
-              <div className="stats-grid">
-                <Stat
-                  icon={<CreditCard />}
-                  label="Receita registrada"
-                  value={money(ownerSales.revenue)}
-                />
-
-                <Stat
-                  icon={<Server />}
-                  label="Planos registrados"
-                  value={String(
-                    ownerPlans.servers?.length || 0
-                  )}
-                />
-
-                <Stat
-                  icon={<Users />}
-                  label="Vendas registradas"
-                  value={String(
-                    ownerSales.sales?.length || 0
-                  )}
-                />
-              </div>
-
-              <div className="content-card">
-                <h3>Conceder plano</h3>
-
-                <div className="form-grid">
-                  <label className="field-label">
-                    Servidor
-
-                    <select
-                      value={grantGuild}
-                      onChange={event =>
-                        setGrantGuild(event.target.value)
-                      }
-                    >
-                      <option value="">
-                        Selecione um servidor
-                      </option>
-
-                      {servers.map(server => (
-                        <option
-                          key={server.id}
-                          value={server.id}
-                        >
-                          {server.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-
-                  <label className="field-label">
-                    Plano
-
-                    <select
-                      value={grantPlan}
-                      onChange={event =>
-                        setGrantPlan(event.target.value)
-                      }
-                    >
-                      <option value="free">Free</option>
-                      <option value="vip">VIP</option>
-                    </select>
-                  </label>
-
-                  {grantPlan === "vip" && (
-                    <label className="field-label">
-                      Duração
-
-                      <select
-                        value={grantDays}
-                        onChange={event =>
-                          setGrantDays(event.target.value)
-                        }
-                      >
-                        <option value="30">30 dias</option>
-                        <option value="365">365 dias</option>
-                      </select>
-                    </label>
-                  )}
-                </div>
-
-                <button
-                  className="primary-btn"
-                  onClick={() => void submitGrantPlan()}
-                  disabled={busy}
+                <a
+                  className="primary-btn inline-btn"
+                  href="https://discord.com/oauth2/authorize?client_id=1565501078001426432&permissions=1099513724935&scope=bot%20applications.commands"
+                  target="_blank"
+                  rel="noreferrer"
                 >
-                  {busy ? "Processando..." : "Conceder plano"}
-                </button>
+                  <Bot size={16} /> Adicionar Gojo <ArrowUpRight size={16} />
+                </a>
               </div>
 
-              <div className="content-card">
-                <h3>Planos dos servidores</h3>
+              <nav className="owner-tabs" aria-label="Seções do Owner Panel">
+                <button type="button" className={ownerTab === "overview" ? "active" : ""} onClick={() => setOwnerTab("overview")}>
+                  <Gauge size={16} /> Visão geral
+                </button>
+                <button type="button" className={ownerTab === "plans" ? "active" : ""} onClick={() => setOwnerTab("plans")}>
+                  <CreditCard size={16} /> Planos
+                </button>
+                <button type="button" className={ownerTab === "members" ? "active" : ""} onClick={() => setOwnerTab("members")}>
+                  <Users size={16} /> Membros
+                </button>
+              </nav>
 
-                {(ownerPlans.servers || []).length ? (
-                  ownerPlans.servers?.map(item => (
-                    <div
-                      className="data-row"
-                      key={item.guildId}
-                    >
-                      <span>
-                        <b>
-                          {item.serverName || item.guildId}
-                        </b>
+              {ownerTab === "overview" && (
+                <section className="owner-section">
+                  <div className="owner-section-heading">
+                    <div>
+                      <h3>Resumo do sistema</h3>
+                      <p>Indicadores calculados a partir dos dados carregados.</p>
+                    </div>
+                  </div>
 
-                        <small>
-                          {String(item.plan).toUpperCase()}
-                          {item.expiresAt
-                            ? " · expira " +
-                              new Date(
-                                item.expiresAt
-                              ).toLocaleDateString("pt-BR")
-                            : ""}
-                        </small>
-                      </span>
+                  <div className="owner-stats">
+                    <Stat icon={<Server />} label="Servidores registrados" value={String(ownerPlans.servers?.length || 0)} />
+                    <Stat icon={<Crown />} label="Planos VIP ativos" value={String(activeVipCount)} />
+                    <Stat icon={<CreditCard />} label="Vendas confirmadas" value={String(confirmedSales.length)} />
+                  </div>
 
-                      {item.plan === "vip" && (
-                        <button
-                          className="danger-btn"
-                          onClick={() =>
-                            void removeVip(item.guildId)
-                          }
-                          disabled={busy}
-                        >
-                          Remover VIP
-                        </button>
+                  <div className="content-card owner-sales-card">
+                    <div className="owner-card-heading">
+                      <div>
+                        <h3>Vendas VIP confirmadas</h3>
+                        <p>Somente pagamentos com status efetivamente confirmado.</p>
+                      </div>
+                      <span className="owner-confirmed-count">{confirmedSales.length} confirmada(s)</span>
+                    </div>
+                    <div className="owner-revenue-line">
+                      <span>Receita confirmada</span>
+                      <strong>{money(confirmedRevenue)}</strong>
+                    </div>
+                    {confirmedSales.length ? confirmedSales.map((sale, index) => (
+                      <div className="data-row" key={sale.id || sale.userId || index}>
+                        <span>
+                          <b>{sale.customerName || sale.userId || "Cliente"}</b>
+                          <small>
+                            {sale.createdAt && Number.isFinite(Date.parse(sale.createdAt))
+                              ? new Date(sale.createdAt).toLocaleString("pt-BR")
+                              : "Pagamento confirmado"}
+                          </small>
+                        </span>
+                        <strong>{money(sale.amount)}</strong>
+                      </div>
+                    )) : (
+                      <p className="owner-no-sales">
+                        Nenhuma venda VIP confirmada até agora. Pedidos pendentes ou não pagos não entram na receita.
+                      </p>
+                    )}
+                  </div>
+                </section>
+              )}
+
+              {ownerTab === "plans" && (
+                <section className="owner-section">
+                  <div className="owner-section-heading">
+                    <div>
+                      <h3>Gerenciamento de planos</h3>
+                      <p>Conceda ou remova planos dos servidores sem misturar isso com o relatório de vendas.</p>
+                    </div>
+                  </div>
+
+                  <div className="content-card">
+                    <h3>Conceder plano</h3>
+                    <div className="form-grid">
+                      <label className="field-label">
+                        Servidor
+                        <select value={grantGuild} onChange={event => setGrantGuild(event.target.value)}>
+                          <option value="">Selecione um servidor</option>
+                          {servers.map(server => (
+                            <option key={server.id} value={server.id}>{server.name}</option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className="field-label">
+                        Plano
+                        <select value={grantPlan} onChange={event => setGrantPlan(event.target.value)}>
+                          <option value="free">Free</option>
+                          <option value="vip">VIP</option>
+                        </select>
+                      </label>
+                      {grantPlan === "vip" && (
+                        <label className="field-label">
+                          Duração
+                          <select value={grantDays} onChange={event => setGrantDays(event.target.value)}>
+                            <option value="30">30 dias</option>
+                            <option value="365">365 dias</option>
+                          </select>
+                        </label>
                       )}
                     </div>
-                  ))
-                ) : (
-                  <p className="muted">
-                    Nenhum plano registrado.
-                  </p>
-                )}
-              </div>
+                    <button className="primary-btn" onClick={() => void submitGrantPlan()} disabled={busy || !grantGuild}>
+                      {busy ? "Processando..." : "Salvar plano"}
+                    </button>
+                  </div>
 
-              <div className="content-card">
-                <h3>Puxar membros autenticados</h3>
-                <p className="card-help">Adiciona ao servidor selecionado somente membros que já autorizaram o aplicativo pelo login do Discord. Limite de 50 por operação.</p>
-                <label className="field-label">Servidor de destino
-                  <select value={memberTargetGuild} onChange={event => setMemberTargetGuild(event.target.value)}>
-                    <option value="">Selecione um servidor</option>
-                    {(ownerGuilds.servers || []).map(server => <option key={server.id} value={server.id}>{server.name}</option>)}
-                  </select>
-                </label>
-                {memberTargetGuild && (
-                  <div className="owner-auto-role">
-                    <label className="field-label">Cargo automático para os membros adicionados
-                      <select value={ownerAutoRoleId} onChange={event => setOwnerAutoRoleId(event.target.value)}>
-                        <option value="">Não atribuir cargo automaticamente</option>
-                        {ownerAutoRoleOptions.map(role => <option key={role.id} value={role.id}>@{role.name}</option>)}
+                  <div className="content-card">
+                    <div className="owner-card-heading">
+                      <div>
+                        <h3>Planos dos servidores</h3>
+                        <p>Estado atual dos planos cadastrados.</p>
+                      </div>
+                      <span className="owner-muted-count">{ownerPlans.servers?.length || 0} servidor(es)</span>
+                    </div>
+                    {(ownerPlans.servers || []).length ? ownerPlans.servers?.map(item => (
+                      <div className="data-row" key={item.guildId}>
+                        <span>
+                          <b>{item.serverName || item.guildId}</b>
+                          <small>
+                            <span className={item.plan === "vip" ? "owner-plan-vip" : "owner-plan-free"}>
+                              {String(item.plan || "free").toUpperCase()}
+                            </span>
+                            {item.expiresAt ? " · expira " + new Date(item.expiresAt).toLocaleDateString("pt-BR") : ""}
+                          </small>
+                        </span>
+                        {item.plan === "vip" && (
+                          <button className="danger-btn" onClick={() => void removeVip(item.guildId)} disabled={busy}>
+                            Remover VIP
+                          </button>
+                        )}
+                      </div>
+                    )) : (
+                      <p className="muted">Nenhum plano registrado.</p>
+                    )}
+                  </div>
+                </section>
+              )}
+
+              {ownerTab === "members" && (
+                <section className="owner-section">
+                  <div className="owner-section-heading">
+                    <div>
+                      <h3>Membros autorizados</h3>
+                      <p>Adicione ao servidor somente pessoas que já autorizaram a integração Discord.</p>
+                    </div>
+                  </div>
+
+                  <div className="content-card">
+                    <h3>Configuração do servidor</h3>
+                    <label className="field-label">
+                      Servidor de destino
+                      <select value={memberTargetGuild} onChange={event => setMemberTargetGuild(event.target.value)}>
+                        <option value="">Selecione um servidor</option>
+                        {(ownerGuilds.servers || []).map(server => (
+                          <option key={server.id} value={server.id}>{server.name}</option>
+                        ))}
                       </select>
                     </label>
-                    <button className="primary-btn" disabled={busy} onClick={() => void saveOwnerAutoRole()}>
-                      Salvar cargo deste servidor
-                    </button>
-                    <p className="card-help">Quem for adicionado pelo botão abaixo receberá este cargo. O Gojo precisa ter Gerenciar Cargos e estar acima do cargo escolhido.</p>
-                  </div>
-                )}
-                <div className="owner-member-list">
-                  {(ownerMembers.members || []).length ? ownerMembers.members?.map(member => (
-                    <label className="security-master" key={member.id}>
-                      <span><b>{member.username}</b><small>{member.id}</small></span>
-                      <input type="checkbox" checked={selectedMemberIds.includes(member.id)} onChange={event => setSelectedMemberIds(current => event.target.checked ? [...current, member.id] : current.filter(id => id !== member.id))} />
-                    </label>
-                  )) : <p className="muted">Nenhum membro autorizou a integração ainda. Eles precisam entrar no Dashboard com o Discord e aceitar os escopos solicitados.</p>}
-                </div>
-                <button className="primary-btn" disabled={busy || !memberTargetGuild || !selectedMemberIds.length || selectedMemberIds.length > 50} onClick={() => void joinAuthorizedMembers()}>{busy ? "Adicionando..." : `Puxar ${selectedMemberIds.length} membro(s)`}</button>
-              </div>
 
-              <div className="content-card">
-                <h3>Vendas VIP</h3>
+                    {memberTargetGuild && (
+                      <div className="owner-auto-role">
+                        <label className="field-label">
+                          Cargo automático para os membros adicionados
+                          <select value={ownerAutoRoleId} onChange={event => setOwnerAutoRoleId(event.target.value)}>
+                            <option value="">Não atribuir cargo automaticamente</option>
+                            {ownerAutoRoleOptions.map(role => (
+                              <option key={role.id} value={role.id}>@{role.name}</option>
+                            ))}
+                          </select>
+                        </label>
+                        <button className="primary-btn" disabled={busy} onClick={() => void saveOwnerAutoRole()}>
+                          Salvar cargo deste servidor
+                        </button>
+                        <p className="card-help">O Gojo precisa ter Gerenciar Cargos e estar acima do cargo escolhido.</p>
+                      </div>
+                    )}
 
-                {(ownerSales.sales || []).length ? (
-                  ownerSales.sales?.map((sale, index) => (
-                    <div
-                      className="data-row"
-                      key={index}
-                    >
-                      <span>
-                        <b>
-                          {sale.customerName ||
-                            sale.userId ||
-                            "Cliente"}
-                        </b>
-
-                        <small>
-                          {sale.status || "Pendente"}
-                        </small>
-                      </span>
-
-                      <strong>
-                        {money(sale.amount)}
-                      </strong>
+                    <div className="owner-member-list">
+                      {(ownerMembers.members || []).length ? ownerMembers.members?.map(member => (
+                        <label className="security-master" key={member.id}>
+                          <span><b>{member.username}</b><small>{member.id}</small></span>
+                          <input
+                            type="checkbox"
+                            checked={selectedMemberIds.includes(member.id)}
+                            onChange={event => setSelectedMemberIds(current =>
+                              event.target.checked
+                                ? [...current, member.id]
+                                : current.filter(id => id !== member.id)
+                            )}
+                          />
+                        </label>
+                      )) : (
+                        <p className="muted">
+                          Nenhum membro autorizou a integração ainda. Eles precisam entrar no Dashboard com o Discord e aceitar os escopos solicitados.
+                        </p>
+                      )}
                     </div>
-                  ))
-                ) : (
-                  <p className="muted">
-                    Nenhuma venda registrada.
-                  </p>
-                )}
-              </div>
-            </>
+                    <div className="owner-member-actions">
+                      <span>{selectedMemberIds.length} selecionado(s) · limite de 50 por operação</span>
+                      <button
+                        className="primary-btn"
+                        disabled={busy || !memberTargetGuild || !selectedMemberIds.length || selectedMemberIds.length > 50}
+                        onClick={() => void joinAuthorizedMembers()}
+                      >
+                        {busy ? "Adicionando..." : "Adicionar selecionados"}
+                      </button>
+                    </div>
+                  </div>
+                </section>
+              )}
+            </div>
           )}
 
           {page === "support" && (
