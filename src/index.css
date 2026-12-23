@@ -1860,3 +1860,39 @@ input, textarea, select, button { max-width: 100%; }
 .ticket-page>.content-card:last-child .field-label{max-width:720px}
 .ticket-page .primary-btn,.ticket-page .ghost-btn,.ticket-page .danger-btn{border-radius:10px}
 @media(max-width:650px){.ticket-page{gap:12px}.ticket-page>.content-card{padding:16px;border-radius:14px!important}.ticket-page>.content-card>.content-card{padding:13px;margin-top:13px}.ticket-page .button-row{align-items:stretch}.ticket-page .button-row>.ghost-btn{width:100%}.ticket-page .button-row>div{width:100%}.ticket-page>.content-card>.button-row>.ghost-btn{width:100%}}
+
+/* Ticket editor refinement: clearer hierarchy, compact controls and mobile layout. */
+.ticket-page{gap:20px}
+.ticket-page>.section-heading h2{font-size:clamp(22px,3vw,29px);letter-spacing:-.045em}
+.ticket-page>.section-heading p{max-width:720px;color:#a7a7a7;line-height:1.65}
+.ticket-page>.content-card{overflow:hidden}
+.ticket-page>.content-card:has(>.security-master){border-left:3px solid #45c9d5!important}
+.ticket-page>.content-card>h3{display:flex;align-items:center;gap:9px}
+.ticket-page>.content-card>h3:before{content:"";display:block;width:4px;height:17px;border-radius:5px;background:#45c9d5}
+.ticket-page .field-label{max-width:100%;font-weight:650;letter-spacing:.01em}
+.ticket-page .field-label input,.ticket-page .field-label select,.ticket-page .field-label textarea{width:100%;min-height:42px;border:1px solid #41484a;border-radius:10px;background:#141718;color:#f3f5f5;padding:10px 12px;outline:none;transition:border-color .18s,box-shadow .18s}
+.ticket-page .field-label textarea{min-height:104px;resize:vertical;line-height:1.55}
+.ticket-page .field-label input:focus,.ticket-page .field-label select:focus,.ticket-page .field-label textarea:focus{border-color:#45c9d5;box-shadow:0 0 0 3px #45c9d51c}
+.ticket-page>.content-card>.content-card{position:relative}
+.ticket-page>.content-card>.content-card>.button-row strong,
+.ticket-page>.content-card>.content-card>.button-row h4{display:flex;align-items:center;gap:8px;letter-spacing:-.01em}
+.ticket-page>.content-card>.content-card>.content-card{margin:13px 0 0;padding:15px;border:1px solid #3d4547!important;border-radius:12px!important;background:#171b1c!important;box-shadow:none!important}
+.ticket-page>.content-card>.content-card>.content-card .button-row{padding-bottom:9px;border-bottom:1px solid #ffffff0d}
+.ticket-page .button-row>.ghost-btn{white-space:normal}
+.ticket-page>.content-card>.button-row:last-child{padding-top:14px;border-top:1px solid #ffffff12}
+.ticket-page>.content-card>.button-row:last-child .ghost-btn,
+.ticket-page>.content-card>.button-row:last-child .primary-btn{min-height:42px;padding:10px 16px}
+.ticket-page .primary-btn{box-shadow:0 7px 20px #0003}
+.ticket-page .primary-btn:hover,.ticket-page .ghost-btn:hover{filter:brightness(1.12)}
+.ticket-page .security-master{gap:16px}
+.ticket-page .security-master>div{min-width:0}
+@media(max-width:650px){
+ .ticket-page{gap:13px}
+ .ticket-page>.content-card{padding:15px}
+ .ticket-page>.content-card>.content-card{padding:12px}
+ .ticket-page>.content-card>.content-card>.content-card{padding:12px}
+ .ticket-page .field-label input,.ticket-page .field-label select{min-height:44px}
+ .ticket-page>.content-card>.button-row:last-child{display:grid;grid-template-columns:1fr}
+ .ticket-page>.content-card>.button-row:last-child>*{width:100%}
+ .ticket-page .security-master{align-items:flex-start}
+}
