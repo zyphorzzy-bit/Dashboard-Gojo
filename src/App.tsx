@@ -55,7 +55,7 @@ type Page =
   | "owner"
   | "support";
 
-type TicketPanelDraft = { name: string; title: string; description: string; image: string | null; channelId: string | null; menus: Array<{ id: string; placeholder: string; options: Array<{ label: string; description: string; value: string; emoji: string }> }> };
+type TicketPanelDraft = { name: string; title: string; description: string; image: string | null; channelId: string | null; buttons: Array<{ id: string; label: string; value: string; emoji: string; style: "primary" | "secondary" | "success" | "danger" }>; menus: Array<{ id: string; placeholder: string; options: Array<{ label: string; description: string; value: string; emoji: string }> }> };
 type TicketSettings = { enabled: boolean; creationMode: "channel" | "thread"; categoryId: string | null; parentChannelId: string | null; supportRoleId: string | null; logChannelId: string | null; panels?: Record<string, TicketPanelDraft> };
 type TicketOptions = { channels: Array<{ id: string; name: string; type?: number; isForum?: boolean }>; categories: Array<{ id: string; name: string }>; roles: Array<{ id: string; name: string }> };
 const DEFAULT_TICKETS: TicketSettings = { enabled: false, creationMode: "channel", categoryId: null, parentChannelId: null, supportRoleId: null, logChannelId: null };
@@ -319,7 +319,7 @@ function App() {
   const [ticketOptions, setTicketOptions] = useState<TicketOptions>({ channels: [], categories: [], roles: [] });
   const [ticketPanelId, setTicketPanelId] = useState("principal");
   const [ticketPanelExists, setTicketPanelExists] = useState(false);
-  const [ticketPanel, setTicketPanel] = useState<TicketPanelDraft>({ name: "Atendimento", title: "Central de Atendimento", description: "Selecione abaixo o assunto desejado para abrir um atendimento com nossa equipe.", image: null, channelId: null, menus: [{ id: "principal", placeholder: "Selecione o tipo de atendimento", options: [{ label: "Suporte", description: "Preciso de ajuda.", value: "suporte", emoji: "🎫" }, { label: "Compras", description: "Dúvidas sobre compras.", value: "compras", emoji: "🛒" }, { label: "Pagamento", description: "Problemas com pagamentos.", value: "pagamento", emoji: "💳" }] }] });
+  const [ticketPanel, setTicketPanel] = useState<TicketPanelDraft>({ name: "Atendimento", title: "Central de Atendimento", description: "Selecione abaixo o assunto desejado para abrir um atendimento com nossa equipe.", image: null, channelId: null, buttons: [], menus: [{ id: "principal", placeholder: "Selecione o tipo de atendimento", options: [{ label: "Suporte", description: "Preciso de ajuda.", value: "suporte", emoji: "🎫" }, { label: "Compras", description: "Dúvidas sobre compras.", value: "compras", emoji: "🛒" }, { label: "Pagamento", description: "Problemas com pagamentos.", value: "pagamento", emoji: "💳" }] }] });
   const [securityConfig, setSecurityConfig] =
     useState<SecurityConfig>(DEFAULT_SECURITY);
   const [blockedWordsDraft, setBlockedWordsDraft] = useState("");
@@ -817,7 +817,7 @@ function App() {
       const firstPanelId = Object.keys(savedPanels)[0] || "principal";
       setTicketPanelId(firstPanelId);
       setTicketPanelExists(Boolean(savedPanels[firstPanelId]));
-      if (savedPanels[firstPanelId]) setTicketPanel({ ...savedPanels[firstPanelId], image: savedPanels[firstPanelId].image || null, channelId: savedPanels[firstPanelId].channelId || null }); }));
+      if (savedPanels[firstPanelId]) setTicketPanel({ ...savedPanels[firstPanelId], image: savedPanels[firstPanelId].image || null, channelId: savedPanels[firstPanelId].channelId || null, buttons: Array.isArray(savedPanels[firstPanelId].buttons) ? savedPanels[firstPanelId].buttons : [] }); }));
     if (page === "ai") requests.push(api<{ ai?: AISettings; configured?: boolean; channels?: Array<{ id: string; name: string }> }>(`/servers/${guild}/ai`, token).then(result => {
       if (!active) return;
       setAISettings(result.ai || { enabled: false, mentionEnabled: true, channelId: null, staffChannelId: null, ticketEnabled: false, allowConfigurationActions: false });
@@ -1070,7 +1070,7 @@ function App() {
     try {
       await api(`/servers/${encodeURIComponent(selected.id)}/tickets/panels/${encodeURIComponent(ticketPanelId)}`, token, { method: "DELETE" });
       setTicketPanelExists(false);
-      setTicketPanel(current => ({ ...current, channelId: null, menus: [{ id: "principal", placeholder: "Selecione o tipo de atendimento", options: [{ label: "Suporte", description: "Preciso de ajuda.", value: "suporte", emoji: "🎫" }] }] }));
+      setTicketPanel(current => ({ ...current, channelId: null, buttons: [], menus: [{ id: "principal", placeholder: "Selecione o tipo de atendimento", options: [{ label: "Suporte", description: "Preciso de ajuda.", value: "suporte", emoji: "🎫" }] }] }));
       notify("Painel removido das configurações.", "success");
     } catch (error) { notify(error instanceof Error ? error.message : "Não foi possível remover o painel.", "error"); }
     finally { setBusy(false); }
@@ -2207,8 +2207,21 @@ function App() {
                     <img src={ticketPanel.image} alt="Prévia da imagem do painel de tickets" style={{ display: "block", width: "100%", maxHeight: 320, objectFit: "contain", borderRadius: 12, background: "#111" }} onError={event => { event.currentTarget.style.opacity = "0.35"; }} onLoad={event => { event.currentTarget.style.opacity = "1"; }} />
                   </div>
                 )}
+                <div className="content-card">
+                  <div className="button-row">
+                    <div><h3>Botões normais</h3><p className="card-help">Adicione botões clicáveis abaixo do painel. Cada botão abre um ticket com o assunto configurado.</p></div>
+                    <button type="button" className="ghost-btn" disabled={ticketPanel.buttons.length >= 25} onClick={() => setTicketPanel(current => ({ ...current, buttons: [...current.buttons, { id: "botao_" + Date.now(), label: "Novo atendimento", value: "assunto_" + Date.now(), emoji: "🎫", style: "primary" }] }))}>+ Adicionar botão</button>
+                  </div>
+                  {ticketPanel.buttons.length === 0 ? <p className="card-help">Nenhum botão normal adicionado.</p> : ticketPanel.buttons.map((button, buttonIndex) => <div className="content-card" key={button.id}>
+                    <div className="button-row"><strong>Botão {buttonIndex + 1}</strong><button type="button" className="ghost-btn" onClick={() => setTicketPanel(current => ({ ...current, buttons: current.buttons.filter(item => item.id !== button.id) }))}>Remover botão</button></div>
+                    <label className="field-label">Texto do botão<input value={button.label} maxLength={80} onChange={event => setTicketPanel(current => ({ ...current, buttons: current.buttons.map(item => item.id === button.id ? { ...item, label: event.target.value } : item) }))} /></label>
+                    <label className="field-label">Assunto que abrirá<input value={button.value} maxLength={100} onChange={event => setTicketPanel(current => ({ ...current, buttons: current.buttons.map(item => item.id === button.id ? { ...item, value: event.target.value } : item) }))} /></label>
+                    <label className="field-label">Emoji<input value={button.emoji} maxLength={100} onChange={event => setTicketPanel(current => ({ ...current, buttons: current.buttons.map(item => item.id === button.id ? { ...item, emoji: event.target.value } : item) }))} placeholder="🎫 ou emoji personalizado" /></label>
+                    <label className="field-label">Estilo do botão<select value={button.style} onChange={event => setTicketPanel(current => ({ ...current, buttons: current.buttons.map(item => item.id === button.id ? { ...item, style: event.target.value as typeof item.style } : item) }))}><option value="primary">Azul</option><option value="secondary">Cinza</option><option value="success">Verde</option><option value="danger">Vermelho</option></select></label>
+                  </div>)}
+                </div>
                 <div className="button-row">
-                  <button type="button" className="ghost-btn" disabled={ticketPanel.menus.length >= 5} onClick={() => setTicketPanel(current => ({ ...current, menus: [...current.menus, { id: `menu_${Date.now()}`, placeholder: "Selecione uma opção", options: [{ label: "Novo atendimento", description: "Abrir um atendimento.", value: `opcao_${Date.now()}`, emoji: "🎫" }] }] }))}>Adicionar select menu</button>
+                  <button type="button" className="ghost-btn" disabled={ticketPanel.menus.length >= 5} onClick={() => setTicketPanel(current => ({ ...current, menus: [...current.menus, { id: "menu_" + Date.now(), placeholder: "Selecione uma opção", options: [{ label: "Novo atendimento", description: "Abrir um atendimento.", value: "opcao_" + Date.now(), emoji: "🎫" }] }] }))}>+ Adicionar select menu</button>
                 </div>
                 {ticketPanel.menus.map((menu, menuIndex) => <div className="content-card" key={menu.id}>
                   <div className="button-row">
