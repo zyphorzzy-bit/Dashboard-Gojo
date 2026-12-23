@@ -2151,7 +2151,7 @@ function App() {
           )}
 
           {page === "tickets" && (
-            <>
+            <div className="ticket-page">
               <div className="section-heading"><div><h2>Sistema de Tickets</h2><p>Escolha criar tickets em canais privados ou tópicos privados. O nome sempre identifica quem abriu.</p></div></div>
               <div className="content-card">
                 <div className="security-master"><div><h3>Sistema ativado</h3><p className="card-help">Permite que os painéis publicados criem novos atendimentos.</p></div><Toggle checked={ticketSettings.enabled} onChange={value => setTicketSettings(current => ({ ...current, enabled: value }))}/></div>
@@ -2271,7 +2271,7 @@ function App() {
                 <p className="card-help">Todo ticket recebe o nome de quem abriu e um número único, independentemente do painel ou assunto escolhido.</p>
                 <button className="primary-btn" onClick={() => void saveTickets()} disabled={busy}>{busy ? "Salvando..." : "Salvar configuração de tickets"}</button>
               </div>
-            </>
+            </div>
           )}
 
           {page === "security" && (

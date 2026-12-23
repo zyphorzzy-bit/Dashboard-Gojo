@@ -1833,3 +1833,30 @@ input, textarea, select, button { max-width: 100%; }
 }
 
 
+
+
+/* TICKET EDITOR VISUAL POLISH */
+.ticket-page{display:grid;gap:17px;max-width:1120px;margin:0 auto}
+.ticket-page>.section-heading{margin:0 0 2px}
+.ticket-page>.content-card{position:relative;min-width:0;padding:22px;border:1px solid #3b3b3b!important;border-radius:17px!important;background:linear-gradient(145deg,#202020 0%,#191919 75%)!important;box-shadow:0 14px 36px #0003!important}
+.ticket-page>.content-card>h3{margin:0 0 8px;font-size:16px;letter-spacing:-.025em}
+.ticket-page .card-help{max-width:760px;color:#a2a2a2;line-height:1.65}
+.ticket-page .field-label{display:block;margin-top:15px;color:#e0e0e0;font-size:12px}
+.ticket-page .field-label input,.ticket-page .field-label select,.ticket-page .field-label textarea{margin-top:7px}
+.ticket-page>.content-card>.content-card{margin:17px 0 0;padding:17px;border:1px solid #424242!important;border-radius:14px!important;background:linear-gradient(145deg,#242424,#1b1b1b)!important;box-shadow:inset 0 1px #ffffff08,0 8px 22px #0002!important}
+.ticket-page .button-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.ticket-page .button-row h3,.ticket-page .button-row h4{margin:0}
+.ticket-page .button-row strong{font-size:13px;color:#f1f1f1}
+.ticket-page .button-row .card-help{margin:5px 0 0}
+.ticket-page .button-row .ghost-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:37px;padding:8px 13px;border:1px solid #505050;border-radius:10px;background:#292929;color:#e5e5e5;font-size:11px;font-weight:750;transition:transform .18s,border-color .18s,background .18s}
+.ticket-page .button-row .ghost-btn:hover{transform:translateY(-1px);border-color:#858585;background:#333}
+.ticket-page .button-row .ghost-btn:disabled{opacity:.4}
+.ticket-page>.content-card>.button-row{margin:18px 0 12px}
+.ticket-page>.content-card>.button-row>.ghost-btn{min-height:40px;padding:9px 15px;border:1px solid #626262;border-radius:11px;background:linear-gradient(135deg,#303030,#242424);color:#f0f0f0;font-size:11px;font-weight:800;box-shadow:0 6px 18px #0003}
+.ticket-page>.content-card>.button-row>.ghost-btn:hover{border-color:#a0a0a0;background:#353535}
+.ticket-page .security-master{padding:3px 0}
+.ticket-page .security-master h3{font-size:14px}
+.ticket-page>.content-card:last-child .primary-btn{margin-top:14px}
+.ticket-page>.content-card:last-child .field-label{max-width:720px}
+.ticket-page .primary-btn,.ticket-page .ghost-btn,.ticket-page .danger-btn{border-radius:10px}
+@media(max-width:650px){.ticket-page{gap:12px}.ticket-page>.content-card{padding:16px;border-radius:14px!important}.ticket-page>.content-card>.content-card{padding:13px;margin-top:13px}.ticket-page .button-row{align-items:stretch}.ticket-page .button-row>.ghost-btn{width:100%}.ticket-page .button-row>div{width:100%}.ticket-page>.content-card>.button-row>.ghost-btn{width:100%}}
