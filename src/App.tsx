@@ -52,7 +52,6 @@ type Page =
   | "welcome"
   | "identity"
   | "plans"
-  | "store"
   | "owner"
   | "support";
 
@@ -294,7 +293,6 @@ const moduleGroups = [
       ["music", "Música", Activity],
       ["levels", "Níveis e conquistas", Crown],
       ["creator", "Creator", Users],
-      ["store", "Loja", ShoppingBag],
       ["statistics", "Estatísticas", Gauge]
     ]
   }
@@ -1541,13 +1539,6 @@ function App() {
             Personalização do Gojo
           </NavButton>
 
-          <NavButton
-            active={page === "store"}
-            icon={<ShoppingBag size={18} />}
-            onClick={() => go("store")}
-          >
-            Loja
-          </NavButton>
 
           {moduleGroups.map(group => (
             <div key={group.title}>
@@ -1579,8 +1570,6 @@ function App() {
                       }
                     } else if (id === "tickets") {
                       if (selected) setPage("tickets"); else go("servers");
-                    } else if (id === "store") {
-                      go("store");
                     } else {
                       notify(
                         "Este módulo ainda precisa de uma rota de configuração disponibilizada pela API do Gojo. Nenhuma alteração foi simulada.",
@@ -2680,24 +2669,6 @@ function App() {
             </>
           )}
 
-          {page === "store" && (
-            <>
-              <div className="section-heading">
-                <div>
-                  <h2>Loja ZYPhor</h2>
-                  <p>
-                    Produtos e personalizações disponíveis
-                    para sua conta.
-                  </p>
-                </div>
-              </div>
-
-              <Empty
-                title="Loja em integração"
-                detail="A API atual não expõe rotas de catálogo, carrinho e entrega. Nenhuma compra será simulada. Esta área será conectada quando as rotas da loja estiverem prontas."
-              />
-            </>
-          )}
 
           {page === "owner" && isOwner && (
             <div className="owner-panel">
