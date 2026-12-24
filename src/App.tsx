@@ -42,6 +42,7 @@ type Page =
   | "overview"
   | "servers"
   | "settings"
+  | "economy"
   | "security"
   | "tickets"
   | "automation"
@@ -54,6 +55,10 @@ type Page =
   | "plans"
   | "owner"
   | "support";
+
+type EconomySettings = { enabled: boolean; transferEnabled: boolean; currencyName: string; dailyAmount: number; startingBalance: number; maxBalance: number; registeredAccounts: number; transactionCount: number };
+type EconomyAccount = { userId: string; balance: number };
+const DEFAULT_ECONOMY: EconomySettings = { enabled: true, transferEnabled: true, currencyName: "ZCoins", dailyAmount: 250, startingBalance: 0, maxBalance: 999999999999, registeredAccounts: 0, transactionCount: 0 };
 
 type TicketPanelDraft = { name: string; title: string; description: string; image: string | null; channelId: string | null; buttons: Array<{ id: string; label: string; value: string; emoji: string; style: "primary" | "secondary" | "success" | "danger" }>; menus: Array<{ id: string; placeholder: string; options: Array<{ label: string; description: string; value: string; emoji: string }> }> };
 type TicketSettings = { enabled: boolean; creationMode: "channel" | "thread"; categoryId: string | null; parentChannelId: string | null; supportRoleId: string | null; logChannelId: string | null; panels?: Record<string, TicketPanelDraft> };
@@ -316,6 +321,9 @@ function App() {
     useState<ServerOptions | null>(null);
 
   const [ticketSettings, setTicketSettings] = useState<TicketSettings>(DEFAULT_TICKETS);
+  const [economySettings, setEconomySettings] = useState<EconomySettings>(DEFAULT_ECONOMY);
+  const [economyLeaderboard, setEconomyLeaderboard] = useState<EconomyAccount[]>([]);
+  const [economySavedSnapshot, setEconomySavedSnapshot] = useState("");
   const [ticketOptions, setTicketOptions] = useState<TicketOptions>({ channels: [], categories: [], roles: [] });
   const [ticketPanelId, setTicketPanelId] = useState("principal");
   const [ticketPanelExists, setTicketPanelExists] = useState(false);
@@ -811,6 +819,13 @@ function App() {
     let active = true;
     const guild = encodeURIComponent(selected.id);
     const requests: Promise<unknown>[] = [];
+    if (page === "economy") requests.push(api<{ economy?: EconomySettings; leaderboard?: EconomyAccount[] }>(`/servers/${guild}/economy`, token).then(result => {
+      if (!active) return;
+      const next = { ...DEFAULT_ECONOMY, ...(result.economy || {}) };
+      setEconomySettings(next);
+      setEconomyLeaderboard(result.leaderboard || []);
+      setEconomySavedSnapshot(JSON.stringify(next));
+    }));
     if (page === "tickets") requests.push(api<{ tickets?: TicketSettings; channels?: TicketOptions["channels"]; categories?: TicketOptions["categories"]; roles?: TicketOptions["roles"] }>(`/servers/${guild}/tickets`, token).then(result => { if (!active) return; setTicketSettings({ ...DEFAULT_TICKETS, ...(result.tickets || {}) }); setTicketOptions({ channels: result.channels || [], categories: result.categories || [], roles: result.roles || [] });
       const savedPanels = result.tickets?.panels || {};
       const firstPanelId = Object.keys(savedPanels)[0] || "principal";
@@ -848,6 +863,7 @@ function App() {
         overview: "Visão geral",
         servers: "Meus servidores",
         settings: "Configurações do servidor",
+        economy: "Economia ZCoins",
         security: "Segurança e Anti",
         tickets: "Tickets",
         automation: "Logs e Username Sniper",
@@ -909,6 +925,31 @@ function App() {
     } finally {
       if (timeoutId !== undefined) window.clearTimeout(timeoutId);
     }
+  }
+
+  async function saveEconomySettings() {
+    if (!selected) return;
+    setBusy(true);
+    try {
+      const payload = {
+        enabled: economySettings.enabled,
+        transferEnabled: economySettings.transferEnabled,
+        currencyName: economySettings.currencyName.trim(),
+        dailyAmount: Number(economySettings.dailyAmount),
+        startingBalance: Number(economySettings.startingBalance),
+        maxBalance: Number(economySettings.maxBalance)
+      };
+      if (!payload.currencyName || payload.currencyName.length > 24) throw new Error("O nome da moeda deve ter entre 1 e 24 caracteres.");
+      if (![payload.dailyAmount, payload.startingBalance, payload.maxBalance].every(value => Number.isSafeInteger(value) && value >= 0) || payload.maxBalance < 1) throw new Error("Informe valores inteiros válidos para a economia.");
+      if (payload.dailyAmount > payload.maxBalance || payload.startingBalance > payload.maxBalance) throw new Error("A recompensa diária e o saldo inicial não podem ultrapassar o saldo máximo.");
+      const result = await api<{ economy?: EconomySettings; leaderboard?: EconomyAccount[]; message?: string }>(`/servers/${encodeURIComponent(selected.id)}/economy`, token, { method: "PUT", body: JSON.stringify(payload) });
+      const next = { ...DEFAULT_ECONOMY, ...(result.economy || payload) };
+      setEconomySettings(next);
+      setEconomySavedSnapshot(JSON.stringify(next));
+      notify(result.message || "Economia salva e sincronizada com o Gojo.", "success");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Não foi possível salvar a economia.", "error");
+    } finally { setBusy(false); }
   }
 
   async function savePlanRole() {
@@ -1549,6 +1590,7 @@ function App() {
                   key={id}
                   active={
                     (page === "settings" && id === "settings") ||
+                    (page === "economy" && id === "economy") ||
                     (page === "security" && id === "security") ||
                     (page === "tickets" && id === "tickets")
                   }
@@ -1560,6 +1602,8 @@ function App() {
                       } else {
                         go("servers");
                       }
+                    } else if (id === "economy") {
+                      if (selected) setPage("economy"); else go("servers");
                     } else if (id === "security") {
                       if (selected) {
                         void loadServer(selected).then(() => setPage("security"));
@@ -1773,6 +1817,34 @@ function App() {
                     : "Nenhum servidor disponível."
                 }
               />
+            </>
+          )}
+
+          {page === "economy" && (
+            <>
+              <div className="section-heading">
+                <div><h2>Economia ZCoins</h2><p>Configure a moeda e acompanhe os saldos registrados neste servidor.</p></div>
+                <span className="plan-pill">{economySettings.enabled ? "ATIVA" : "DESATIVADA"}</span>
+              </div>
+              {!selected ? <Empty title="Selecione um servidor" detail="Escolha um servidor para configurar a economia." /> : (
+                <>
+                  <div className="content-card">
+                    <div className="security-master"><div><h3>Economia do servidor</h3><p className="card-help">As configurações são gravadas na API do Gojo e persistidas pelo bot.</p></div><Toggle checked={economySettings.enabled} onChange={value => setEconomySettings(current => ({ ...current, enabled: value }))} /></div>
+                    <div className="security-master"><div><h3>Transferências entre membros</h3><p className="card-help">Permite enviar ZCoins para outros membros.</p></div><Toggle checked={economySettings.transferEnabled} disabled={!economySettings.enabled} onChange={value => setEconomySettings(current => ({ ...current, transferEnabled: value }))} /></div>
+                    <label className="field-label">Nome da moeda<input maxLength={24} value={economySettings.currencyName} disabled={!economySettings.enabled} onChange={event => setEconomySettings(current => ({ ...current, currencyName: event.target.value }))} placeholder="ZCoins" /></label>
+                    <label className="field-label">Recompensa diária<input type="number" min="0" step="1" value={economySettings.dailyAmount} disabled={!economySettings.enabled} onChange={event => setEconomySettings(current => ({ ...current, dailyAmount: Number(event.target.value) }))} /></label>
+                    <label className="field-label">Saldo inicial de novas contas<input type="number" min="0" step="1" value={economySettings.startingBalance} disabled={!economySettings.enabled} onChange={event => setEconomySettings(current => ({ ...current, startingBalance: Number(event.target.value) }))} /></label>
+                    <label className="field-label">Saldo máximo<input type="number" min="1" step="1" value={economySettings.maxBalance} disabled={!economySettings.enabled} onChange={event => setEconomySettings(current => ({ ...current, maxBalance: Number(event.target.value) }))} /></label>
+                    <div className="security-savebar"><span>{economySavedSnapshot === JSON.stringify(economySettings) ? "Configurações sincronizadas." : "Existem alterações não salvas."}</span><button className="primary-btn" onClick={() => void saveEconomySettings()} disabled={busy || economySavedSnapshot === JSON.stringify(economySettings)}><Check size={16} /> {busy ? "Salvando..." : "Salvar economia"}</button></div>
+                  </div>
+                  <div className="content-card">
+                    <h3>Resumo da economia</h3>
+                    <div className="stats-grid"><div className="stat-card"><span>Contas registradas</span><strong>{economySettings.registeredAccounts.toLocaleString("pt-BR")}</strong></div><div className="stat-card"><span>Transações</span><strong>{economySettings.transactionCount.toLocaleString("pt-BR")}</strong></div></div>
+                    <h3 style={{ marginTop: 24 }}>Maiores saldos</h3>
+                    {economyLeaderboard.length ? <div className="table-wrap"><table className="data-table"><thead><tr><th>Posição</th><th>ID do membro</th><th>Saldo</th></tr></thead><tbody>{economyLeaderboard.map((account, index) => <tr key={account.userId}><td>#{index + 1}</td><td>{account.userId}</td><td>{account.balance.toLocaleString("pt-BR")} {economySettings.currencyName}</td></tr>)}</tbody></table></div> : <p className="card-help">Ainda não existem contas com saldo registrado neste servidor.</p>}
+                  </div>
+                </>
+              )}
             </>
           )}
 
