@@ -98,7 +98,7 @@ const DEFAULT_SECURITY: SecurityConfig = {
 type LogsDashboard = {
   enabled: boolean;
   categoryId: string | null;
-  channels: Record<string, string>;
+  channels: Record<string, string | null>;
   enabledTypes: Record<string, boolean>;
   accessRoleIds: string[];
   ignoredChannels: string[];
@@ -2195,19 +2195,19 @@ function App() {
                 <>
                   <div className="content-card">
                     <h3>Configuração automática</h3>
-                    <p className="card-help">Um clique cria a categoria logs・ZYPhor e os seis canais privados. Administradores do servidor continuam tendo acesso; os cargos selecionados também poderão visualizar.</p>
-                    <button className="primary-btn" disabled={busy} onClick={() => void setupLogs()}>{busy ? "Configurando..." : logsConfig?.categoryId ? "Recriar / sincronizar canais" : "Criar todos os logs automaticamente"}</button>
+                    <p className="card-help">Um clique cria a categoria logs・Zyphor e oito canais privados, separados por assunto. Os canais automáticos usam o padrão 📰・logs・nome; administradores e cargos autorizados podem consultar os registros.</p>
+                    <button className="primary-btn" disabled={busy} onClick={() => void setupLogs()}>{busy ? "Configurando..." : logsConfig?.categoryId ? "Recriar / sincronizar canais" : "Criar central completa de logs"}</button>
                     {logsConfig?.categoryId && <small>Estrutura criada. Você pode desligar registros individuais sem apagar os canais.</small>}
                   </div>
                   {logsConfig?.categoryId && (
                     <div className="content-card">
-                      <div className="security-master"><div><h3>Sistema de logs</h3><p className="card-help">Desligado significa que nenhum evento novo será registrado.</p></div><Toggle checked={logsConfig.enabled} onChange={value => void saveLogs({ ...logsConfig, enabled: value })} /></div>
+                      <div className="security-master"><div><h3>Sistema de logs</h3><p className="card-help">Desative a central inteira ou controle cada categoria separadamente. Os canais não são apagados ao desligar.</p></div><Toggle checked={logsConfig.enabled} onChange={value => void saveLogs({ ...logsConfig, enabled: value })} /></div>
                       <div className="security-fields">
-                        {([["messages","Mensagens"],["members","Membros"],["moderation","Moderação"],["server","Servidor"],["voice","Voz"],["security","Segurança"]] as const).map(([key,label]) => (
+                        {([["messages","Mensagens"],["members","Membros"],["moderation","Moderação"],["server","Servidor"],["voice","Voz"],["security","Segurança"],["economy","Economia"],["tickets","Tickets"]] as const).map(([key,label]) => (
                           <div className="security-master" key={key}><span>{label}</span><Toggle checked={logsConfig.enabledTypes?.[key] !== false} disabled={!logsConfig.enabled} onChange={value => void saveLogs({ ...logsConfig, enabledTypes: { ...logsConfig.enabledTypes, [key]: value } })} /></div>
                         ))}
 
-                        {([["messages","Canal de mensagens"],["members","Canal de membros"],["moderation","Canal de moderação"],["server","Canal do servidor"],["voice","Canal de voz"],["security","Canal de segurança"]] as const).map(([key,label]) => (
+                        {([["messages","Canal de mensagens"],["members","Canal de membros"],["moderation","Canal de moderação"],["server","Canal do servidor"],["voice","Canal de voz"],["security","Canal de segurança"],["economy","Canal de economia"],["tickets","Canal de tickets"]] as const).map(([key,label]) => (
                           <label className="field-label" key={key}>{label}
                             <select disabled={!logsConfig.enabled || logsConfig.enabledTypes?.[key] === false} value={logsConfig.channels?.[key] || ""} onChange={event => void saveLogs({ ...logsConfig, channels: { ...logsConfig.channels, [key]: event.target.value } })}>
                               {automationChannels.map(channel => <option key={channel.id} value={channel.id}>{channel.isForum ? "Fórum · " : "#"}{channel.name}</option>)}
@@ -2218,6 +2218,12 @@ function App() {
                           <select multiple disabled={!logsConfig.enabled} value={logsConfig.accessRoleIds || []} onChange={event => void saveLogs({ ...logsConfig, accessRoleIds: Array.from(event.target.selectedOptions, option => option.value) })}>
                             {automationRoles.map(role => <option key={role.id} value={role.id}>@{role.name}</option>)}
                           </select>
+                        </label>
+                        <label className="field-label">Canais ignorados pela central de logs
+                          <select multiple disabled={!logsConfig.enabled} value={logsConfig.ignoredChannels || []} onChange={event => void saveLogs({ ...logsConfig, ignoredChannels: Array.from(event.target.selectedOptions, option => option.value) })}>
+                            {automationChannels.map(channel => <option key={channel.id} value={channel.id}>#{channel.name}</option>)}
+                          </select>
+                          <small>Eventos originados nos canais selecionados não serão publicados na central de logs.</small>
                         </label>
                         <label className="field-label">Retenção do histórico
                           <select disabled={!logsConfig.enabled} value={logsConfig.retentionDays || 30} onChange={event => void saveLogs({ ...logsConfig, retentionDays: Number(event.target.value) })}>
