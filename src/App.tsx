@@ -1137,10 +1137,13 @@ function App() {
     if (!selected) return;
     setBusy(true);
     try {
+      // incidents é histórico interno de auditoria: não enviar ao salvar.
+      const { incidents: _incidents, ...securityPayload } =
+        securityConfig as SecurityConfig & { incidents?: unknown };
       await api(
         `/servers/${encodeURIComponent(selected.id)}/security`,
         token,
-        { method: "PUT", body: JSON.stringify(securityConfig) }
+        { method: "PUT", body: JSON.stringify(securityPayload) }
       );
       setSavedSecuritySnapshot(JSON.stringify(securityConfig));
       notify("Configurações de segurança salvas e aplicadas.", "success");
