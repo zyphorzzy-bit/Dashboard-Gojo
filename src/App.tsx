@@ -1277,8 +1277,11 @@ function App() {
         method: "PUT",
         body: JSON.stringify({ setup: true, enabled: true })
       });
-      setLogsConfig(result.logs);
-      notify("Categoria e canais de logs criados automaticamente.", "success");
+      const refreshed = await api<AutomationPayload>(`/servers/${encodeURIComponent(selected.id)}/logs`, token);
+      setLogsConfig(refreshed.logs || result.logs);
+      setAutomationChannels(refreshed.channels || []);
+      setAutomationRoles(refreshed.roles || []);
+      notify("Central de logs criada e sincronizada. Os canais já aparecem nos seletores.", "success");
     } catch (error) {
       notify(error instanceof Error ? error.message : "Não foi possível criar os logs.", "error");
     } finally { setBusy(false); }
