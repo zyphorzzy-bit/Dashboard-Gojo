@@ -370,7 +370,11 @@ function App() {
 
   const [ownerPlans, setOwnerPlans] = useState<OwnerPlans>({});
   const [ownerSales, setOwnerSales] = useState<OwnerSales>({});
-  const [ownerTab, setOwnerTab] = useState<"overview" | "plans" | "members" | "gifs">("overview");
+  const [ownerTab, setOwnerTab] = useState<"overview" | "plans" | "members" | "gifs" | "emojis">("overview");
+  const [customEmojis, setCustomEmojis] = useState<Record<string, string>>({});
+  const [emojiNameDraft, setEmojiNameDraft] = useState("");
+  const [emojiValueDraft, setEmojiValueDraft] = useState("");
+  const [emojiSavedSnapshot, setEmojiSavedSnapshot] = useState("");
   const [ownerMembers, setOwnerMembers] = useState<OwnerMembers>({});
   const [ownerGuilds, setOwnerGuilds] = useState<OwnerGuilds>({});
   const [memberTargetGuild, setMemberTargetGuild] = useState("");
@@ -687,6 +691,22 @@ function App() {
     });
     return () => { active = false; };
   }, [page, isOwner, memberTargetGuild, token, notify]);
+
+  useEffect(() => {
+    if (page !== "owner" || ownerTab !== "emojis" || !isOwner || !token) return;
+    let active = true;
+    api<{ emojis?: Record<string, string> }>("/owner/emojis", token)
+      .then(result => {
+        if (!active) return;
+        const next = result.emojis || {};
+        setCustomEmojis(next);
+        setEmojiSavedSnapshot(JSON.stringify(next));
+      })
+      .catch(error => {
+        if (active) notify(error instanceof Error ? error.message : "Não foi possível carregar os emojis.", "error");
+      });
+    return () => { active = false; };
+  }, [page, ownerTab, isOwner, token, notify]);
 
   useEffect(() => {
     if (page === "owner" && isOwner && token) {
@@ -2793,6 +2813,9 @@ function App() {
                 <button type="button" className={ownerTab === "gifs" ? "active" : ""} onClick={() => setOwnerTab("gifs")}>
                   <Film size={16} /> Central de GIFs
                 </button>
+                <button type="button" className={ownerTab === "emojis" ? "active" : ""} onClick={() => setOwnerTab("emojis")}>
+                  <Sparkles size={16} /> Emojis
+                </button>
               </nav>
 
               {ownerTab === "overview" && (
@@ -2914,6 +2937,49 @@ function App() {
                     )) : (
                       <p className="muted">Nenhum plano registrado.</p>
                     )}
+                  </div>
+                </section>
+              )}
+
+              {ownerTab === "emojis" && (
+                <section className="owner-section">
+                  <div className="owner-section-heading">
+                    <div><h3>Emojis personalizados do Gojo</h3><p>Gerencie aliases globais. As alterações são compartilhadas com os comandos e os módulos do bot.</p></div>
+                  </div>
+                  <div className="content-card">
+                    <label className="field-label">Nome do alias
+                      <input value={emojiNameDraft} maxLength={32} placeholder="ex.: moedas" onChange={event => setEmojiNameDraft(event.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, ""))} />
+                    </label>
+                    <label className="field-label">Emoji personalizado
+                      <input value={emojiValueDraft} maxLength={100} placeholder="<:moedas:123456789012345678>" onChange={event => setEmojiValueDraft(event.target.value)} />
+                    </label>
+                    <button className="primary-btn" disabled={!/^[a-z0-9_-]{2,32}$/.test(emojiNameDraft) || !/^<a?:[A-Za-z0-9_]{2,32}:\d{17,20}>$/.test(emojiValueDraft.trim())} onClick={() => {
+                      setCustomEmojis(current => ({ ...current, [emojiNameDraft]: emojiValueDraft.trim() }));
+                      setEmojiNameDraft("");
+                      setEmojiValueDraft("");
+                    }}><Check size={16} /> Adicionar emoji</button>
+                  </div>
+                  <div className="content-card">
+                    <h3>Emojis cadastrados ({Object.keys(customEmojis).length})</h3>
+                    {Object.entries(customEmojis).sort(([a],[b]) => a.localeCompare(b)).map(([name, value]) => (
+                      <div className="data-row" key={name}>
+                        <span><b>{name}</b><small>{value}</small></span>
+                        <button className="secondary-btn" onClick={() => setCustomEmojis(current => { const next = { ...current }; delete next[name]; return next; })}>Remover</button>
+                      </div>
+                    ))}
+                    {!Object.keys(customEmojis).length && <p className="muted">Nenhum alias personalizado cadastrado.</p>}
+                    {JSON.stringify(customEmojis) !== emojiSavedSnapshot && <button className="primary-btn" disabled={busy} onClick={async () => {
+                      setBusy(true);
+                      try {
+                        const result = await api<{ emojis?: Record<string, string>; message?: string }>("/owner/emojis", token, { method: "PUT", body: JSON.stringify({ emojis: customEmojis }) });
+                        const saved = result.emojis || customEmojis;
+                        setCustomEmojis(saved);
+                        setEmojiSavedSnapshot(JSON.stringify(saved));
+                        notify(result.message || "Emojis sincronizados com o Gojo.", "success");
+                      } catch (error) {
+                        notify(error instanceof Error ? error.message : "Não foi possível salvar os emojis.", "error");
+                      } finally { setBusy(false); }
+                    }}><Check size={16} /> {busy ? "Salvando..." : "Salvar coleção no Gojo"}</button>}
                   </div>
                 </section>
               )}
