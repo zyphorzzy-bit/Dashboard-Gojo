@@ -98,6 +98,7 @@ const DEFAULT_SECURITY: SecurityConfig = {
 type LogsDashboard = {
   enabled: boolean;
   categoryId: string | null;
+  channelMode: "normal" | "forum";
   channels: Record<string, string | null>;
   enabledTypes: Record<string, boolean>;
   accessRoleIds: string[];
@@ -1275,7 +1276,7 @@ function App() {
     try {
       const result = await api<{ logs: LogsDashboard }>(`/servers/${encodeURIComponent(selected.id)}/logs`, token, {
         method: "PUT",
-        body: JSON.stringify({ setup: true, enabled: true })
+        body: JSON.stringify({ setup: true, enabled: true, channelMode: logsConfig?.channelMode || "normal" })
       });
       const refreshed = await api<AutomationPayload>(`/servers/${encodeURIComponent(selected.id)}/logs`, token);
       setLogsConfig(refreshed.logs || result.logs);
@@ -2199,6 +2200,13 @@ function App() {
                   <div className="content-card">
                     <h3>Configuração automática</h3>
                     <p className="card-help">Um clique cria a categoria logs・Zyphor e oito canais privados, separados por assunto. Os canais automáticos usam o padrão 📰・logs・nome; administradores e cargos autorizados podem consultar os registros.</p>
+                    <label className="field-label">Formato dos canais criados
+                      <select value={logsConfig?.channelMode || "normal"} disabled={busy} onChange={event => setLogsConfig(current => current ? { ...current, channelMode: event.target.value as "normal" | "forum" } : { enabled: false, categoryId: null, channelMode: event.target.value as "normal" | "forum", channels: {}, enabledTypes: {}, accessRoleIds: [], ignoredChannels: [], retentionDays: 30 })}>
+                        <option value="normal">Canal normal (texto)</option>
+                        <option value="forum">Fórum (uma publicação por registro)</option>
+                      </select>
+                      <small>Essa escolha vale para os oito canais da central. Se trocar o formato depois, o Gojo cria os novos canais e mantém os antigos sem apagá-los.</small>
+                    </label>
                     <button className="primary-btn" disabled={busy} onClick={() => void setupLogs()}>{busy ? "Configurando..." : logsConfig?.categoryId ? "Recriar / sincronizar canais" : "Criar central completa de logs"}</button>
                     {logsConfig?.categoryId && <small>Estrutura criada. Você pode desligar registros individuais sem apagar os canais.</small>}
                   </div>
