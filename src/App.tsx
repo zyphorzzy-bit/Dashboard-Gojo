@@ -283,7 +283,7 @@ const moduleGroups = [
     title: "Servidor",
     items: [
       ["settings", "Configurações", Settings],
-      ["moderation", "Moderação", Shield],
+      ["antiBan", "Moderação", Shield],
       ["security", "Segurança", ShieldCheck],
       ["tickets", "Tickets", CircleHelp],
       ["welcome", "Boas-vindas", Users],
@@ -1572,7 +1572,6 @@ function App() {
           <NavButton active={page === "ai"} icon={<Bot size={18} />} onClick={() => { if (selected) setPage("ai"); else go("servers"); }}>Inteligência Artificial</NavButton>
           <NavButton active={page === "instagram"} icon={<Activity size={18} />} onClick={() => { if (selected) setPage("instagram"); else go("servers"); }}>Instagram da Comunidade</NavButton>
           <NavButton active={page === "welcome"} icon={<Users size={18} />} onClick={() => { if (selected) setPage("welcome"); else go("servers"); }}>Mensagens e boas-vindas</NavButton>
-          <NavButton active={page === "antiBan"} icon={<ShieldCheck size={18} />} onClick={() => { if (selected) setPage("antiBan"); else go("servers"); }}>Proteção Anti-Ban</NavButton>
           <NavButton active={page === "punishmentDm"} icon={<Shield size={18} />} onClick={() => { if (selected) setPage("punishmentDm"); else go("servers"); }}>DMs de punição</NavButton>
           <NavButton active={page === "automation"} icon={<Activity size={18} />} onClick={() => { if (selected) setPage("automation"); else go("servers"); }}>
             Logs e Username Sniper
@@ -1595,7 +1594,8 @@ function App() {
                     (page === "settings" && id === "settings") ||
                     (page === "economy" && id === "economy") ||
                     (page === "security" && id === "security") ||
-                    (page === "tickets" && id === "tickets")
+                    (page === "tickets" && id === "tickets") ||
+                    (page === "antiBan" && id === "antiBan")
                   }
                   icon={<Icon size={17} />}
                   onClick={() => {
@@ -1615,6 +1615,12 @@ function App() {
                       }
                     } else if (id === "tickets") {
                       if (selected) setPage("tickets"); else go("servers");
+                    } else if (id === "antiBan") {
+                      if (selected) {
+                        void loadServer(selected).then(() => setPage("antiBan"));
+                      } else {
+                        go("servers");
+                      }
                     } else {
                       notify(
                         "Este módulo ainda precisa de uma rota de configuração disponibilizada pela API do Gojo. Nenhuma alteração foi simulada.",
