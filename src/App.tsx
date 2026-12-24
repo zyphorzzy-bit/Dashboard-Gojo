@@ -2209,7 +2209,7 @@ function App() {
 
                         {([["messages","Canal de mensagens"],["members","Canal de membros"],["moderation","Canal de moderação"],["server","Canal do servidor"],["voice","Canal de voz"],["security","Canal de segurança"],["economy","Canal de economia"],["tickets","Canal de tickets"]] as const).map(([key,label]) => (
                           <label className="field-label" key={key}>{label}
-                            <select disabled={!logsConfig.enabled || logsConfig.enabledTypes?.[key] === false} value={logsConfig.channels?.[key] || ""} onChange={event => void saveLogs({ ...logsConfig, channels: { ...logsConfig.channels, [key]: event.target.value || null } })}> void saveLogs({ ...logsConfig, channels: { ...logsConfig.channels, [key]: event.target.value } })}>
+                            <select disabled={!logsConfig.enabled || logsConfig.enabledTypes?.[key] === false} value={logsConfig.channels?.[key] || ""} onChange={event => void saveLogs({ ...logsConfig, channels: { ...logsConfig.channels, [key]: event.target.value || null } })}>
                               <option value="">Sem canal definido</option>{automationChannels.map(channel => <option key={channel.id} value={channel.id}>{channel.isForum ? "Fórum · " : "#"}{channel.name}</option>)}
                             </select>
                           </label>
