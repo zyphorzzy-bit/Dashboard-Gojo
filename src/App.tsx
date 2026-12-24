@@ -869,7 +869,7 @@ function App() {
         automation: "Logs e Username Sniper",
         ai: "Inteligência Artificial",
         instagram: "Instagram da Comunidade",
-        antiBan: "Proteção Anti-Ban",
+        antiBan: "Moderação e Proteção",
         punishmentDm: "DMs de punição",
         welcome: "Mensagens e boas-vindas",
         identity: "Personalização do Gojo",
@@ -2145,9 +2145,9 @@ function App() {
 
           {page === "antiBan" && (
             <>
-              <div className="section-heading"><div><h2>Proteção Anti-Ban</h2><p>Proteja membros que possuem um cargo específico.</p></div><span className={antiBanSettings.enabled ? "status-pill is-on" : "status-pill is-off"}>{antiBanSettings.enabled ? "ATIVA" : "DESATIVADA"}</span></div>
+              <div className="section-heading"><div><h2>Moderação e Proteção</h2><p>Configure a proteção de membros e os cargos autorizados a aplicar banimentos.</p></div><span className={antiBanSettings.enabled ? "status-pill is-on" : "status-pill is-off"}>{antiBanSettings.enabled ? "ATIVA" : "DESATIVADA"}</span></div>
               {!selected ? <Empty title="Selecione um servidor" detail="Escolha um servidor para configurar a proteção." /> : <div className="content-card">
-                <div className="security-master"><div><h3>Ativar proteção de cargo</h3><p className="card-help">Se alguém retirar o cargo protegido de um membro, o Gojo tentará restaurá-lo automaticamente.</p></div><Toggle checked={antiBanSettings.enabled} onChange={value => void saveAntiBan({ ...antiBanSettings, enabled: value })} /></div>
+                <div className="security-master"><div><h3>Ativar proteção de cargo</h3><p className="card-help">Membros com o cargo protegido não podem ser banidos por pessoas sem o cargo autorizado. O dono do servidor mantém o controle total.</p></div><Toggle checked={antiBanSettings.enabled} onChange={value => void saveAntiBan({ ...antiBanSettings, enabled: value })} /></div>
                 <label className="field-label">Cargo protegido
                   <select disabled={!antiBanSettings.enabled} value={antiBanSettings.protectedRoleId || ""} onChange={event => setAntiBanSettings(current => ({ ...current, protectedRoleId: event.target.value || null }))}>
                     <option value="">Selecione o cargo protegido</option>{antiBanRoles.map(role => <option key={role.id} value={role.id}>{role.name}</option>)}
