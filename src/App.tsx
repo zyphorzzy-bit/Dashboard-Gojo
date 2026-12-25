@@ -57,7 +57,6 @@ type Page =
   | "welcome"
   | "verification"
   | "identity"
-  | "plans"
   | "owner"
   | "support";
 
@@ -949,7 +948,6 @@ function App() {
         welcome: "Mensagens e boas-vindas",
         verification: "Verificação",
         identity: "Personalização do Gojo",
-        plans: "Planos VIP",
         owner: "Owner Panel",
         support: "Suporte"
       } satisfies Record<Page, string>)[page],
@@ -1741,14 +1739,6 @@ function App() {
             onClick={() => go("servers")}
           >
             Meus servidores
-          </NavButton>
-
-          <NavButton
-            active={page === "plans"}
-            icon={<CreditCard size={18} />}
-            onClick={() => go("plans")}
-          >
-            Planos e recursos
           </NavButton>
           {moduleGroups.map(group => (
             <div className="nav-group" key={group.title}>
@@ -2841,211 +2831,6 @@ function App() {
               </div>}
             </>
           )}
-
-          {page === "plans" && (
-            <>
-              <div className="section-heading">
-                <div>
-                  <h2>Planos do Gojo</h2>
-                  <p>
-                    Selecione o servidor e libere todos os módulos pagos do Gojo com uma única assinatura VIP.
-                  </p>
-                </div>
-              </div>
-
-              <div className="content-card compact-card plan-target">
-                <label className="field-label">
-                  Servidor que receberá o VIP
-
-                  <select
-                    value={selected?.id || ""}
-                    onChange={event => {
-                      const server = servers.find(
-                        item => item.id === event.target.value
-                      );
-
-                      setSelected(server || null);
-                      setPix(null);
-                    }}
-                  >
-                    <option value="">
-                      Selecione um servidor
-                    </option>
-
-                    {servers.map(server => (
-                      <option
-                        key={server.id}
-                        value={server.id}
-                      >
-                        {server.name}
-                      </option>
-                    ))}
-                  </select>
-
-                  <small>
-                    Escolha primeiro o servidor.
-                    O pagamento será associado a ele.
-                  </small>
-                </label>
-
-                {selected && (
-                  <div className="selected-plan-server">
-                    <span>Servidor selecionado</span>
-                    <strong>{selected.name}</strong>
-                  </div>
-                )}
-              </div>
-
-              {selected && (
-                <div className="content-card">
-                  <h3>Cargo automático do VIP</h3>
-                  <p className="card-help">Quando o Pix do plano VIP for confirmado, o Gojo entrega este cargo ao comprador neste servidor. O Gojo precisa ter Gerenciar Cargos e ficar acima do cargo escolhido.</p>
-                  <label className="field-label">Cargo que o comprador vai receber
-                    <select value={planRoleId} onChange={event => setPlanRoleId(event.target.value)}>
-                      <option value="">Não atribuir cargo automaticamente</option>
-                      {planRoleOptions.map(role => <option key={role.id} value={role.id}>@{role.name}</option>)}
-                    </select>
-                  </label>
-                  <button className="primary-btn" disabled={busy} onClick={() => void savePlanRole()}>{busy ? "Salvando..." : "Salvar cargo do VIP"}</button>
-                </div>
-              )}
-
-              <div className="plan-grid">
-                <PlanCard
-                  title="Free"
-                  price="R$ 0"
-                  detail="Recursos essenciais para começar."
-                  features={[
-                    "Acesso aos recursos gratuitos",
-                    "Configurações básicas"
-                  ]}
-                />
-
-                <PlanCard
-                  title="VIP Mensal"
-                  price="R$ 7,90"
-                  detail="Todos os módulos VIP do Gojo, sem cobranças extras por módulo."
-                  features={[
-                    "Todos os módulos pagos do Gojo",
-                    "Personalização completa do bot",
-                    "Sem cobranças extras por módulo"
-                  ]}
-                  featured
-                  onBuy={() => { setPix(null); setSelectedVipDuration(30); }}
-                  disabled={busy || !selected}
-                />
-
-                <PlanCard
-                  title="VIP Anual"
-                  price="R$ 90,70"
-                  detail="VIP por 365 dias."
-                  features={[
-                    "Todos os módulos pagos do Gojo",
-                    "Personalização completa do bot",
-                    "Sem cobranças extras por módulo",
-                    "Pagamento anual por 365 dias"
-                  ]}
-                  onBuy={() => { setPix(null); setSelectedVipDuration(365); }}
-                  disabled={busy || !selected}
-                />
-              </div>
-
-              {selectedVipDuration && !pix && (
-                <div className="content-card compact-card">
-                  <div className="pix-box">
-                    <b>Confirmar plano VIP</b>
-                    <p>
-                      Você selecionou o plano {selectedVipDuration === 30 ? "VIP Mensal · R$ 7,90" : "VIP Anual · R$ 90,70"}. Ele libera todos os módulos pagos do Gojo durante o período contratado. Será criada uma única cobrança PIX válida por 5 minutos.
-                    </p>
-                    <div className="plan-actions">
-                      <button className="primary-btn" disabled={busy} onClick={() => void checkout(selectedVipDuration)}>
-                        {busy ? "Preparando PIX..." : "Ir ao pagamento"}
-                      </button>
-                      <button className="ghost-btn" disabled={busy} onClick={() => setSelectedVipDuration(null)}>
-                        Não pagar
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {pix && (
-                <div className="content-card compact-card">
-                  <div className="pix-box">
-                    <b>Pagamento Pix</b>
-
-                    <p>
-                      Plano VIP de {pix.duration === 365 ? "365 dias" : "30 dias"} · Valor exato: <strong>{money(pix.amount)}</strong>
-                    </p>
-
-                    <div className="pix-payment-status" role="status">
-                      {pix.paymentStatus === "paid"
-                        ? "PIX confirmado · VIP liberado"
-                        : ["expired", "cancelled", "refunded", "failed"].includes(pix.paymentStatus) || pixSecondsLeft === 0
-                          ? "Cobrança expirada · se você já pagou, entre em contato com o suporte"
-                          : `Aguardando pagamento · Expira em ${String(Math.floor(pixSecondsLeft / 60)).padStart(2, "0")}:${String(pixSecondsLeft % 60).padStart(2, "0")}`}
-                    </div>
-
-                    {pix.qrCode && (
-                      <img
-                        className="pix-qr"
-                        src={String(pix.qrCode)}
-                        alt="QR Code Pix para pagamento do plano VIP"
-                      />
-                    )}
-
-                    <textarea
-                      readOnly
-                      value={pix.pixCode}
-                    />
-
-                    <button className="ghost-btn" onClick={() => setPix(null)}>
-                      Fechar pagamento
-                    </button>
-
-                    <button
-                      className="ghost-btn"
-                      onClick={() => {
-                        void navigator.clipboard
-                          .writeText(pix.pixCode)
-                          .then(() =>
-                            notify(
-                              "Código Pix copiado.",
-                              "success"
-                            )
-                          )
-                          .catch(() =>
-                            notify(
-                              "Não foi possível copiar automaticamente.",
-                              "error"
-                            )
-                          );
-                      }}
-                    >
-                      Copiar código Pix
-                    </button>
-
-
-                  </div>
-                </div>
-              )}
-
-              <div className="content-card">
-                <h3>Histórico de pagamentos</h3>
-                <p className="card-help">Pedidos vinculados à sua conta Discord.</p>
-                {paymentHistory.length ? paymentHistory.map(order => (
-                  <div className="data-row" key={order.id}>
-                    <span>
-                      <b>{order.type === "vip" ? "Plano VIP" : "Compra na loja"} · {order.guildName}</b>
-                      <small>{order.createdAt ? new Date(order.createdAt).toLocaleString("pt-BR") : "Data indisponível"} · {order.deliveryStatus === "delivered" ? "Entrega concluída" : order.deliveryStatus === "manual_required" ? "Aguardando equipe" : "Entrega pendente"}</small>
-                    </span>
-                    <span><b>{money(order.amount)}</b><small>{order.paymentStatus === "paid" ? "Pago" : order.paymentStatus === "pending" ? "Pendente" : order.paymentStatus === "expired" ? "Expirado" : order.paymentStatus}</small></span>
-                  </div>
-                )) : <p className="muted">Nenhum pagamento encontrado.</p>}
-              </div>
-            </>
-          )}
-
 
           {page === "owner" && isOwner && (
             <div className="owner-panel">
