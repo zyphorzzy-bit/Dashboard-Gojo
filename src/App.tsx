@@ -64,7 +64,7 @@ type GiveawayChannel = { id: string; name: string; type: number };
 const DEFAULT_ECONOMY: EconomySettings = { enabled: true, transferEnabled: true, currencyName: "ZCoins", dailyAmount: 250, startingBalance: 0, maxBalance: 999999999999, registeredAccounts: 0, transactionCount: 0 };
 
 type TicketPanelDraft = { name: string; title: string; description: string; image: string | null; channelId: string | null; buttons: Array<{ id: string; label: string; value: string; emoji: string; style: "primary" | "secondary" | "success" | "danger" }>; menus: Array<{ id: string; placeholder: string; options: Array<{ label: string; description: string; value: string; emoji: string }> }> };
-type TicketSettings = { enabled: boolean; creationMode: "channel" | "thread"; categoryId: string | null; parentChannelId: string | null; supportRoleId: string | null; logChannelId: string | null; managementMode: "buttons" | "select"; managementActions: { rename: boolean; assume: boolean; release: boolean; transfer: boolean; add: boolean; remove: boolean; close: boolean }; panels?: Record<string, TicketPanelDraft> };
+type TicketSettings = { records?: Record<string, { id: string; status?: string; number?: number; userId?: string; channelId?: string }>; enabled: boolean; creationMode: "channel" | "thread"; categoryId: string | null; parentChannelId: string | null; supportRoleId: string | null; logChannelId: string | null; managementMode: "buttons" | "select"; managementActions: { rename: boolean; assume: boolean; release: boolean; transfer: boolean; add: boolean; remove: boolean; close: boolean }; panels?: Record<string, TicketPanelDraft> };
 type TicketOptions = { channels: Array<{ id: string; name: string; type?: number; isForum?: boolean }>; categories: Array<{ id: string; name: string }>; roles: Array<{ id: string; name: string }> };
 const DEFAULT_TICKETS: TicketSettings = { enabled: false, creationMode: "channel", categoryId: null, parentChannelId: null, supportRoleId: null, logChannelId: null, managementMode: "buttons", managementActions: { rename: true, assume: true, release: true, transfer: true, add: true, remove: true, close: true } };
 
@@ -1121,6 +1121,20 @@ function App() {
     } catch (error) { notify(error instanceof Error ? error.message : "Não foi possível salvar os tickets.", "error"); }
     finally { setBusy(false); }
   }
+  async function closeAllTickets() {
+    if (!selected) return;
+    const openCount = Object.values(ticketSettings.records || {}).filter(record => ["open", "creating"].includes(String(record.status || "").toLowerCase())).length;
+    if (!openCount) { notify("Não há tickets abertos para fechar.", "info"); return; }
+    if (!window.confirm("Fechar TODOS os " + openCount + " tickets abertos deste servidor? Os canais serão excluídos e os históricos enviados aos logs quando possível. Esta ação não pode ser desfeita.")) return;
+    setBusy(true);
+    try {
+      const result = await api<{ total: number; closed: number; failed: number }>(`/servers/${encodeURIComponent(selected.id)}/tickets/close-all`, token, { method: "POST", body: JSON.stringify({}) });
+      const refreshed = await api<{ tickets?: TicketSettings }>(`/servers/${encodeURIComponent(selected.id)}/tickets`, token);
+      setTicketSettings(current => ({ ...current, ...(refreshed.tickets || {}), records: refreshed.tickets?.records || {} }));
+      notify("Fechamento concluído: " + result.closed + " canal(is) excluído(s), " + result.failed + " com pendência.", result.failed ? "info" : "success");
+    } catch (error) { notify(error instanceof Error ? error.message : "Não foi possível fechar os tickets.", "error"); }
+    finally { setBusy(false); }
+  }
 
 
   async function saveTicketPanel() {
@@ -1147,7 +1161,7 @@ function App() {
     try {
       await api(`/servers/${encodeURIComponent(selected.id)}/tickets/panels/${encodeURIComponent(ticketPanelId)}`, token, { method: "DELETE" });
       setTicketPanelExists(false);
-      setTicketPanel(current => ({ ...current, channelId: null, buttons: [], menus: [{ id: "principal", placeholder: "Selecione o tipo de atendimento", options: [{ label: "Suporte", description: "Preciso de ajuda.", value: "suporte", emoji: "🎫" }] }] }));
+      setTicketPanel(current => ({ ...current, channelId: null, messageId: null, buttons: [], menus: [] }));
       notify("Painel removido das configurações.", "success");
     } catch (error) { notify(error instanceof Error ? error.message : "Não foi possível remover o painel.", "error"); }
     finally { setBusy(false); }
@@ -2362,7 +2376,15 @@ function App() {
 
           {page === "tickets" && (
             <div className="ticket-page">
-              <div className="section-heading"><div><h2>Sistema de Tickets</h2><p>Escolha criar tickets em canais privados ou tópicos privados. O nome sempre identifica quem abriu.</p></div></div>
+              <div className="section-heading"><div><h2>Sistema de Tickets</h2><p>Escolha criar tickets em canais privados ou tópicos privados. O nome sempre identifica quem abriu.</p></div></div>              <div className="content-card">
+                <div className="security-master">
+                  <div>
+                    <h3>Gerenciamento geral</h3>
+                    <p className="card-help">Tickets abertos: <strong>{Object.values(ticketSettings.records || {}).filter(record => ["open", "creating"].includes(String(record.status || "").toLowerCase())).length}</strong>. Use esta ação para encerrar todos os atendimentos de uma vez.</p>
+                  </div>
+                  <button type="button" className="danger-btn" disabled={busy || !ticketSettings.enabled || !Object.values(ticketSettings.records || {}).some(record => ["open", "creating"].includes(String(record.status || "").toLowerCase()))} onClick={() => void closeAllTickets()}>{busy ? "Processando..." : "Fechar todos os tickets"}</button>
+                </div>
+              </div>
               <div className="content-card">
                 <div className="security-master"><div><h3>Sistema ativado</h3><p className="card-help">Permite que os painéis publicados criem novos atendimentos.</p></div><Toggle checked={ticketSettings.enabled} onChange={value => setTicketSettings(current => ({ ...current, enabled: value }))}/></div>
               </div>
@@ -2435,7 +2457,7 @@ function App() {
                 {ticketPanel.menus.map((menu, menuIndex) => <div className="content-card" key={menu.id}>
                   <div className="button-row">
                     <strong>Select menu {menuIndex + 1}</strong>
-                    <button type="button" className="ghost-btn" disabled={!ticketSettings.enabled || ticketPanel.menus.length <= 1} onClick={() => setTicketPanel(current => ({ ...current, menus: current.menus.filter((_, index) => index !== menuIndex) }))}>Remover select menu</button>
+                    <button type="button" className="ghost-btn" disabled={!ticketSettings.enabled} onClick={() => setTicketPanel(current => ({ ...current, menus: current.menus.filter((_, index) => index !== menuIndex) }))}>Remover select menu</button>
                   </div>
                   <label className="field-label">Texto do seletor
                     <input disabled={!ticketSettings.enabled} value={menu.placeholder} maxLength={150} onChange={event => setTicketPanel(current => ({ ...current, menus: current.menus.map((item, index) => index === menuIndex ? { ...item, placeholder: event.target.value } : item) }))} />
