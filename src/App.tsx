@@ -867,7 +867,7 @@ function App() {
       const firstPanelId = Object.keys(savedPanels)[0] || "principal";
       setTicketPanelId(firstPanelId);
       setTicketPanelExists(Boolean(savedPanels[firstPanelId]));
-      if (savedPanels[firstPanelId]) setTicketPanel({ ...savedPanels[firstPanelId], image: savedPanels[firstPanelId].image || null, channelId: savedPanels[firstPanelId].channelId || null, buttons: Array.isArray(savedPanels[firstPanelId].buttons) ? savedPanels[firstPanelId].buttons : [] }); }));
+      if (savedPanels[firstPanelId]) setTicketPanel({ ...savedPanels[firstPanelId], image: savedPanels[firstPanelId].image || null, channelId: savedPanels[firstPanelId].channelId || null, buttons: Array.isArray(savedPanels[firstPanelId].buttons) ? savedPanels[firstPanelId].buttons : [], menus: Array.isArray(savedPanels[firstPanelId].menus) ? savedPanels[firstPanelId].menus : [] }); }));
     if (page === "ai") requests.push(api<{ ai?: AISettings; configured?: boolean; voiceConfigured?: boolean; channels?: Array<{ id: string; name: string }> }>(`/servers/${guild}/ai`, token).then(result => {
       if (!active) return;
       setAISettings(result.ai || { enabled: false, mentionEnabled: true, channelId: null, staffChannelId: null, ticketEnabled: false, allowConfigurationActions: false, voiceEnabled: false });
