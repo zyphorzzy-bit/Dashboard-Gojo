@@ -42,6 +42,7 @@ type Page =
   | "overview"
   | "servers"
   | "settings"
+  | "rankings"
   | "economy"
   | "giveaways"
   | "security"
@@ -57,6 +58,9 @@ type Page =
   | "owner"
   | "support";
 
+type RankSettings = { enabled: boolean; channelId: string | null; resetPeriod: "never" | "daily" | "weekly" | "monthly"; leaderboardLimit: number; firstRoleId: string | null; secondRoleId: string | null; thirdRoleId: string | null };
+type RankOptions = { channels: Array<{ id: string; name: string }>; roles: Array<{ id: string; name: string }> };
+const DEFAULT_RANKS: RankSettings = { enabled: false, channelId: null, resetPeriod: "weekly", leaderboardLimit: 10, firstRoleId: null, secondRoleId: null, thirdRoleId: null };
 type EconomySettings = { enabled: boolean; transferEnabled: boolean; currencyName: string; dailyAmount: number; startingBalance: number; maxBalance: number; registeredAccounts: number; transactionCount: number };
 type EconomyAccount = { userId: string; balance: number };
 type GiveawayEntry = { id: string; title: string; description?: string; prize: string; image?: string | null; channelId: string; winnerCount: number; participants: string[]; winners?: string[]; status: "active" | "ended"; createdAt: number; endsAt: number; endedAt?: number };
@@ -298,6 +302,7 @@ const moduleGroups = [
     title: "Comunidade",
     items: [
       ["economy", "Economia", CreditCard],
+      ["rankings", "Rankings", Crown],
       ["battle", "Batalhas e cartas", Sparkles],
       ["music", "Música", Activity],
       ["levels", "Níveis e conquistas", Crown],
@@ -325,6 +330,9 @@ function App() {
     useState<ServerOptions | null>(null);
 
   const [ticketSettings, setTicketSettings] = useState<TicketSettings>(DEFAULT_TICKETS);
+  const [rankSettings, setRankSettings] = useState<RankSettings>(DEFAULT_RANKS);
+  const [rankOptions, setRankOptions] = useState<RankOptions>({ channels: [], roles: [] });
+  const [rankSavedSnapshot, setRankSavedSnapshot] = useState("");
   const [economySettings, setEconomySettings] = useState<EconomySettings>(DEFAULT_ECONOMY);
   const [economyLeaderboard, setEconomyLeaderboard] = useState<EconomyAccount[]>([]);
   const [economySavedSnapshot, setEconomySavedSnapshot] = useState("");
@@ -848,6 +856,13 @@ function App() {
     let active = true;
     const guild = encodeURIComponent(selected.id);
     const requests: Promise<unknown>[] = [];
+    if (page === "rankings") requests.push(api<{ rankings?: RankSettings; channels?: RankOptions["channels"]; roles?: RankOptions["roles"] }>(`/servers/${guild}/rankings`, token).then(result => {
+      if (!active) return;
+      const next = { ...DEFAULT_RANKS, ...(result.rankings || {}) };
+      setRankSettings(next);
+      setRankOptions({ channels: result.channels || [], roles: result.roles || [] });
+      setRankSavedSnapshot(JSON.stringify(next));
+    }));
     if (page === "economy") requests.push(api<{ economy?: EconomySettings; leaderboard?: EconomyAccount[] }>(`/servers/${guild}/economy`, token).then(result => {
       if (!active) return;
       const next = { ...DEFAULT_ECONOMY, ...(result.economy || {}) };
@@ -901,6 +916,7 @@ function App() {
         servers: "Meus servidores",
         settings: "Configurações do servidor",
         economy: "Economia ZCoins",
+        rankings: "Rankings",
         giveaways: "Sorteios",
         security: "Segurança e Anti",
         tickets: "Tickets",
@@ -963,6 +979,22 @@ function App() {
     } finally {
       if (timeoutId !== undefined) window.clearTimeout(timeoutId);
     }
+  }
+
+  async function saveRankSettings() {
+    if (!selected) return;
+    setBusy(true);
+    try {
+      const payload = { ...rankSettings, leaderboardLimit: Number(rankSettings.leaderboardLimit) };
+      if (!Number.isInteger(payload.leaderboardLimit) || payload.leaderboardLimit < 3 || payload.leaderboardLimit > 100) throw new Error("O limite do ranking deve ficar entre 3 e 100 posições.");
+      const result = await api<{ rankings?: RankSettings; message?: string }>(`/servers/${encodeURIComponent(selected.id)}/rankings`, token, { method: "PUT", body: JSON.stringify(payload) });
+      const next = { ...DEFAULT_RANKS, ...(result.rankings || payload) };
+      setRankSettings(next);
+      setRankSavedSnapshot(JSON.stringify(next));
+      notify(result.message || "Rankings salvos no Gojo.", "success");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Não foi possível salvar os rankings.", "error");
+    } finally { setBusy(false); }
   }
 
   async function saveEconomySettings() {
@@ -1699,6 +1731,7 @@ function App() {
                   active={
                     (page === "settings" && id === "settings") ||
                     (page === "economy" && id === "economy") ||
+                    (page === "rankings" && id === "rankings") ||
                     (page === "security" && id === "security") ||
                     (page === "tickets" && id === "tickets") ||
                     (page === "antiBan" && id === "antiBan")
@@ -1932,6 +1965,26 @@ function App() {
                     : "Nenhum servidor disponível."
                 }
               />
+            </>
+          )}
+
+          {page === "rankings" && (
+            <>
+              <div className="section-heading"><div><h2>Rankings do servidor</h2><p>Configure a classificação de membros e o pódio deste servidor.</p></div><span className="plan-pill">{rankSettings.enabled ? "ATIVO" : "DESATIVADO"}</span></div>
+              {!selected ? <Empty title="Selecione um servidor" detail="Escolha um servidor para configurar os rankings." /> : <>
+                <div className="content-card">
+                  <div className="security-master"><div><h3>Sistema de rankings</h3><p className="card-help">Ative ou desative a configuração de rankings deste servidor.</p></div><Toggle checked={rankSettings.enabled} onChange={value => setRankSettings(current => ({ ...current, enabled: value }))} /></div>
+                  <label className="field-label">Canal de publicação do ranking<select value={rankSettings.channelId || ""} disabled={!rankSettings.enabled} onChange={event => setRankSettings(current => ({ ...current, channelId: event.target.value || null }))}><option value="">Não publicar automaticamente</option>{rankOptions.channels.map(channel => <option key={channel.id} value={channel.id}>#{channel.name}</option>)}</select></label>
+                  <label className="field-label">Quantidade de posições<input type="number" min="3" max="100" step="1" value={rankSettings.leaderboardLimit} disabled={!rankSettings.enabled} onChange={event => setRankSettings(current => ({ ...current, leaderboardLimit: Number(event.target.value) }))} /></label>
+                  <label className="field-label">Período de reset<select value={rankSettings.resetPeriod} disabled={!rankSettings.enabled} onChange={event => setRankSettings(current => ({ ...current, resetPeriod: event.target.value as RankSettings["resetPeriod"] }))}><option value="never">Sem reset automático</option><option value="daily">Diário</option><option value="weekly">Semanal</option><option value="monthly">Mensal</option></select></label>
+                </div>
+                <div className="content-card">
+                  <h3>Cargos do pódio</h3><p className="card-help">Escolha os cargos que representam o 1º, 2º e 3º lugar. A configuração fica salva por servidor.</p>
+                  {([["firstRoleId","1º lugar"],["secondRoleId","2º lugar"],["thirdRoleId","3º lugar"]] as const).map(([key,label]) => <label className="field-label" key={key}>{label}<select value={rankSettings[key] || ""} disabled={!rankSettings.enabled} onChange={event => setRankSettings(current => ({ ...current, [key]: event.target.value || null }))}><option value="">Sem cargo</option>{rankOptions.roles.map(role => <option key={role.id} value={role.id}>{role.name}</option>)}</select></label>)}
+                  <div className="security-savebar"><span>{rankSavedSnapshot === JSON.stringify(rankSettings) ? "Configurações sincronizadas." : "Existem alterações não salvas."}</span><button className="primary-btn" onClick={() => void saveRankSettings()} disabled={busy || rankSavedSnapshot === JSON.stringify(rankSettings)}><Check size={16} /> {busy ? "Salvando..." : "Salvar rankings"}</button></div>
+                </div>
+                <p className="card-help">A tela já grava as preferências no bot. A publicação automática, o reset periódico e a atribuição automática dos cargos ainda dependem da implementação operacional dessas rotinas no Gojo.</p>
+              </>}
             </>
           )}
 
