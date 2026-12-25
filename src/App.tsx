@@ -2445,7 +2445,7 @@ function App() {
                     <h3>Gerenciamento geral</h3>
                     <p className="card-help">Tickets abertos: <strong>{Object.values(ticketSettings.records || {}).filter(record => ["open", "creating"].includes(String(record.status || "").toLowerCase())).length}</strong>. Use esta ação para encerrar todos os atendimentos de uma vez.</p>
                   </div>
-                  <button type="button" className="danger-btn" disabled={busy || !ticketSettings.enabled || !Object.values(ticketSettings.records || {}).some(record => ["open", "creating"].includes(String(record.status || "").toLowerCase()))} onClick={() => void closeAllTickets()}>{busy ? "Processando..." : "Fechar todos os tickets"}</button>
+                  <button type="button" className="danger-btn" disabled={busy || !Object.values(ticketSettings.records || {}).some(record => ["open", "creating"].includes(String(record.status || "").toLowerCase()))} onClick={() => void closeAllTickets()}>{busy ? "Processando..." : "Fechar todos os tickets"}</button>
                 </div>
               </div>
               <div className="content-card">
@@ -2454,19 +2454,19 @@ function App() {
               <div className="content-card">
                 <h3>Onde criar os tickets</h3>
                 <label className="field-label">Formato de criação
-                  <select disabled={!ticketSettings.enabled} value={ticketSettings.creationMode} onChange={event => setTicketSettings(current => ({ ...current, creationMode: event.target.value as "channel" | "thread" }))}>
+                  <select value={ticketSettings.creationMode} onChange={event => setTicketSettings(current => ({ ...current, creationMode: event.target.value as "channel" | "thread" }))}>
                     <option value="channel">Canal privado</option><option value="thread">Tópico privado</option>
                   </select>
                 </label>
                 {ticketSettings.creationMode === "channel" ? (
                   <label className="field-label">Categoria para os canais
-                    <select disabled={!ticketSettings.enabled} value={ticketSettings.categoryId || ""} onChange={event => setTicketSettings(current => ({ ...current, categoryId: event.target.value || null }))}>
+                    <select value={ticketSettings.categoryId || ""} onChange={event => setTicketSettings(current => ({ ...current, categoryId: event.target.value || null }))}>
                       <option value="">Sem categoria</option>{ticketOptions.categories.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
                     </select>
                   </label>
                 ) : (
                   <label className="field-label">Canal onde os tópicos privados serão criados
-                    <select disabled={!ticketSettings.enabled} value={ticketSettings.parentChannelId || ""} onChange={event => setTicketSettings(current => ({ ...current, parentChannelId: event.target.value || null }))}>
+                    <select value={ticketSettings.parentChannelId || ""} onChange={event => setTicketSettings(current => ({ ...current, parentChannelId: event.target.value || null }))}>
                       <option value="">Selecione um canal de texto</option>{ticketOptions.channels.map(item => <option key={item.id} value={item.id}>#{item.name}</option>)}
                     </select>
                   </label>
@@ -2478,25 +2478,25 @@ function App() {
                 <h3>Montar painel de atendimento</h3>
                 <p className="card-help">Edite o título, a descrição, o texto do menu e cada opção. Depois salve e publique no canal escolhido.</p>
                 <label className="field-label">ID do painel
-                  <input disabled={!ticketSettings.enabled} value={ticketPanelId} maxLength={30} onChange={event => { setTicketPanelId(event.target.value.replace(/[^a-zA-Z0-9_-]/g, "")); setTicketPanelExists(Boolean((ticketSettings as any).panels?.[event.target.value])); }} />
+                  <input value={ticketPanelId} maxLength={30} onChange={event => { setTicketPanelId(event.target.value.replace(/[^a-zA-Z0-9_-]/g, "")); setTicketPanelExists(Boolean((ticketSettings as any).panels?.[event.target.value])); }} />
                 </label>
                 <label className="field-label">Nome interno
-                  <input disabled={!ticketSettings.enabled} value={ticketPanel.name} maxLength={80} onChange={event => setTicketPanel(current => ({ ...current, name: event.target.value }))} />
+                  <input value={ticketPanel.name} maxLength={80} onChange={event => setTicketPanel(current => ({ ...current, name: event.target.value }))} />
                 </label>
                 <label className="field-label">Título exibido
-                  <input disabled={!ticketSettings.enabled} value={ticketPanel.title} maxLength={256} onChange={event => setTicketPanel(current => ({ ...current, title: event.target.value }))} />
+                  <input value={ticketPanel.title} maxLength={256} onChange={event => setTicketPanel(current => ({ ...current, title: event.target.value }))} />
                 </label>
                 <label className="field-label">Descrição do painel
-                  <textarea rows={4} disabled={!ticketSettings.enabled} value={ticketPanel.description} maxLength={4000} onChange={event => setTicketPanel(current => ({ ...current, description: event.target.value }))} />
+                  <textarea rows={4} value={ticketPanel.description} maxLength={4000} onChange={event => setTicketPanel(current => ({ ...current, description: event.target.value }))} />
                 </label>
                 <label className="field-label">Imagem do painel (URL HTTPS)
-                  <input type="url" disabled={!ticketSettings.enabled} value={ticketPanel.image || ""} placeholder="https://exemplo.com/imagem.png" onChange={event => setTicketPanel(current => ({ ...current, image: event.target.value.trim() || null }))} />
+                  <input type="url" value={ticketPanel.image || ""} placeholder="https://exemplo.com/imagem.png" onChange={event => setTicketPanel(current => ({ ...current, image: event.target.value.trim() || null }))} />
                 </label>
                 {ticketPanel.image && (
                   <div className="content-card">
                     <div className="security-master">
                       <div><h4>Prévia da imagem</h4><p className="card-help">Esta imagem será exibida no painel publicado no Discord.</p></div>
-                      <button type="button" className="ghost-btn" disabled={!ticketSettings.enabled} onClick={() => setTicketPanel(current => ({ ...current, image: null }))}>Remover imagem</button>
+                      <button type="button" className="ghost-btn" onClick={() => setTicketPanel(current => ({ ...current, image: null }))}>Remover imagem</button>
                     </div>
                     <img src={ticketPanel.image} alt="Prévia da imagem do painel de tickets" style={{ display: "block", width: "100%", maxHeight: 320, objectFit: "contain", borderRadius: 12, background: "#111" }} onError={event => { event.currentTarget.style.opacity = "0.35"; }} onLoad={event => { event.currentTarget.style.opacity = "1"; }} />
                   </div>
@@ -2504,54 +2504,54 @@ function App() {
                 <div className="content-card">
                   <div className="button-row">
                     <div><h3>Botões normais</h3><p className="card-help">Adicione botões clicáveis abaixo do painel. Cada botão abre um ticket com o assunto configurado.</p></div>
-                    <button type="button" className="ghost-btn" disabled={!ticketSettings.enabled || ticketPanel.buttons.length >= 25} onClick={() => setTicketPanel(current => ({ ...current, buttons: [...current.buttons, { id: "botao_" + Date.now(), label: "Novo atendimento", value: "assunto_" + Date.now(), emoji: "🎫", style: "primary" }] }))}>+ Adicionar botão</button>
+                    <button type="button" className="ghost-btn" disabled={ticketPanel.buttons.length >= 25} onClick={() => setTicketPanel(current => ({ ...current, buttons: [...current.buttons, { id: "botao_" + Date.now(), label: "Novo atendimento", value: "assunto_" + Date.now(), emoji: "🎫", style: "primary" }] }))}>+ Adicionar botão</button>
                   </div>
                   {ticketPanel.buttons.length === 0 ? <p className="card-help">Nenhum botão normal adicionado.</p> : ticketPanel.buttons.map((button, buttonIndex) => <div className="content-card" key={button.id}>
-                    <div className="button-row"><strong>Botão {buttonIndex + 1}</strong><button type="button" className="ghost-btn" disabled={!ticketSettings.enabled} onClick={() => setTicketPanel(current => ({ ...current, buttons: current.buttons.filter(item => item.id !== button.id) }))}>Remover botão</button></div>
-                    <label className="field-label">Texto do botão<input disabled={!ticketSettings.enabled} value={button.label} maxLength={80} onChange={event => setTicketPanel(current => ({ ...current, buttons: current.buttons.map(item => item.id === button.id ? { ...item, label: event.target.value } : item) }))} /></label>
-                    <label className="field-label">Assunto que abrirá<input disabled={!ticketSettings.enabled} value={button.value} maxLength={100} onChange={event => setTicketPanel(current => ({ ...current, buttons: current.buttons.map(item => item.id === button.id ? { ...item, value: event.target.value } : item) }))} /></label>
-                    <label className="field-label">Emoji<input disabled={!ticketSettings.enabled} value={button.emoji} maxLength={100} onChange={event => setTicketPanel(current => ({ ...current, buttons: current.buttons.map(item => item.id === button.id ? { ...item, emoji: event.target.value } : item) }))} placeholder="🎫 ou emoji personalizado" /></label>
-                    <label className="field-label">Estilo do botão<select disabled={!ticketSettings.enabled} value={button.style} onChange={event => setTicketPanel(current => ({ ...current, buttons: current.buttons.map(item => item.id === button.id ? { ...item, style: event.target.value as typeof item.style } : item) }))}><option value="primary">Azul</option><option value="secondary">Cinza</option><option value="success">Verde</option><option value="danger">Vermelho</option></select></label>
+                    <div className="button-row"><strong>Botão {buttonIndex + 1}</strong><button type="button" className="ghost-btn" onClick={() => setTicketPanel(current => ({ ...current, buttons: current.buttons.filter(item => item.id !== button.id) }))}>Remover botão</button></div>
+                    <label className="field-label">Texto do botão<input value={button.label} maxLength={80} onChange={event => setTicketPanel(current => ({ ...current, buttons: current.buttons.map(item => item.id === button.id ? { ...item, label: event.target.value } : item) }))} /></label>
+                    <label className="field-label">Assunto que abrirá<input value={button.value} maxLength={100} onChange={event => setTicketPanel(current => ({ ...current, buttons: current.buttons.map(item => item.id === button.id ? { ...item, value: event.target.value } : item) }))} /></label>
+                    <label className="field-label">Emoji<input value={button.emoji} maxLength={100} onChange={event => setTicketPanel(current => ({ ...current, buttons: current.buttons.map(item => item.id === button.id ? { ...item, emoji: event.target.value } : item) }))} placeholder="🎫 ou emoji personalizado" /></label>
+                    <label className="field-label">Estilo do botão<select value={button.style} onChange={event => setTicketPanel(current => ({ ...current, buttons: current.buttons.map(item => item.id === button.id ? { ...item, style: event.target.value as typeof item.style } : item) }))}><option value="primary">Azul</option><option value="secondary">Cinza</option><option value="success">Verde</option><option value="danger">Vermelho</option></select></label>
                   </div>)}
                 </div>
                 <div className="button-row">
-                  <button type="button" className="ghost-btn" disabled={!ticketSettings.enabled || ticketPanel.menus.length >= 5} onClick={() => setTicketPanel(current => ({ ...current, menus: [...current.menus, { id: "menu_" + Date.now(), placeholder: "Selecione uma opção", options: [{ label: "Novo atendimento", description: "Abrir um atendimento.", value: "opcao_" + Date.now(), emoji: "🎫" }] }] }))}>+ Adicionar select menu</button>
+                  <button type="button" className="ghost-btn" disabled={ticketPanel.menus.length >= 5} onClick={() => setTicketPanel(current => ({ ...current, menus: [...current.menus, { id: "menu_" + Date.now(), placeholder: "Selecione uma opção", options: [{ label: "Novo atendimento", description: "Abrir um atendimento.", value: "opcao_" + Date.now(), emoji: "🎫" }] }] }))}>+ Adicionar select menu</button>
                 </div>
                 {ticketPanel.menus.map((menu, menuIndex) => <div className="content-card" key={menu.id}>
                   <div className="button-row">
                     <strong>Select menu {menuIndex + 1}</strong>
-                    <button type="button" className="ghost-btn" disabled={!ticketSettings.enabled} onClick={() => setTicketPanel(current => ({ ...current, menus: current.menus.filter((_, index) => index !== menuIndex) }))}>Remover select menu</button>
+                    <button type="button" className="ghost-btn" onClick={() => setTicketPanel(current => ({ ...current, menus: current.menus.filter((_, index) => index !== menuIndex) }))}>Remover select menu</button>
                   </div>
                   <label className="field-label">Texto do seletor
-                    <input disabled={!ticketSettings.enabled} value={menu.placeholder} maxLength={150} onChange={event => setTicketPanel(current => ({ ...current, menus: current.menus.map((item, index) => index === menuIndex ? { ...item, placeholder: event.target.value } : item) }))} />
+                    <input value={menu.placeholder} maxLength={150} onChange={event => setTicketPanel(current => ({ ...current, menus: current.menus.map((item, index) => index === menuIndex ? { ...item, placeholder: event.target.value } : item) }))} />
                   </label>
                   <div className="button-row">
-                    <button type="button" className="ghost-btn" disabled={!ticketSettings.enabled || menu.options.length >= 25} onClick={() => setTicketPanel(current => ({ ...current, menus: current.menus.map((item, index) => index === menuIndex ? { ...item, options: [...item.options, { label: "Nova opção", description: "Descreva este atendimento.", value: `opcao_${Date.now()}`, emoji: "🎫" }] } : item) }))}>Adicionar opção</button>
+                    <button type="button" className="ghost-btn" disabled={menu.options.length >= 25} onClick={() => setTicketPanel(current => ({ ...current, menus: current.menus.map((item, index) => index === menuIndex ? { ...item, options: [...item.options, { label: "Nova opção", description: "Descreva este atendimento.", value: `opcao_${Date.now()}`, emoji: "🎫" }] } : item) }))}>Adicionar opção</button>
                   </div>
                   {menu.options.map((option, optionIndex) => <div className="content-card" key={option.value}>
                     <div className="button-row">
                       <h4>Opção {optionIndex + 1}</h4>
-                      <button type="button" className="ghost-btn" disabled={!ticketSettings.enabled || menu.options.length <= 1} onClick={() => setTicketPanel(current => ({ ...current, menus: current.menus.map((item, index) => index === menuIndex ? { ...item, options: item.options.filter((_, oi) => oi !== optionIndex) } : item) }))}>Remover opção</button>
+                      <button type="button" className="ghost-btn" disabled={menu.options.length <= 1} onClick={() => setTicketPanel(current => ({ ...current, menus: current.menus.map((item, index) => index === menuIndex ? { ...item, options: item.options.filter((_, oi) => oi !== optionIndex) } : item) }))}>Remover opção</button>
                     </div>
                     <label className="field-label">Nome do botão/opção
-                      <input disabled={!ticketSettings.enabled} value={option.label} maxLength={100} onChange={event => setTicketPanel(current => ({ ...current, menus: current.menus.map((item, index) => index === menuIndex ? { ...item, options: item.options.map((opt, oi) => oi === optionIndex ? { ...opt, label: event.target.value } : opt) } : item) }))} />
+                      <input value={option.label} maxLength={100} onChange={event => setTicketPanel(current => ({ ...current, menus: current.menus.map((item, index) => index === menuIndex ? { ...item, options: item.options.map((opt, oi) => oi === optionIndex ? { ...opt, label: event.target.value } : opt) } : item) }))} />
                     </label>
                     <label className="field-label">Descrição da opção
-                      <input disabled={!ticketSettings.enabled} value={option.description} maxLength={100} onChange={event => setTicketPanel(current => ({ ...current, menus: current.menus.map((item, index) => index === menuIndex ? { ...item, options: item.options.map((opt, oi) => oi === optionIndex ? { ...opt, description: event.target.value } : opt) } : item) }))} />
+                      <input value={option.description} maxLength={100} onChange={event => setTicketPanel(current => ({ ...current, menus: current.menus.map((item, index) => index === menuIndex ? { ...item, options: item.options.map((opt, oi) => oi === optionIndex ? { ...opt, description: event.target.value } : opt) } : item) }))} />
                     </label>
                     <label className="field-label">Emoji (normal ou emoji personalizado do servidor)
-                      <input disabled={!ticketSettings.enabled} value={option.emoji} maxLength={100} onChange={event => setTicketPanel(current => ({ ...current, menus: current.menus.map((item, index) => index === menuIndex ? { ...item, options: item.options.map((opt, oi) => oi === optionIndex ? { ...opt, emoji: event.target.value } : opt) } : item) }))} />
+                      <input value={option.emoji} maxLength={100} onChange={event => setTicketPanel(current => ({ ...current, menus: current.menus.map((item, index) => index === menuIndex ? { ...item, options: item.options.map((opt, oi) => oi === optionIndex ? { ...opt, emoji: event.target.value } : opt) } : item) }))} />
                     </label>
                   </div>)}
                 </div>)}
                 <label className="field-label">Canal onde o painel será publicado
-                  <select disabled={!ticketSettings.enabled} value={ticketPanel.channelId || ""} onChange={event => setTicketPanel(current => ({ ...current, channelId: event.target.value || null }))}>
+                  <select value={ticketPanel.channelId || ""} onChange={event => setTicketPanel(current => ({ ...current, channelId: event.target.value || null }))}>
                     <option value="">Selecione um canal</option>{ticketOptions.channels.map(item => <option key={item.id} value={item.id}>#{item.name}</option>)}
                   </select>
                 </label>
                 <div className="button-row">
-                  <button className="ghost-btn" disabled={busy || !ticketSettings.enabled} onClick={() => void saveTicketPanel()}>Salvar painel</button>
-                  <button className="ghost-btn" disabled={busy || !ticketSettings.enabled || !ticketPanelExists} onClick={() => void deleteTicketPanel()}>Excluir painel</button>
+                  <button className="ghost-btn" disabled={busy} onClick={() => void saveTicketPanel()}>Salvar painel</button>
+                  <button className="ghost-btn" disabled={busy || !ticketPanelExists} onClick={() => void deleteTicketPanel()}>Excluir painel</button>
                   <button className="primary-btn" disabled={busy || !ticketSettings.enabled || !ticketPanel.channelId} onClick={() => void publishTicketPanel()}>{busy ? "Enviando..." : "Enviar painel no canal"}</button>
                 </div>
               </div>
@@ -2559,7 +2559,7 @@ function App() {
                 <h3>Controles dentro do ticket</h3>
                 <p className="card-help">Escolha como a equipe vai gerenciar cada atendimento. Os controles internos não terão emojis.</p>
                 <label className="field-label">Modelo de gerenciamento
-                  <select disabled={!ticketSettings.enabled} value={ticketSettings.managementMode || "buttons"} onChange={event => setTicketSettings(current => ({ ...current, managementMode: event.target.value as "buttons" | "select" }))}>
+                  <select value={ticketSettings.managementMode || "buttons"} onChange={event => setTicketSettings(current => ({ ...current, managementMode: event.target.value as "buttons" | "select" }))}>
                     <option value="buttons">Botões individuais</option>
                     <option value="select">Menu de seleção</option>
                   </select>
@@ -2577,7 +2577,7 @@ function App() {
                   ] as const).map(([key, label]) => (
                     <div className="security-master" key={key}>
                       <div><strong>{label}</strong></div>
-                      <Toggle checked={ticketSettings.managementActions?.[key] !== false} disabled={!ticketSettings.enabled} onChange={value => setTicketSettings(current => ({ ...current, managementActions: { ...DEFAULT_TICKETS.managementActions, ...(current.managementActions || {}), [key]: value } }))} />
+                      <Toggle checked={ticketSettings.managementActions?.[key] !== false} onChange={value => setTicketSettings(current => ({ ...current, managementActions: { ...DEFAULT_TICKETS.managementActions, ...(current.managementActions || {}), [key]: value } }))} />
                     </div>
                   ))}
                 </div>
@@ -2586,13 +2586,13 @@ function App() {
               <div className="content-card">
                 <h3>Equipe e registros</h3>
                 <label className="field-label">Cargo de suporte
-                  <select disabled={!ticketSettings.enabled} value={ticketSettings.supportRoleId || ""} onChange={event => setTicketSettings(current => ({ ...current, supportRoleId: event.target.value || null }))}><option value="">Sem cargo específico</option>{ticketOptions.roles.map(item => <option key={item.id} value={item.id}>@{item.name}</option>)}</select>
+                  <select value={ticketSettings.supportRoleId || ""} onChange={event => setTicketSettings(current => ({ ...current, supportRoleId: event.target.value || null }))}><option value="">Sem cargo específico</option>{ticketOptions.roles.map(item => <option key={item.id} value={item.id}>@{item.name}</option>)}</select>
                 </label>
                 <label className="field-label">Canal de logs
-                  <select disabled={!ticketSettings.enabled} value={ticketSettings.logChannelId || ""} onChange={event => setTicketSettings(current => ({ ...current, logChannelId: event.target.value || null }))}><option value="">Sem canal de logs</option>{ticketOptions.channels.map(item => <option key={item.id} value={item.id}>#{item.name}</option>)}</select>
+                  <select value={ticketSettings.logChannelId || ""} onChange={event => setTicketSettings(current => ({ ...current, logChannelId: event.target.value || null }))}><option value="">Sem canal de logs</option>{ticketOptions.channels.map(item => <option key={item.id} value={item.id}>#{item.name}</option>)}</select>
                 </label>
                 <p className="card-help">Todo ticket recebe o nome de quem abriu e um número único, independentemente do painel ou assunto escolhido.</p>
-                <button className="primary-btn" onClick={() => void saveTickets()} disabled={busy || !ticketSettings.enabled}>{busy ? "Salvando..." : "Salvar configuração de tickets"}</button>
+                <button className="primary-btn" onClick={() => void saveTickets()} disabled={busy}>{busy ? "Salvando..." : "Salvar configuração de tickets"}</button>
               </div>
             </div>
           )}
