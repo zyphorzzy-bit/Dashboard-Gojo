@@ -73,9 +73,9 @@ type GiveawayChannel = { id: string; name: string; type: number };
 const DEFAULT_ECONOMY: EconomySettings = { enabled: true, transferEnabled: true, currencyName: "ZCoins", dailyAmount: 250, startingBalance: 0, maxBalance: 999999999999, registeredAccounts: 0, transactionCount: 0 };
 
 type TicketPanelDraft = { name: string; title: string; description: string; image: string | null; channelId: string | null; buttons: Array<{ id: string; label: string; value: string; emoji: string; style: "primary" | "secondary" | "success" | "danger" }>; menus: Array<{ id: string; placeholder: string; options: Array<{ label: string; description: string; value: string; emoji: string }> }> };
-type TicketSettings = { records?: Record<string, { id: string; status?: string; number?: number; userId?: string; channelId?: string }>; enabled: boolean; creationMode: "channel" | "thread"; categoryId: string | null; parentChannelId: string | null; supportRoleId: string | null; logChannelId: string | null; managementMode: "buttons" | "select"; managementActions: { rename: boolean; assume: boolean; release: boolean; transfer: boolean; add: boolean; remove: boolean; close: boolean }; panels?: Record<string, TicketPanelDraft> };
+type TicketSettings = { records?: Record<string, { id: string; status?: string; number?: number; userId?: string; channelId?: string }>; enabled: boolean; creationMode: "channel" | "thread"; categoryId: string | null; parentChannelId: string | null; supportRoleId: string | null; logChannelId: string | null; managementMode: "buttons" | "select"; managementActions: { rename: boolean; assume: boolean; release: boolean; transfer: boolean; add: boolean; remove: boolean; close: boolean }; managementEmojis?: Record<string,string>; panels?: Record<string, TicketPanelDraft> };
 type TicketOptions = { channels: Array<{ id: string; name: string; type?: number; isForum?: boolean }>; categories: Array<{ id: string; name: string }>; roles: Array<{ id: string; name: string }> };
-const DEFAULT_TICKETS: TicketSettings = { enabled: false, creationMode: "channel", categoryId: null, parentChannelId: null, supportRoleId: null, logChannelId: null, managementMode: "buttons", managementActions: { rename: true, assume: true, release: true, transfer: true, add: true, remove: true, close: true } };
+const DEFAULT_TICKETS: TicketSettings = { enabled: false, creationMode: "channel", categoryId: null, parentChannelId: null, supportRoleId: null, logChannelId: null, managementMode: "buttons", managementActions: { rename: true, assume: true, release: true, transfer: true, add: true, remove: true, close: true }, managementEmojis: { rename: "✏️", assume: "🧑‍💼", release: "🔓", transfer: "🔁", add: "➕", remove: "➖", close: "🔒" } };
 
 type IdentityConfig = { avatarUrl: string; bannerUrl: string; name: string; bio: string; enabled: { avatar: boolean; banner: boolean; name: boolean; bio: boolean } };
 const DEFAULT_IDENTITY: IdentityConfig = { avatarUrl: "", bannerUrl: "", name: "", bio: "", enabled: { avatar: false, banner: false, name: false, bio: false } };
@@ -2591,7 +2591,7 @@ function App() {
               </div>
               <div className="content-card">
                 <h3>Controles dentro do ticket</h3>
-                <p className="card-help">Escolha como a equipe vai gerenciar cada atendimento. Os controles internos não terão emojis.</p>
+                <p className="card-help">Escolha como a equipe vai gerenciar cada atendimento e personalize os emojis dos botões e do select menu.</p>
                 <label className="field-label">Modelo de gerenciamento
                   <select value={ticketSettings.managementMode || "buttons"} onChange={event => setTicketSettings(current => ({ ...current, managementMode: event.target.value as "buttons" | "select" }))}>
                     <option value="buttons">Botões individuais</option>
@@ -2616,6 +2616,14 @@ function App() {
                   ))}
                 </div>
                 <p className="card-help">Ative somente as ações que deseja deixar disponíveis. Pelo menos uma ação precisa ficar ativa.</p>
+                <h4>Emojis dos controles internos</h4>
+                {([
+                  ["rename", "Renomear"], ["assume", "Assumir atendimento"], ["release", "Liberar"], ["transfer", "Transferir"], ["add", "Adicionar membro"], ["remove", "Remover membro"], ["close", "Fechar ticket"]
+                ] as const).map(([key,label]) => (
+                  <label className="field-label" key={key}>{label}
+                    <input value={ticketSettings.managementEmojis?.[key] || ""} maxLength={100} placeholder="Emoji normal ou personalizado do servidor" onChange={event => setTicketSettings(current => ({...current, managementEmojis: {...(DEFAULT_TICKETS.managementEmojis || {}), ...(current.managementEmojis || {}), [key]:event.target.value}}))} />
+                  </label>
+                ))}
               </div>
               <div className="content-card">
                 <h3>Equipe e registros</h3>
