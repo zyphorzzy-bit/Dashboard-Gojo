@@ -105,7 +105,7 @@ export default function CheckoutPage() {
 
             <div style={{ marginTop: 20, padding: 13, borderRadius: 12, background: "#111b20", color: paid ? "#8df0c4" : "#a9bbc2", display: "flex", gap: 10, alignItems: "center", fontSize: 13 }}>
               {paid ? <ShieldCheck size={18}/> : <Clock3 size={18}/>}
-              <span>{paid ? "Confirmação recebida pelo servidor." : ended ? "Cobrança encerrada." : "Aguardando confirmação automática da Wyvi Pay. Esta tela atualiza sozinha."}</span>
+              <span>{paid ? "Confirmação recebida pelo servidor." : ended ? "Cobrança encerrada." : "Aguardando confirmação automática da A4therPay. Esta tela atualiza sozinha."}</span>
             </div>
           </> : null}
         </section>
