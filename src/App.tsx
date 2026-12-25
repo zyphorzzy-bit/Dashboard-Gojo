@@ -43,6 +43,7 @@ type Page =
   | "servers"
   | "settings"
   | "economy"
+  | "giveaways"
   | "security"
   | "tickets"
   | "automation"
@@ -58,6 +59,8 @@ type Page =
 
 type EconomySettings = { enabled: boolean; transferEnabled: boolean; currencyName: string; dailyAmount: number; startingBalance: number; maxBalance: number; registeredAccounts: number; transactionCount: number };
 type EconomyAccount = { userId: string; balance: number };
+type GiveawayEntry = { id: string; title: string; description?: string; prize: string; image?: string | null; channelId: string; winnerCount: number; participants: string[]; winners?: string[]; status: "active" | "ended"; createdAt: number; endsAt: number; endedAt?: number };
+type GiveawayChannel = { id: string; name: string; type: number };
 const DEFAULT_ECONOMY: EconomySettings = { enabled: true, transferEnabled: true, currencyName: "ZCoins", dailyAmount: 250, startingBalance: 0, maxBalance: 999999999999, registeredAccounts: 0, transactionCount: 0 };
 
 type TicketPanelDraft = { name: string; title: string; description: string; image: string | null; channelId: string | null; buttons: Array<{ id: string; label: string; value: string; emoji: string; style: "primary" | "secondary" | "success" | "danger" }>; menus: Array<{ id: string; placeholder: string; options: Array<{ label: string; description: string; value: string; emoji: string }> }> };
@@ -325,6 +328,10 @@ function App() {
   const [economySettings, setEconomySettings] = useState<EconomySettings>(DEFAULT_ECONOMY);
   const [economyLeaderboard, setEconomyLeaderboard] = useState<EconomyAccount[]>([]);
   const [economySavedSnapshot, setEconomySavedSnapshot] = useState("");
+  const [giveaways, setGiveaways] = useState<GiveawayEntry[]>([]);
+  const [giveawayHistory, setGiveawayHistory] = useState<GiveawayEntry[]>([]);
+  const [giveawayChannels, setGiveawayChannels] = useState<GiveawayChannel[]>([]);
+  const [giveawayDraft, setGiveawayDraft] = useState({ title: "", description: "", prize: "", image: "", channelId: "", winnerCount: 1, duration: 3600000 });
   const [ticketOptions, setTicketOptions] = useState<TicketOptions>({ channels: [], categories: [], roles: [] });
   const [ticketPanelId, setTicketPanelId] = useState("principal");
   const [ticketPanelExists, setTicketPanelExists] = useState(false);
@@ -837,7 +844,7 @@ function App() {
 
 
   useEffect(() => {
-    if (!selected || !token || !["economy", "ai", "instagram", "antiBan", "tickets", "welcome"].includes(page)) return;
+    if (!selected || !token || !["economy", "giveaways", "ai", "instagram", "antiBan", "tickets", "welcome"].includes(page)) return;
     let active = true;
     const guild = encodeURIComponent(selected.id);
     const requests: Promise<unknown>[] = [];
@@ -847,6 +854,13 @@ function App() {
       setEconomySettings(next);
       setEconomyLeaderboard(result.leaderboard || []);
       setEconomySavedSnapshot(JSON.stringify(next));
+    }));
+    if (page === "giveaways") requests.push(api<{ active?: GiveawayEntry[]; history?: GiveawayEntry[]; channels?: GiveawayChannel[] }>(`/servers/${guild}/giveaways`, token).then(result => {
+      if (!active) return;
+      setGiveaways(result.active || []);
+      setGiveawayHistory(result.history || []);
+      setGiveawayChannels(result.channels || []);
+      setGiveawayDraft(current => ({ ...current, channelId: current.channelId || result.channels?.[0]?.id || "" }));
     }));
     if (page === "tickets") requests.push(api<{ tickets?: TicketSettings; channels?: TicketOptions["channels"]; categories?: TicketOptions["categories"]; roles?: TicketOptions["roles"] }>(`/servers/${guild}/tickets`, token).then(result => { if (!active) return; setTicketSettings({ ...DEFAULT_TICKETS, ...(result.tickets || {}) }); setTicketOptions({ channels: result.channels || [], categories: result.categories || [], roles: result.roles || [] });
       const savedPanels = result.tickets?.panels || {};
@@ -887,6 +901,7 @@ function App() {
         servers: "Meus servidores",
         settings: "Configurações do servidor",
         economy: "Economia ZCoins",
+        giveaways: "Sorteios",
         security: "Segurança e Anti",
         tickets: "Tickets",
         automation: "Logs e Username Sniper",
@@ -1444,6 +1459,56 @@ function App() {
     }
   }
 
+  async function refreshGiveaways() {
+    if (!selected) return;
+    setBusy(true);
+    try {
+      const result = await api<{ active?: GiveawayEntry[]; history?: GiveawayEntry[]; channels?: GiveawayChannel[] }>(`/servers/${encodeURIComponent(selected.id)}/giveaways`, token);
+      setGiveaways(result.active || []);
+      setGiveawayHistory(result.history || []);
+      setGiveawayChannels(result.channels || []);
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Não foi possível atualizar os sorteios.", "error");
+    } finally { setBusy(false); }
+  }
+
+  async function createGiveaway() {
+    if (!selected) return;
+    setBusy(true);
+    try {
+      await api(`/servers/${encodeURIComponent(selected.id)}/giveaways`, token, { method: "POST", body: JSON.stringify({ ...giveawayDraft, image: giveawayDraft.image.trim() || null }) });
+      setGiveawayDraft(current => ({ ...current, title: "", description: "", prize: "", image: "" }));
+      await refreshGiveaways();
+      notify("Sorteio publicado no Discord.", "success");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Não foi possível publicar o sorteio.", "error");
+    } finally { setBusy(false); }
+  }
+
+  async function endGiveaway(id: string) {
+    if (!selected || !window.confirm("Deseja encerrar este sorteio agora?")) return;
+    setBusy(true);
+    try {
+      await api(`/servers/${encodeURIComponent(selected.id)}/giveaways/${encodeURIComponent(id)}/end`, token, { method: "POST" });
+      await refreshGiveaways();
+      notify("Sorteio encerrado.", "success");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Não foi possível encerrar o sorteio.", "error");
+    } finally { setBusy(false); }
+  }
+
+  async function rerollGiveaway(id: string) {
+    if (!selected || !window.confirm("Deseja sortear novos ganhadores para este sorteio encerrado?")) return;
+    setBusy(true);
+    try {
+      const result = await api<{ winners?: string[] }>(`/servers/${encodeURIComponent(selected.id)}/giveaways/${encodeURIComponent(id)}/reroll`, token, { method: "POST" });
+      await refreshGiveaways();
+      notify(result.winners?.length ? `Novo sorteio realizado: ${result.winners.map(userId => "<@" + userId + ">").join(", ")}` : "Novos ganhadores selecionados.", "success");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Não foi possível sortear novamente.", "error");
+    } finally { setBusy(false); }
+  }
+
   function go(next: Page) {
     setPage(next);
     setMobileOpen(false);
@@ -1596,6 +1661,7 @@ function App() {
             Planos e recursos
           </NavButton>
           <NavButton active={page === "ai"} icon={<Bot size={18} />} onClick={() => { if (selected) setPage("ai"); else go("servers"); }}>Inteligência Artificial</NavButton>
+          <NavButton active={page === "giveaways"} icon={<Sparkles size={18} />} onClick={() => { if (selected) setPage("giveaways"); else go("servers"); }}>Sorteios</NavButton>
           <NavButton active={page === "instagram"} icon={<Activity size={18} />} onClick={() => { if (selected) setPage("instagram"); else go("servers"); }}>Instagram da Comunidade</NavButton>
           <NavButton active={page === "welcome"} icon={<Users size={18} />} onClick={() => { if (selected) setPage("welcome"); else go("servers"); }}>Mensagens e boas-vindas</NavButton>
           <NavButton active={page === "punishmentDm"} icon={<Shield size={18} />} onClick={() => { if (selected) setPage("punishmentDm"); else go("servers"); }}>DMs de punição</NavButton>
@@ -1880,6 +1946,33 @@ function App() {
                   </div>
                 </>
               )}
+            </>
+          )}
+
+          {page === "giveaways" && (
+            <>
+              <div className="section-heading"><div><h2>Sorteios do servidor</h2><p>Crie e gerencie sorteios publicados pelo Gojo no Discord.</p></div><span className="plan-pill">{giveaways.length} ativo(s)</span></div>
+              {!selected ? <Empty title="Selecione um servidor" detail="Escolha um servidor para gerenciar os sorteios." /> : <>
+                <div className="content-card">
+                  <h3>Publicar novo sorteio</h3>
+                  <p className="card-help">O Gojo publica o sorteio no canal escolhido e adiciona o botão Participar automaticamente.</p>
+                  <label className="field-label">Título<input maxLength={150} value={giveawayDraft.title} onChange={event => setGiveawayDraft(current => ({ ...current, title: event.target.value }))} placeholder="Sorteio especial" /></label>
+                  <label className="field-label">Prêmio<input maxLength={300} value={giveawayDraft.prize} onChange={event => setGiveawayDraft(current => ({ ...current, prize: event.target.value }))} placeholder="Descreva o prêmio" /></label>
+                  <label className="field-label">Descrição<textarea rows={3} maxLength={2000} value={giveawayDraft.description} onChange={event => setGiveawayDraft(current => ({ ...current, description: event.target.value }))} placeholder="Informações adicionais (opcional)" /></label>
+                  <label className="field-label">Imagem HTTPS (opcional)<input type="url" value={giveawayDraft.image} onChange={event => setGiveawayDraft(current => ({ ...current, image: event.target.value }))} placeholder="https://site.com/imagem.png" /></label>
+                  <div className="security-fields">
+                    <label className="field-label">Canal<select value={giveawayDraft.channelId} onChange={event => setGiveawayDraft(current => ({ ...current, channelId: event.target.value }))}><option value="">Selecione um canal</option>{giveawayChannels.map(channel => <option key={channel.id} value={channel.id}>#{channel.name}</option>)}</select></label>
+                    <label className="field-label">Quantidade de ganhadores<input type="number" min="1" max="20" step="1" value={giveawayDraft.winnerCount} onChange={event => setGiveawayDraft(current => ({ ...current, winnerCount: Math.max(1, Math.min(20, Number(event.target.value) || 1)) }))} /></label>
+                    <label className="field-label">Duração<select value={giveawayDraft.duration} onChange={event => setGiveawayDraft(current => ({ ...current, duration: Number(event.target.value) }))}><option value={3600000}>1 hora</option><option value={21600000}>6 horas</option><option value={43200000}>12 horas</option><option value={86400000}>24 horas</option><option value={259200000}>3 dias</option><option value={604800000}>7 dias</option><option value={2592000000}>30 dias</option></select></label>
+                  </div>
+                  <button className="primary-btn" disabled={busy || !giveawayDraft.title.trim() || !giveawayDraft.prize.trim() || !giveawayDraft.channelId} onClick={() => void createGiveaway()}>{busy ? "Publicando..." : "Publicar sorteio no Discord"}</button>
+                </div>
+                <div className="content-card">
+                  <div className="owner-card-heading"><div><h3>Sorteios ativos</h3><p>Você pode encerrar um sorteio ou sortear novamente os ganhadores.</p></div><button className="ghost-btn" disabled={busy} onClick={() => void refreshGiveaways()}>Atualizar</button></div>
+                  {giveaways.length ? giveaways.map(item => <div className="data-row" key={item.id}><span><b>{item.title}</b><small>Prêmio: {item.prize} · {item.participants?.length || 0} participante(s) · encerra {new Date(item.endsAt).toLocaleString("pt-BR")}</small></span><span className="button-row"><button className="secondary-btn" disabled={busy} onClick={() => void rerollGiveaway(item.id)}>Sortear novamente</button><button className="danger-btn" disabled={busy} onClick={() => void endGiveaway(item.id)}>Encerrar</button></span></div>) : <p className="card-help">Nenhum sorteio ativo neste servidor.</p>}
+                </div>
+                <div className="content-card"><h3>Histórico recente</h3>{giveawayHistory.length ? giveawayHistory.slice(0, 20).map(item => <div className="data-row" key={item.id}><span><b>{item.title}</b><small>Prêmio: {item.prize} · {item.participants?.length || 0} participante(s) · {item.winners?.length || 0} ganhador(es)</small></span><strong>{item.endedAt ? new Date(item.endedAt).toLocaleDateString("pt-BR") : "Encerrado"}</strong></div>) : <p className="card-help">Ainda não há sorteios encerrados.</p>}</div>
+              </>}
             </>
           )}
 
