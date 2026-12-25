@@ -58,9 +58,11 @@ type Page =
   | "owner"
   | "support";
 
-type RankSettings = { enabled: boolean; channelId: string | null; resetPeriod: "never" | "daily" | "weekly" | "monthly"; leaderboardLimit: number; firstRoleId: string | null; secondRoleId: string | null; thirdRoleId: string | null };
+type RankCategorySettings = { enabled: boolean; channelId: string | null; resetPeriod: "never" | "daily" | "weekly" | "monthly"; leaderboardLimit: number; firstRoleId: string | null; secondRoleId: string | null; thirdRoleId: string | null };
+type RankSettings = { economy: RankCategorySettings; messages: RankCategorySettings; calls: RankCategorySettings };
 type RankOptions = { channels: Array<{ id: string; name: string }>; roles: Array<{ id: string; name: string }> };
-const DEFAULT_RANKS: RankSettings = { enabled: false, channelId: null, resetPeriod: "weekly", leaderboardLimit: 10, firstRoleId: null, secondRoleId: null, thirdRoleId: null };
+const DEFAULT_RANK_CATEGORY: RankCategorySettings = { enabled: false, channelId: null, resetPeriod: "weekly", leaderboardLimit: 10, firstRoleId: null, secondRoleId: null, thirdRoleId: null };
+const DEFAULT_RANKS: RankSettings = { economy: { ...DEFAULT_RANK_CATEGORY }, messages: { ...DEFAULT_RANK_CATEGORY }, calls: { ...DEFAULT_RANK_CATEGORY } };
 type EconomySettings = { enabled: boolean; transferEnabled: boolean; currencyName: string; dailyAmount: number; startingBalance: number; maxBalance: number; registeredAccounts: number; transactionCount: number };
 type EconomyAccount = { userId: string; balance: number };
 type GiveawayEntry = { id: string; title: string; description?: string; prize: string; image?: string | null; channelId: string; winnerCount: number; participants: string[]; winners?: string[]; status: "active" | "ended"; createdAt: number; endsAt: number; endedAt?: number };
@@ -985,8 +987,11 @@ function App() {
     if (!selected) return;
     setBusy(true);
     try {
-      const payload = { ...rankSettings, leaderboardLimit: Number(rankSettings.leaderboardLimit) };
-      if (!Number.isInteger(payload.leaderboardLimit) || payload.leaderboardLimit < 3 || payload.leaderboardLimit > 100) throw new Error("O limite do ranking deve ficar entre 3 e 100 posições.");
+      const payload = rankSettings;
+      for (const key of ["economy", "messages", "calls"] as const) {
+        const item = payload[key];
+        if (!Number.isInteger(Number(item.leaderboardLimit)) || Number(item.leaderboardLimit) < 3 || Number(item.leaderboardLimit) > 100) throw new Error("Cada ranking deve exibir entre 3 e 100 posições.");
+      }
       const result = await api<{ rankings?: RankSettings; message?: string }>(`/servers/${encodeURIComponent(selected.id)}/rankings`, token, { method: "PUT", body: JSON.stringify(payload) });
       const next = { ...DEFAULT_RANKS, ...(result.rankings || payload) };
       setRankSettings(next);
@@ -1970,20 +1975,25 @@ function App() {
 
           {page === "rankings" && (
             <>
-              <div className="section-heading"><div><h2>Rankings do servidor</h2><p>Configure a classificação de membros e o pódio deste servidor.</p></div><span className="plan-pill">{rankSettings.enabled ? "ATIVO" : "DESATIVADO"}</span></div>
+              <div className="section-heading"><div><h2>Rankings do servidor</h2><p>Configure separadamente os rankings de ZCoins, mensagens e chamadas.</p></div></div>
               {!selected ? <Empty title="Selecione um servidor" detail="Escolha um servidor para configurar os rankings." /> : <>
-                <div className="content-card">
-                  <div className="security-master"><div><h3>Sistema de rankings</h3><p className="card-help">Ative ou desative a configuração de rankings deste servidor.</p></div><Toggle checked={rankSettings.enabled} onChange={value => setRankSettings(current => ({ ...current, enabled: value }))} /></div>
-                  <label className="field-label">Canal de publicação do ranking<select value={rankSettings.channelId || ""} disabled={!rankSettings.enabled} onChange={event => setRankSettings(current => ({ ...current, channelId: event.target.value || null }))}><option value="">Não publicar automaticamente</option>{rankOptions.channels.map(channel => <option key={channel.id} value={channel.id}>#{channel.name}</option>)}</select></label>
-                  <label className="field-label">Quantidade de posições<input type="number" min="3" max="100" step="1" value={rankSettings.leaderboardLimit} disabled={!rankSettings.enabled} onChange={event => setRankSettings(current => ({ ...current, leaderboardLimit: Number(event.target.value) }))} /></label>
-                  <label className="field-label">Período de reset<select value={rankSettings.resetPeriod} disabled={!rankSettings.enabled} onChange={event => setRankSettings(current => ({ ...current, resetPeriod: event.target.value as RankSettings["resetPeriod"] }))}><option value="never">Sem reset automático</option><option value="daily">Diário</option><option value="weekly">Semanal</option><option value="monthly">Mensal</option></select></label>
-                </div>
-                <div className="content-card">
-                  <h3>Cargos do pódio</h3><p className="card-help">Escolha os cargos que representam o 1º, 2º e 3º lugar. A configuração fica salva por servidor.</p>
-                  {([["firstRoleId","1º lugar"],["secondRoleId","2º lugar"],["thirdRoleId","3º lugar"]] as const).map(([key,label]) => <label className="field-label" key={key}>{label}<select value={rankSettings[key] || ""} disabled={!rankSettings.enabled} onChange={event => setRankSettings(current => ({ ...current, [key]: event.target.value || null }))}><option value="">Sem cargo</option>{rankOptions.roles.map(role => <option key={role.id} value={role.id}>{role.name}</option>)}</select></label>)}
-                  <div className="security-savebar"><span>{rankSavedSnapshot === JSON.stringify(rankSettings) ? "Configurações sincronizadas." : "Existem alterações não salvas."}</span><button className="primary-btn" onClick={() => void saveRankSettings()} disabled={busy || rankSavedSnapshot === JSON.stringify(rankSettings)}><Check size={16} /> {busy ? "Salvando..." : "Salvar rankings"}</button></div>
-                </div>
-                <p className="card-help">A tela já grava as preferências no bot. A publicação automática, o reset periódico e a atribuição automática dos cargos ainda dependem da implementação operacional dessas rotinas no Gojo.</p>
+                {([
+                  ["economy","Ranking de moedas","Classifica os membros pelo saldo de ZCoins."],
+                  ["messages","Ranking de mensagens","Classifica os membros pela atividade de mensagens."],
+                  ["calls","Ranking de chamadas","Classifica os membros pelo tempo em chamadas de voz."]
+                ] as const).map(([kind,title,description]) => {
+                  const config = rankSettings[kind];
+                  const update = (changes: Partial<RankCategorySettings>) => setRankSettings(current => ({ ...current, [kind]: { ...current[kind], ...changes } }));
+                  return <div className="content-card" key={kind}>
+                    <div className="security-master"><div><h3>{title}</h3><p className="card-help">{description}</p></div><Toggle checked={config.enabled} onChange={enabled => update({ enabled })} /></div>
+                    <label className="field-label">Canal do ranking<select value={config.channelId || ""} disabled={!config.enabled} onChange={event => update({ channelId: event.target.value || null })}><option value="">Não publicar automaticamente</option>{rankOptions.channels.map(channel => <option key={channel.id} value={channel.id}>#{channel.name}</option>)}</select></label>
+                    <label className="field-label">Posições exibidas<input type="number" min="3" max="100" value={config.leaderboardLimit} disabled={!config.enabled} onChange={event => update({ leaderboardLimit: Number(event.target.value) })} /></label>
+                    <label className="field-label">Reset automático<select value={config.resetPeriod} disabled={!config.enabled} onChange={event => update({ resetPeriod: event.target.value as RankCategorySettings["resetPeriod"] })}><option value="never">Nunca</option><option value="daily">Diário</option><option value="weekly">Semanal</option><option value="monthly">Mensal</option></select></label>
+                    {([["firstRoleId","Cargo do 1º lugar"],["secondRoleId","Cargo do 2º lugar"],["thirdRoleId","Cargo do 3º lugar"]] as const).map(([key,label]) => <label className="field-label" key={key}>{label}<select value={config[key] || ""} disabled={!config.enabled} onChange={event => update({ [key]: event.target.value || null })}><option value="">Sem cargo</option>{rankOptions.roles.map(role => <option key={role.id} value={role.id}>{role.name}</option>)}</select></label>)}
+                  </div>;
+                })}
+                <div className="content-card"><div className="security-savebar"><span>{rankSavedSnapshot === JSON.stringify(rankSettings) ? "Configurações sincronizadas." : "Existem alterações não salvas."}</span><button className="primary-btn" onClick={() => void saveRankSettings()} disabled={busy || rankSavedSnapshot === JSON.stringify(rankSettings)}><Check size={16} /> {busy ? "Salvando..." : "Salvar rankings"}</button></div></div>
+                <p className="card-help">As três configurações são independentes e ficam salvas por servidor. A execução automática de publicações, resets e cargos será ativada pelo processamento correspondente no bot.</p>
               </>}
             </>
           )}
