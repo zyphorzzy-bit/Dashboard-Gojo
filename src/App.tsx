@@ -61,9 +61,9 @@ type EconomyAccount = { userId: string; balance: number };
 const DEFAULT_ECONOMY: EconomySettings = { enabled: true, transferEnabled: true, currencyName: "ZCoins", dailyAmount: 250, startingBalance: 0, maxBalance: 999999999999, registeredAccounts: 0, transactionCount: 0 };
 
 type TicketPanelDraft = { name: string; title: string; description: string; image: string | null; channelId: string | null; buttons: Array<{ id: string; label: string; value: string; emoji: string; style: "primary" | "secondary" | "success" | "danger" }>; menus: Array<{ id: string; placeholder: string; options: Array<{ label: string; description: string; value: string; emoji: string }> }> };
-type TicketSettings = { enabled: boolean; creationMode: "channel" | "thread"; categoryId: string | null; parentChannelId: string | null; supportRoleId: string | null; logChannelId: string | null; panels?: Record<string, TicketPanelDraft> };
+type TicketSettings = { enabled: boolean; creationMode: "channel" | "thread"; categoryId: string | null; parentChannelId: string | null; supportRoleId: string | null; logChannelId: string | null; managementMode: "buttons" | "select"; managementActions: { rename: boolean; assume: boolean; release: boolean; transfer: boolean; add: boolean; remove: boolean; close: boolean }; panels?: Record<string, TicketPanelDraft> };
 type TicketOptions = { channels: Array<{ id: string; name: string; type?: number; isForum?: boolean }>; categories: Array<{ id: string; name: string }>; roles: Array<{ id: string; name: string }> };
-const DEFAULT_TICKETS: TicketSettings = { enabled: false, creationMode: "channel", categoryId: null, parentChannelId: null, supportRoleId: null, logChannelId: null };
+const DEFAULT_TICKETS: TicketSettings = { enabled: false, creationMode: "channel", categoryId: null, parentChannelId: null, supportRoleId: null, logChannelId: null, managementMode: "buttons", managementActions: { rename: true, assume: true, release: true, transfer: true, add: true, remove: true, close: true } };
 
 type IdentityConfig = { avatarUrl: string; bannerUrl: string; name: string; bio: string; enabled: { avatar: boolean; banner: boolean; name: boolean; bio: boolean } };
 const DEFAULT_IDENTITY: IdentityConfig = { avatarUrl: "", bannerUrl: "", name: "", bio: "", enabled: { avatar: false, banner: false, name: false, bio: false } };
@@ -2376,6 +2376,34 @@ function App() {
                   <button className="ghost-btn" disabled={busy || !ticketSettings.enabled || !ticketPanelExists} onClick={() => void deleteTicketPanel()}>Excluir painel</button>
                   <button className="primary-btn" disabled={busy || !ticketSettings.enabled || !ticketPanel.channelId} onClick={() => void publishTicketPanel()}>{busy ? "Enviando..." : "Enviar painel no canal"}</button>
                 </div>
+              </div>
+              <div className="content-card">
+                <h3>Controles dentro do ticket</h3>
+                <p className="card-help">Escolha como a equipe vai gerenciar cada atendimento. Os controles internos não terão emojis.</p>
+                <label className="field-label">Modelo de gerenciamento
+                  <select disabled={!ticketSettings.enabled} value={ticketSettings.managementMode || "buttons"} onChange={event => setTicketSettings(current => ({ ...current, managementMode: event.target.value as "buttons" | "select" }))}>
+                    <option value="buttons">Botões individuais</option>
+                    <option value="select">Menu de seleção</option>
+                  </select>
+                </label>
+                <div className="content-card">
+                  <h4>Ações disponíveis</h4>
+                  {([
+                    ["rename", "Renomear ticket"],
+                    ["assume", "Assumir atendimento"],
+                    ["release", "Liberar atendimento"],
+                    ["transfer", "Transferir atendimento"],
+                    ["add", "Adicionar participante"],
+                    ["remove", "Remover participante"],
+                    ["close", "Fechar e excluir ticket"]
+                  ] as const).map(([key, label]) => (
+                    <div className="security-master" key={key}>
+                      <div><strong>{label}</strong></div>
+                      <Toggle checked={ticketSettings.managementActions?.[key] !== false} disabled={!ticketSettings.enabled} onChange={value => setTicketSettings(current => ({ ...current, managementActions: { ...DEFAULT_TICKETS.managementActions, ...(current.managementActions || {}), [key]: value } }))} />
+                    </div>
+                  ))}
+                </div>
+                <p className="card-help">Ative somente as ações que deseja deixar disponíveis. Pelo menos uma ação precisa ficar ativa.</p>
               </div>
               <div className="content-card">
                 <h3>Equipe e registros</h3>
