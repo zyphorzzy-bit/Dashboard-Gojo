@@ -419,10 +419,6 @@ function App() {
   const [ownerAutoRoleId, setOwnerAutoRoleId] = useState("");
   const [ownerAutoRoleOptions, setOwnerAutoRoleOptions] = useState<Array<{ id: string; name: string; position: number }>>([]);
 
-  const [grantGuild, setGrantGuild] = useState("");
-  const [grantPlan, setGrantPlan] = useState("free");
-  const [grantDays, setGrantDays] = useState("30");
-
   const [pix, setPix] = useState<{
     orderId: string;
     pixCode: string;
@@ -445,14 +441,6 @@ function App() {
   const confirmedSales = (ownerSales.sales || []).filter(sale =>
     String(sale.paymentStatus || sale.status || "").toLowerCase() === "paid"
   );
-  const confirmedRevenue = confirmedSales.reduce(
-    (total, sale) => total + (Number.isFinite(Number(sale.amount)) ? Number(sale.amount) : 0),
-    0
-  );
-  const activeVipCount = (ownerPlans.servers || []).filter(item =>
-    item.plan === "vip" &&
-    (!item.expiresAt || (Number.isFinite(Date.parse(item.expiresAt)) && Date.parse(item.expiresAt) > Date.now()))
-  ).length;
 
   const username =
     user?.user_metadata?.full_name ||
@@ -1465,83 +1453,7 @@ function App() {
       notify(
         message && message !== "[object Object]"
           ? `Falha ao gerar Pix: ${message}`
-          : "Falha ao gerar Pix. Verifique os logs da API do Gojo para identificar a resposta da Wyvi Pay.",
-        "error"
-      );
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function submitGrantPlan() {
-    if (!grantGuild) {
-      notify("Selecione um servidor.", "info");
-      return;
-    }
-
-    setBusy(true);
-
-    try {
-      await api(
-        `/owner/plans/${encodeURIComponent(grantGuild)}`,
-        token,
-        {
-          method: "POST",
-          body: JSON.stringify({
-            planId: grantPlan,
-            days: Number(grantDays)
-          })
-        }
-      );
-
-      const [plans, sales] = await Promise.all([
-        api<OwnerPlans>("/owner/plans", token),
-        api<OwnerSales>("/owner/sales", token)
-      ]);
-
-      setOwnerPlans(plans);
-      setOwnerSales(sales);
-
-      notify("Plano atualizado.", "success");
-    } catch (error) {
-      notify(
-        error instanceof Error
-          ? error.message
-          : "Falha ao conceder plano.",
-        "error"
-      );
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function removeVip(guildId: string) {
-    if (!window.confirm("Remover o VIP deste servidor?")) {
-      return;
-    }
-
-    setBusy(true);
-
-    try {
-      await api(
-        `/owner/plans/${encodeURIComponent(guildId)}`,
-        token,
-        { method: "DELETE" }
-      );
-
-      const plans = await api<OwnerPlans>(
-        "/owner/plans",
-        token
-      );
-
-      setOwnerPlans(plans);
-
-      notify("Plano alterado para Free.", "success");
-    } catch (error) {
-      notify(
-        error instanceof Error
-          ? error.message
-          : "Falha ao remover VIP.",
+          : "Falha ao gerar Pix. Verifique os logs da API do Gojo para identificar a resposta da A4therPay.",
         "error"
       );
     } finally {
