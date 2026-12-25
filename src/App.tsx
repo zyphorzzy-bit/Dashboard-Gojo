@@ -53,6 +53,7 @@ type Page =
   | "antiBan"
   | "punishmentDm"
   | "welcome"
+  | "verification"
   | "identity"
   | "plans"
   | "owner"
@@ -369,6 +370,8 @@ function App() {
   const [instagramPosts, setInstagramPosts] = useState<InstagramPost[]>([]);
   const [antiBanSettings, setAntiBanSettings] = useState<AntiBanSettings>({ enabled: false, protectedRoleId: null, authorizedRoleId: null });
   const [punishmentDm, setPunishmentDm] = useState<PunishmentDmSettings>(DEFAULT_PUNISHMENT_DM);
+  const [verificationConfig, setVerificationConfig] = useState<any>({ enabled: false, format: "v2", channelId: null, verifiedRoleId: null, logChannelId: null, title: "Verificação", description: "Para acessar o servidor, inicie sua verificação abaixo.", image: "", successMessage: "Sua verificação foi concluída com sucesso!", failureMessage: "Não foi possível concluir sua verificação." });
+  const [verificationOptions, setVerificationOptions] = useState<{ channels: Array<{id:string;name:string}>; roles: Array<{id:string;name:string}> }>({ channels: [], roles: [] });
   const [welcomeConfig, setWelcomeConfig] = useState<any>({ enabled: false, format: "v2", channelId: null, title: "Boas-vindas!", message: "Seja bem-vindo(a), {user}! Você é o membro {memberCount} de {server}!", author: "", footer: "", thumbnail: "", image: "", color: 2281199, deleteAfterSeconds: 0, goodbyeEnabled: false, goodbyeFormat: "v2", goodbyeChannelId: null, goodbyeTitle: "Até logo!", goodbyeMessage: "{username} saiu do servidor.", goodbyeImage: "", goodbyeThumbnail: "", goodbyeDeleteAfterSeconds: 0 });
   const [antiBanRoles, setAntiBanRoles] = useState<Array<{ id: string; name: string; position: number }>>([]);
 
@@ -899,6 +902,7 @@ function App() {
       setInstagramChannels(result.channels || []);
     }));
     if (page === "instagram") requests.push(api<{ posts?: InstagramPost[] }>(`/servers/${guild}/instagram/posts`, token).then(result => { if (active) setInstagramPosts(result.posts || []); }));
+    if (page === "verification") requests.push(api<{ verification?: any; channels?: Array<{id:string;name:string}>; roles?: Array<{id:string;name:string}> }>(`/servers/${guild}/verification`, token).then(result => { if (!active) return; setVerificationConfig((current:any) => ({...current, ...(result.verification || {})})); setVerificationOptions({channels:result.channels||[],roles:result.roles||[]}); }));
     if (page === "welcome") requests.push(api<{ welcome?: any }>(`/servers/${guild}/welcome`, token).then(result => { if (active && result.welcome) setWelcomeConfig((current: any) => ({ ...current, ...result.welcome })); }));
     if (page === "antiBan") requests.push(api<{ antiBan?: AntiBanSettings; roles?: Array<{ id: string; name: string; position: number }> }>(`/servers/${guild}/anti-ban`, token).then(result => {
       if (!active) return;
@@ -928,6 +932,7 @@ function App() {
         antiBan: "Moderação e Proteção",
         punishmentDm: "DMs de punição",
         welcome: "Mensagens e boas-vindas",
+        verification: "Verificação",
         identity: "Personalização do Gojo",
         plans: "Planos VIP",
         owner: "Owner Panel",
@@ -1300,6 +1305,25 @@ function App() {
     }
   }
 
+  async function saveVerificationConfig(next: any) {
+    if (!selected) return;
+    setBusy(true);
+    try {
+      const result = await api<{verification:any}>(`/servers/${encodeURIComponent(selected.id)}/verification`, token, {method:"PUT",body:JSON.stringify(next)});
+      setVerificationConfig((current:any)=>({...current,...result.verification}));
+      notify("Configuração de verificação salva no Gojo.", "success");
+    } catch(error) { notify(error instanceof Error ? error.message : "Não foi possível salvar a verificação.", "error"); }
+    finally { setBusy(false); }
+  }
+  async function publishVerificationPanel() {
+    if (!selected) return;
+    setBusy(true);
+    try {
+      await api(`/servers/${encodeURIComponent(selected.id)}/verification/publish`, token, {method:"POST",body:JSON.stringify({channelId:verificationConfig.channelId})});
+      notify("Painel de verificação publicado no Discord.", "success");
+    } catch(error) { notify(error instanceof Error ? error.message : "Não foi possível publicar o painel.", "error"); }
+    finally { setBusy(false); }
+  }
   async function saveWelcomeConfig(next: any) {
     if (!selected) return;
     setBusy(true);
@@ -1714,6 +1738,7 @@ function App() {
           <NavButton active={page === "ai"} icon={<Bot size={18} />} onClick={() => { if (selected) setPage("ai"); else go("servers"); }}>Inteligência Artificial</NavButton>
           <NavButton active={page === "giveaways"} icon={<Sparkles size={18} />} onClick={() => { if (selected) setPage("giveaways"); else go("servers"); }}>Sorteios</NavButton>
           <NavButton active={page === "instagram"} icon={<Activity size={18} />} onClick={() => { if (selected) setPage("instagram"); else go("servers"); }}>Instagram da Comunidade</NavButton>
+          <NavButton active={page === "verification"} icon={<ShieldCheck size={18} />} onClick={() => { if (selected) setPage("verification"); else go("servers"); }}>Verificação</NavButton>
           <NavButton active={page === "welcome"} icon={<Users size={18} />} onClick={() => { if (selected) setPage("welcome"); else go("servers"); }}>Mensagens e boas-vindas</NavButton>
           <NavButton active={page === "punishmentDm"} icon={<Shield size={18} />} onClick={() => { if (selected) setPage("punishmentDm"); else go("servers"); }}>DMs de punição</NavButton>
           <NavButton active={page === "automation"} icon={<Activity size={18} />} onClick={() => { if (selected) setPage("automation"); else go("servers"); }}>
@@ -2433,6 +2458,28 @@ function App() {
                 <div className="content-card"><h3>Nome exibido</h3><p className="card-help">Altera o apelido/nome exibido do Gojo somente neste servidor.</p><Toggle checked={identityConfig.enabled.name} disabled={!identityCapabilities.name} onChange={value => setIdentityConfig(current => ({ ...current, enabled: { ...current.enabled, name: value } }))} /><label className="field-label">Nome personalizado<input value={identityConfig.name} maxLength={32} disabled={!identityCapabilities.name || !identityConfig.enabled.name} onChange={event => setIdentityConfig(current => ({ ...current, name: event.target.value }))} placeholder="Nome do Gojo" /></label>{!identityCapabilities.name && <small>Disponível com VIP ativo.</small>}</div>
                 <div className="content-card"><h3>Bio do perfil</h3><p className="card-help">Altera a bio do perfil do Gojo somente neste servidor.</p><Toggle checked={identityConfig.enabled.bio} disabled={!identityCapabilities.bio} onChange={value => setIdentityConfig(current => ({ ...current, enabled: { ...current.enabled, bio: value } }))} /><label className="field-label">Descrição<input value={identityConfig.bio} maxLength={190} disabled={!identityCapabilities.bio || !identityConfig.enabled.bio} onChange={event => setIdentityConfig(current => ({ ...current, bio: event.target.value }))} placeholder="Descrição personalizada" /></label>{!identityCapabilities.bio && <small>Disponível com VIP ativo.</small>}</div>
                 {JSON.stringify(identityConfig) !== savedIdentitySnapshot && <div className="security-savebar"><span>Salvo separadamente por servidor.</span><button className="primary-btn" onClick={() => void saveIdentity()} disabled={busy}><Check size={16} /> {busy ? "Salvando..." : "Salvar personalização"}</button></div>}
+              </>}
+            </>
+          )}
+
+          {page === "verification" && (
+            <>
+              <div className="section-heading"><div><h2>Verificação do servidor</h2><p>Configure o painel que entrega o cargo de verificado após a confirmação por código enviado na DM.</p></div></div>
+              {!selected ? <Empty title="Selecione um servidor" detail="Escolha um servidor para configurar a verificação." /> : <>
+                <div className="content-card"><div className="security-master"><div><h3>Sistema de verificação</h3><p className="card-help">Quando ativado, os membros podem iniciar a verificação pelo painel publicado.</p></div><Toggle checked={Boolean(verificationConfig.enabled)} onChange={value=>setVerificationConfig((x:any)=>({...x,enabled:value}))}/></div>
+                  <label className="field-label">Canal do painel<select value={verificationConfig.channelId||""} onChange={e=>setVerificationConfig((x:any)=>({...x,channelId:e.target.value||null}))}><option value="">Selecione o canal</option>{verificationOptions.channels.map(ch=><option key={ch.id} value={ch.id}>#{ch.name}</option>)}</select></label>
+                  <label className="field-label">Cargo entregue após verificar<select value={verificationConfig.verifiedRoleId||""} onChange={e=>setVerificationConfig((x:any)=>({...x,verifiedRoleId:e.target.value||null}))}><option value="">Selecione o cargo</option>{verificationOptions.roles.map(role=><option key={role.id} value={role.id}>@{role.name}</option>)}</select></label>
+                  <label className="field-label">Canal de registros<select value={verificationConfig.logChannelId||""} onChange={e=>setVerificationConfig((x:any)=>({...x,logChannelId:e.target.value||null}))}><option value="">Não registrar</option>{verificationOptions.channels.map(ch=><option key={ch.id} value={ch.id}>#{ch.name}</option>)}</select></label>
+                </div>
+                <div className="content-card"><h3>Aparência do painel</h3>
+                  <label className="field-label">Título<input value={verificationConfig.title||""} maxLength={100} onChange={e=>setVerificationConfig((x:any)=>({...x,title:e.target.value}))}/></label>
+                  <label className="field-label">Descrição<textarea value={verificationConfig.description||""} maxLength={2000} onChange={e=>setVerificationConfig((x:any)=>({...x,description:e.target.value}))}/></label>
+                  <label className="field-label">Imagem HTTPS (opcional)<input value={verificationConfig.image||""} placeholder="https://..." onChange={e=>setVerificationConfig((x:any)=>({...x,image:e.target.value}))}/></label>
+                  <label className="field-label">Mensagem após verificar<input value={verificationConfig.successMessage||""} maxLength={500} onChange={e=>setVerificationConfig((x:any)=>({...x,successMessage:e.target.value}))}/></label>
+                  <label className="field-label">Mensagem de falha<input value={verificationConfig.failureMessage||""} maxLength={500} onChange={e=>setVerificationConfig((x:any)=>({...x,failureMessage:e.target.value}))}/></label>
+                  <div className="security-savebar"><span>As alterações são salvas mesmo com o sistema desativado.</span><button className="primary-btn" disabled={busy} onClick={()=>void saveVerificationConfig(verificationConfig)}><Check size={16}/>{busy?"Salvando...":"Salvar configuração"}</button></div>
+                </div>
+                <div className="content-card"><h3>Publicar painel</h3><p className="card-help">O Gojo enviará o painel com o botão de iniciar verificação para o canal selecionado. Publicar exige canal e cargo configurados.</p><button className="primary-btn" disabled={busy||!verificationConfig.channelId||!verificationConfig.verifiedRoleId} onClick={()=>void publishVerificationPanel()}>{busy?"Publicando...":"Publicar painel no Discord"}</button></div>
               </>}
             </>
           )}
