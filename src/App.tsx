@@ -291,26 +291,37 @@ const avatarUrl = (server: ServerInfo) => server.icon || "";
 
 const moduleGroups = [
   {
-    title: "Servidor",
+    title: "SEGURANÇA E MODERAÇÃO",
     items: [
-      ["settings", "Configurações", Settings],
-      ["antiBan", "Moderação", Shield],
-      ["security", "Segurança", ShieldCheck],
-      ["tickets", "Tickets", CircleHelp],
-      ["welcome", "Boas-vindas", Users],
-      ["automations", "Automações", Zap]
+      ["security", "Proteção do servidor", ShieldCheck],
+      ["antiBan", "Moderação e anti-ban", Shield],
+      ["punishmentDm", "Mensagens de punição", Activity]
     ]
   },
   {
-    title: "Comunidade",
+    title: "COMUNIDADE",
     items: [
-      ["economy", "Economia", CreditCard],
-      ["rankings", "Rankings", Crown],
-      ["battle", "Batalhas e cartas", Sparkles],
-      ["music", "Música", Activity],
-      ["levels", "Níveis e conquistas", Crown],
-      ["creator", "Creator", Users],
-      ["statistics", "Estatísticas", Gauge]
+      ["verification", "Verificação", ShieldCheck],
+      ["welcome", "Boas-vindas", Users],
+      ["tickets", "Tickets e atendimento", CircleHelp],
+      ["giveaways", "Sorteios", Sparkles],
+      ["rankings", "Rankings", Crown]
+    ]
+  },
+  {
+    title: "AUTOMAÇÕES E INTEGRAÇÕES",
+    items: [
+      ["automation", "Logs e automações", Zap],
+      ["ai", "Inteligência artificial", Bot],
+      ["instagram", "Instagram da comunidade", Activity]
+    ]
+  },
+  {
+    title: "ECONOMIA E GESTÃO",
+    items: [
+      ["economy", "Economia e ZCoins", CreditCard],
+      ["identity", "Identidade do Gojo", Sparkles],
+      ["settings", "Configurações do servidor", Settings]
     ]
   }
 ] as const;
@@ -1735,66 +1746,23 @@ function App() {
           >
             Planos e recursos
           </NavButton>
-          <NavButton active={page === "ai"} icon={<Bot size={18} />} onClick={() => { if (selected) setPage("ai"); else go("servers"); }}>Inteligência Artificial</NavButton>
-          <NavButton active={page === "giveaways"} icon={<Sparkles size={18} />} onClick={() => { if (selected) setPage("giveaways"); else go("servers"); }}>Sorteios</NavButton>
-          <NavButton active={page === "instagram"} icon={<Activity size={18} />} onClick={() => { if (selected) setPage("instagram"); else go("servers"); }}>Instagram da Comunidade</NavButton>
-          <NavButton active={page === "verification"} icon={<ShieldCheck size={18} />} onClick={() => { if (selected) setPage("verification"); else go("servers"); }}>Verificação</NavButton>
-          <NavButton active={page === "welcome"} icon={<Users size={18} />} onClick={() => { if (selected) setPage("welcome"); else go("servers"); }}>Mensagens e boas-vindas</NavButton>
-          <NavButton active={page === "punishmentDm"} icon={<Shield size={18} />} onClick={() => { if (selected) setPage("punishmentDm"); else go("servers"); }}>DMs de punição</NavButton>
-          <NavButton active={page === "automation"} icon={<Activity size={18} />} onClick={() => { if (selected) setPage("automation"); else go("servers"); }}>
-            Logs e Username Sniper
-          </NavButton>
-          <NavButton active={page === "identity"} icon={<Settings size={18} />} onClick={() => { if (selected) void loadServer(selected).then(() => setPage("identity")); else go("servers"); }}>
-            Personalização do Gojo
-          </NavButton>
-
-
           {moduleGroups.map(group => (
-            <div key={group.title}>
-              <span className="nav-caption">
-                {group.title.toUpperCase()}
-              </span>
-
+            <div className="nav-group" key={group.title}>
+              <span className="nav-caption">{group.title}</span>
               {group.items.map(([id, label, Icon]) => (
                 <NavButton
                   key={id}
-                  active={
-                    (page === "settings" && id === "settings") ||
-                    (page === "economy" && id === "economy") ||
-                    (page === "rankings" && id === "rankings") ||
-                    (page === "security" && id === "security") ||
-                    (page === "tickets" && id === "tickets") ||
-                    (page === "antiBan" && id === "antiBan")
-                  }
+                  active={page === id}
                   icon={<Icon size={17} />}
                   onClick={() => {
-                    if (id === "settings") {
-                      if (selected) {
-                        void loadServer(selected);
-                      } else {
-                        go("servers");
-                      }
-                    } else if (id === "economy") {
-                      if (selected) setPage("economy"); else go("servers");
-                    } else if (id === "security") {
-                      if (selected) {
-                        void loadServer(selected).then(() => setPage("security"));
-                      } else {
-                        go("servers");
-                      }
-                    } else if (id === "tickets") {
-                      if (selected) setPage("tickets"); else go("servers");
-                    } else if (id === "antiBan") {
-                      if (selected) {
-                        void loadServer(selected).then(() => setPage("antiBan"));
-                      } else {
-                        go("servers");
-                      }
+                    if (!selected) {
+                      go("servers");
+                      return;
+                    }
+                    if (["settings", "security", "antiBan", "identity"].includes(id)) {
+                      void loadServer(selected).then(() => go(id as Page));
                     } else {
-                      notify(
-                        "Este módulo ainda precisa de uma rota de configuração disponibilizada pela API do Gojo. Nenhuma alteração foi simulada.",
-                        "info"
-                      );
+                      go(id as Page);
                     }
                   }}
                 >
