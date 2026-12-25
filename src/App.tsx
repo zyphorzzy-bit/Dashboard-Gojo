@@ -3,8 +3,9 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { createClient, type Session } from "@supabase/supabase-js";
 import GifManager from "./GifManager";
+import ReportsPage from "./ReportsPage";
 import {
-  Activity, ArrowUpRight, Bot, Check, ChevronDown, CircleHelp, Film,
+  Activity, ArrowUpRight, Bot, Check, ChevronDown, CircleHelp, ClipboardList, Film,
   CreditCard, Crown, Gauge, LayoutDashboard, LogOut, Menu,
   RefreshCw, Server, Settings, Shield, ShieldCheck,
   Sparkles, Users, X, Zap
@@ -2430,7 +2431,7 @@ function App() {
             </>
           )}
 
-          {page === "verification" && (
+          {page === "reports" && <ReportsPage serverId={selected?.id || null} token={token} notify={notify} />}\n\n          {page === "verification" && (
             <>
               <div className="section-heading"><div><h2>Verificação do servidor</h2><p>Configure o painel que entrega o cargo de verificado após a confirmação por código enviado na DM.</p></div></div>
               {!selected ? <Empty title="Selecione um servidor" detail="Escolha um servidor para configurar a verificação." /> : <>
