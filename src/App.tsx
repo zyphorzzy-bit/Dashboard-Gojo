@@ -48,6 +48,7 @@ type Page =
   | "giveaways"
   | "security"
   | "tickets"
+  | "reports"
   | "automation"
   | "ai"
   | "instagram"
@@ -305,6 +306,7 @@ const moduleGroups = [
       ["verification", "Verificação", ShieldCheck],
       ["welcome", "Boas-vindas", Users],
       ["tickets", "Tickets e atendimento", CircleHelp],
+      ["reports", "Central de Relatórios", ClipboardList],
       ["giveaways", "Sorteios", Sparkles],
       ["rankings", "Rankings", Crown]
     ]
@@ -938,6 +940,7 @@ function App() {
         giveaways: "Sorteios",
         security: "Segurança e Anti",
         tickets: "Tickets",
+        reports: "Central de Relatórios",
         automation: "Logs e Username Sniper",
         ai: "Inteligência Artificial",
         instagram: "Instagram da Comunidade",
@@ -2431,7 +2434,9 @@ function App() {
             </>
           )}
 
-          {page === "reports" && <ReportsPage serverId={selected?.id || null} token={token} notify={notify} />}\n\n          {page === "verification" && (
+          {page === "reports" && <ReportsPage serverId={selected?.id || null} token={token} notify={notify} />}\n\n          {page === "reports" && <ReportsPage serverId={selected?.id || null} token={token} notify={notify} />}
+
+          {page === "verification" && (
             <>
               <div className="section-heading"><div><h2>Verificação do servidor</h2><p>Configure o painel que entrega o cargo de verificado após a confirmação por código enviado na DM.</p></div></div>
               {!selected ? <Empty title="Selecione um servidor" detail="Escolha um servidor para configurar a verificação." /> : <>
