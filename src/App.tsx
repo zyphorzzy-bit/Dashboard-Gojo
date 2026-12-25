@@ -2625,14 +2625,14 @@ function App() {
                     <div className="anti-title-line"><h3>Filtro de palavras</h3><span className={`status-pill ${securityConfig.blockedWords.enabled ? "is-on" : "is-off"}`}>{securityConfig.blockedWords.enabled ? "ATIVO" : "DESATIVADO"}</span></div>
                     <p className="card-help">Cadastre várias palavras separando por vírgula. Exemplo: fdp, pnc. Também aceita uma por linha.</p>
                   </div>
-                  <Toggle checked={securityConfig.blockedWords.enabled} disabled={!securityConfig.enabled} onChange={value => setSecurityConfig(current => ({ ...current, blockedWords: { ...current.blockedWords, enabled: value } }))} />
+                  <Toggle checked={securityConfig.blockedWords.enabled}  onChange={value => setSecurityConfig(current => ({ ...current, blockedWords: { ...current.blockedWords, enabled: value } }))} />
                 </div>
                 <label className="field-label">Palavras e expressões bloqueadas
-                  <textarea rows={4} disabled={!securityConfig.enabled || !securityConfig.blockedWords.enabled} placeholder="fdp, pnc" value={blockedWordsDraft} onChange={event => setBlockedWordsDraft(event.target.value)} onBlur={() => setSecurityConfig(current => ({ ...current, blockedWords: { ...current.blockedWords, words: [...new Set(blockedWordsDraft.split(/[\n,]+/).map(word => word.trim()).filter(Boolean))].slice(0, 200) } }))} />
+                  <textarea rows={4} disabled={!securityConfig.blockedWords.enabled} placeholder="fdp, pnc" value={blockedWordsDraft} onChange={event => setBlockedWordsDraft(event.target.value)} onBlur={() => setSecurityConfig(current => ({ ...current, blockedWords: { ...current.blockedWords, words: [...new Set(blockedWordsDraft.split(/[\n,]+/).map(word => word.trim()).filter(Boolean))].slice(0, 200) } }))} />
                 </label>
                 <div className="security-fields">
-                  <label className="field-label">Ação<select disabled={!securityConfig.enabled || !securityConfig.blockedWords.enabled} value={securityConfig.blockedWords.action} onChange={event => setSecurityConfig(current => ({ ...current, blockedWords: { ...current.blockedWords, action: event.target.value } }))}><option value="log">Apenas registrar</option><option value="delete">Apagar mensagem</option><option value="warn">Aplicar aviso</option><option value="timeout">Silenciar por 5 minutos</option><option value="kick">Expulsar</option><option value="ban">Banir</option></select></label>
-                  <label className="security-check"><input type="checkbox" disabled={!securityConfig.enabled || !securityConfig.blockedWords.enabled} checked={securityConfig.blockedWords.deleteMessages} onChange={event => setSecurityConfig(current => ({ ...current, blockedWords: { ...current.blockedWords, deleteMessages: event.target.checked } }))}/>Apagar a mensagem detectada</label>
+                  <label className="field-label">Ação<select disabled={!securityConfig.blockedWords.enabled} value={securityConfig.blockedWords.action} onChange={event => setSecurityConfig(current => ({ ...current, blockedWords: { ...current.blockedWords, action: event.target.value } }))}><option value="log">Apenas registrar</option><option value="delete">Apagar mensagem</option><option value="warn">Aplicar aviso</option><option value="timeout">Silenciar por 5 minutos</option><option value="kick">Expulsar</option><option value="ban">Banir</option></select></label>
+                  <label className="security-check"><input type="checkbox" disabled={!securityConfig.blockedWords.enabled} checked={securityConfig.blockedWords.deleteMessages} onChange={event => setSecurityConfig(current => ({ ...current, blockedWords: { ...current.blockedWords, deleteMessages: event.target.checked } }))}/>Apagar a mensagem detectada</label>
                 </div>
                 <small>Limite de 200 termos. Administradores, canais ignorados e cargos ignorados seguem as exceções gerais da segurança.</small>
               </div>
@@ -2656,14 +2656,14 @@ function App() {
                         </div>
                         <p className="card-help">{item.description}</p>
                       </div>
-                      <Toggle checked={section.enabled} disabled={!securityConfig.enabled} onChange={value => setSecurityConfig(current => ({ ...current, [item.key]: { ...current[item.key], enabled: value } }))} />
+                      <Toggle checked={section.enabled}  onChange={value => setSecurityConfig(current => ({ ...current, [item.key]: { ...current[item.key], enabled: value } }))} />
                     </div>
 
                     <div className="security-fields">
                       <label className="field-label">
                         Ação automática
                         <select
-                          disabled={!securityConfig.enabled || !section.enabled}
+                          disabled={!section.enabled}
                           value={section.action}
                           onChange={event => setSecurityConfig(current => ({ ...current, [item.key]: { ...current[item.key], action: event.target.value } }))}
                         >
@@ -2678,7 +2678,7 @@ function App() {
                       <label className="security-check security-wide">
                         <input
                           type="checkbox"
-                          disabled={!securityConfig.enabled || !section.enabled}
+                          disabled={!section.enabled}
                           checked={section.deleteMessages}
                           onChange={event => setSecurityConfig(current => ({
                             ...current,
@@ -2693,7 +2693,7 @@ function App() {
                           {item.key === "antiSpam" ? "Máximo de mensagens" : item.key === "antiFlood" ? "Repetições máximas" : "Menções máximas"}
                           <input
                             type="number"
-                            disabled={!securityConfig.enabled || !section.enabled}
+                            disabled={!section.enabled}
                             min={2}
                             max={100}
                             value={item.key === "antiSpam" ? securityConfig.antiSpam.maxMessages : item.key === "antiFlood" ? securityConfig.antiFlood.maxDuplicates : securityConfig.antiMentions.maxMentions}
@@ -2713,7 +2713,7 @@ function App() {
                         <label className="field-label">
                           Intervalo de análise
                           <select
-                            disabled={!securityConfig.enabled || !section.enabled}
+                            disabled={!section.enabled}
                             value={item.key === "antiSpam" ? securityConfig.antiSpam.intervalMs : securityConfig.antiFlood.intervalMs}
                             onChange={event => {
                               const value = Number(event.target.value);
@@ -2735,17 +2735,17 @@ function App() {
                       {item.key === "antiLinks" && (
                         <>
                           <label className="security-check">
-                            <input type="checkbox" disabled={!securityConfig.enabled || !section.enabled} checked={securityConfig.antiLinks.blockInvites} onChange={event => setSecurityConfig(current => ({ ...current, antiLinks: { ...current.antiLinks, blockInvites: event.target.checked } }))} />
+                            <input type="checkbox" disabled={!section.enabled} checked={securityConfig.antiLinks.blockInvites} onChange={event => setSecurityConfig(current => ({ ...current, antiLinks: { ...current.antiLinks, blockInvites: event.target.checked } }))} />
                             Bloquear convites do Discord
                           </label>
                           <label className="security-check">
-                            <input type="checkbox" disabled={!securityConfig.enabled || !section.enabled} checked={securityConfig.antiLinks.blockExternalLinks} onChange={event => setSecurityConfig(current => ({ ...current, antiLinks: { ...current.antiLinks, blockExternalLinks: event.target.checked } }))} />
+                            <input type="checkbox" disabled={!section.enabled} checked={securityConfig.antiLinks.blockExternalLinks} onChange={event => setSecurityConfig(current => ({ ...current, antiLinks: { ...current.antiLinks, blockExternalLinks: event.target.checked } }))} />
                             Bloquear links fora da lista permitida
                           </label>
                           <label className="field-label security-wide">
                             Domínios permitidos (separados por vírgula)
                             <input
-                              disabled={!securityConfig.enabled || !section.enabled}
+                              disabled={!section.enabled}
                               value={securityConfig.antiLinks.allowedDomains.join(", ")}
                               onChange={event => setSecurityConfig(current => ({ ...current, antiLinks: { ...current.antiLinks, allowedDomains: event.target.value.split(",").map(value => value.trim()).filter(Boolean) } }))}
                               placeholder="youtube.com, discord.com"
@@ -2764,27 +2764,27 @@ function App() {
                 <div className="security-fields">
                   <label className="field-label">
                     Canal de logs
-                    <select disabled={!securityConfig.enabled} value={securityConfig.logChannelId || ""} onChange={event => setSecurityConfig(current => ({ ...current, logChannelId: event.target.value || null }))}>
+                    <select  value={securityConfig.logChannelId || ""} onChange={event => setSecurityConfig(current => ({ ...current, logChannelId: event.target.value || null }))}>
                       <option value="">Não definido</option>
                       {(serverOptions?.channels || []).map(channel => <option key={channel.id} value={channel.id}>#{channel.name}</option>)}
                     </select>
                   </label>
                   <label className="field-label">
                     Canais ignorados
-                    <select multiple disabled={!securityConfig.enabled} value={securityConfig.ignoredChannels} onChange={event => setSecurityConfig(current => ({ ...current, ignoredChannels: Array.from(event.target.selectedOptions, option => option.value) }))}>
+                    <select multiple  value={securityConfig.ignoredChannels} onChange={event => setSecurityConfig(current => ({ ...current, ignoredChannels: Array.from(event.target.selectedOptions, option => option.value) }))}>
                       {(serverOptions?.channels || []).map(channel => <option key={channel.id} value={channel.id}>#{channel.name}</option>)}
                     </select>
                     <small>Use Ctrl ou seleção múltipla no dispositivo para marcar vários canais.</small>
                   </label>
                   <label className="field-label">
                     Cargos ignorados
-                    <select multiple disabled={!securityConfig.enabled} value={securityConfig.ignoredRoles} onChange={event => setSecurityConfig(current => ({ ...current, ignoredRoles: Array.from(event.target.selectedOptions, option => option.value) }))}>
+                    <select multiple  value={securityConfig.ignoredRoles} onChange={event => setSecurityConfig(current => ({ ...current, ignoredRoles: Array.from(event.target.selectedOptions, option => option.value) }))}>
                       {(serverOptions?.roles || []).map(role => <option key={role.id} value={role.id}>@{role.name}</option>)}
                     </select>
                   </label>
                   <label className="field-label">
                     Usuários na lista de permissões
-                    <select multiple disabled={!securityConfig.enabled} value={securityConfig.whitelist} onChange={event => setSecurityConfig(current => ({ ...current, whitelist: Array.from(event.target.selectedOptions, option => option.value) }))}>
+                    <select multiple  value={securityConfig.whitelist} onChange={event => setSecurityConfig(current => ({ ...current, whitelist: Array.from(event.target.selectedOptions, option => option.value) }))}>
                       {(serverOptions?.members || []).map(member => <option key={member.id} value={member.id}>{member.displayName} (@{member.username})</option>)}
                     </select>
                   </label>
@@ -2793,7 +2793,7 @@ function App() {
 
               {JSON.stringify(securityConfig) !== savedSecuritySnapshot && <div className="security-savebar">
                 <span>As alterações só entram em vigor depois de salvar.</span>
-                <button className="primary-btn" onClick={() => void saveSecurity()} disabled={busy || !selected || !securityConfig.enabled}>
+                <button className="primary-btn" onClick={() => void saveSecurity()} disabled={busy || !selected}>
                   <Check size={16} /> {busy ? "Salvando..." : "Salvar segurança"}
                 </button>
               </div>}
