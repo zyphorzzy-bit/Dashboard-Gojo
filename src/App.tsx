@@ -1925,11 +1925,11 @@ function App() {
                   const update = (changes: Partial<RankCategorySettings>) => setRankSettings(current => ({ ...current, [kind]: { ...current[kind], ...changes } }));
                   return <div className="content-card" key={kind}>
                     <div className="security-master"><div><h3>{title}</h3><p className="card-help">{description}</p></div><Toggle checked={config.enabled} onChange={enabled => update({ enabled })} /></div>
-                    <label className="field-label">Canal do ranking<select value={config.channelId || ""}  onChange={event => update({ channelId: event.target.value || null })}><option value="">Não publicar automaticamente</option>{rankOptions.channels.map(channel => <option key={channel.id} value={channel.id}>#{channel.name}</option>)}</select></label>
+                    <label className="field-label">Canal do ranking<select disabled={!config.enabled} value={config.channelId || ""}  onChange={event => update({ channelId: event.target.value || null })}><option value="">Não publicar automaticamente</option>{rankOptions.channels.map(channel => <option key={channel.id} value={channel.id}>#{channel.name}</option>)}</select></label>
                     <label className="field-label">Posições exibidas<input type="number" min="3" max="100" value={config.leaderboardLimit}  onChange={event => update({ leaderboardLimit: Number(event.target.value) })} /></label>
                     <label className="field-label">Reset automático<select value={config.resetPeriod}  onChange={event => update({ resetPeriod: event.target.value as RankCategorySettings["resetPeriod"] })}><option value="never">Nunca</option><option value="daily">Diário</option><option value="weekly">Semanal</option><option value="monthly">Mensal</option></select></label>
                     {([["firstRoleId","Cargo do 1º lugar"],["secondRoleId","Cargo do 2º lugar"],["thirdRoleId","Cargo do 3º lugar"]] as const).map(([key,label]) => <label className="field-label" key={key}>{label}<select value={config[key] || ""}  onChange={event => update({ [key]: event.target.value || null })}><option value="">Sem cargo</option>{rankOptions.roles.map(role => <option key={role.id} value={role.id}>{role.name}</option>)}</select></label>)}
-                    <button className="secondary-btn" disabled={busy || !config.channelId} onClick={() => void publishRank(kind)}>Enviar painel neste canal</button>
+                    <button className="secondary-btn" disabled={!config.enabled || (busy || !config.channelId)} onClick={() => void publishRank(kind)}>Enviar painel neste canal</button>
                   </div>;
                 })}
                 <div className="content-card"><div className="security-savebar"><span>{rankSavedSnapshot === JSON.stringify(rankSettings) ? "Configurações sincronizadas." : "Existem alterações não salvas."}</span><button className="primary-btn" onClick={() => void saveRankSettings()} disabled={busy || rankSavedSnapshot === JSON.stringify(rankSettings)}><Check size={16} /> {busy ? "Salvando..." : "Salvar rankings"}</button></div></div>
@@ -1948,12 +1948,12 @@ function App() {
                 <>
                   <div className="content-card">
                     <div className="security-master"><div><h3>Economia do servidor</h3><p className="card-help">As configurações são gravadas na API do Gojo e persistidas pelo bot.</p></div><Toggle checked={economySettings.enabled} onChange={value => setEconomySettings(current => ({ ...current, enabled: value }))} /></div>
-                    <div className="security-master"><div><h3>Transferências entre membros</h3><p className="card-help">Permite enviar ZCoins para outros membros.</p></div><Toggle checked={economySettings.transferEnabled}  onChange={value => setEconomySettings(current => ({ ...current, transferEnabled: value }))} /></div>
+                    <div className="security-master"><div><h3>Transferências entre membros</h3><p className="card-help">Permite enviar ZCoins para outros membros.</p></div><Toggle disabled={!economySettings.enabled} checked={economySettings.transferEnabled}  onChange={value => setEconomySettings(current => ({ ...current, transferEnabled: value }))} /></div>
                     <label className="field-label">Nome da moeda<input maxLength={24} value={economySettings.currencyName}  onChange={event => setEconomySettings(current => ({ ...current, currencyName: event.target.value }))} placeholder="ZCoins" /></label>
                     <label className="field-label">Recompensa diária<input type="number" min="0" step="1" value={economySettings.dailyAmount}  onChange={event => setEconomySettings(current => ({ ...current, dailyAmount: Number(event.target.value) }))} /></label>
                     <label className="field-label">Saldo inicial de novas contas<input type="number" min="0" step="1" value={economySettings.startingBalance}  onChange={event => setEconomySettings(current => ({ ...current, startingBalance: Number(event.target.value) }))} /></label>
                     <label className="field-label">Saldo máximo<input type="number" min="1" step="1" value={economySettings.maxBalance}  onChange={event => setEconomySettings(current => ({ ...current, maxBalance: Number(event.target.value) }))} /></label>
-                    <div className="security-savebar"><span>{economySavedSnapshot === JSON.stringify(economySettings) ? "Configurações sincronizadas." : "Existem alterações não salvas."}</span><button className="primary-btn" onClick={() => void saveEconomySettings()} disabled={busy || economySavedSnapshot === JSON.stringify(economySettings)}><Check size={16} /> {busy ? "Salvando..." : "Salvar economia"}</button></div>
+                    <div className="security-savebar"><span>{economySavedSnapshot === JSON.stringify(economySettings) ? "Configurações sincronizadas." : "Existem alterações não salvas."}</span><button className="primary-btn" onClick={() => void saveEconomySettings()} disabled={!economySettings.enabled || (busy || economySavedSnapshot === JSON.stringify(economySettings))}><Check size={16} /> {busy ? "Salvando..." : "Salvar economia"}</button></div>
                   </div>
                   <div className="content-card">
                     <h3>Resumo da economia</h3>
@@ -2160,27 +2160,27 @@ function App() {
                 <div className="content-card">
                   <div className="security-master"><div><h3>Respostas por texto</h3><p className="card-help">{aiConfigured ? "Groq está configurada no bot." : "A chave GROQ_API_KEY ainda não foi detectada pelo bot."}</p></div><Toggle checked={aiSettings.enabled} disabled={!aiConfigured} onChange={value => void saveAISettings({ ...aiSettings, enabled: value })} /></div>
                   <label className="field-label">Canal fixo onde o Gojo responde
-                    <select  value={aiSettings.channelId || ""} onChange={event => void saveAISettings({ ...aiSettings, channelId: event.target.value || null })}>
+                    <select disabled={!aiSettings.enabled}  value={aiSettings.channelId || ""} onChange={event => void saveAISettings({ ...aiSettings, channelId: event.target.value || null })}>
                       <option value="">Selecione um canal</option>{aiChannels.map(ch => <option key={ch.id} value={ch.id}>#{ch.name}</option>)}
                     </select>
                   </label>
-                  <div className="security-master"><div><h3>Responder quando mencionarem o Gojo</h3><p className="card-help">Permite conversar normalmente em qualquer canal ao marcar @Gojo, mesmo fora do canal fixo.</p></div><Toggle checked={aiSettings.mentionEnabled !== false}  onChange={value => void saveAISettings({ ...aiSettings, mentionEnabled: value })} /></div>
+                  <div className="security-master"><div><h3>Responder quando mencionarem o Gojo</h3><p className="card-help">Permite conversar normalmente em qualquer canal ao marcar @Gojo, mesmo fora do canal fixo.</p></div><Toggle disabled={!aiSettings.enabled} checked={aiSettings.mentionEnabled !== false}  onChange={value => void saveAISettings({ ...aiSettings, mentionEnabled: value })} /></div>
                   <label className="field-label">Canal da equipe / staff
-                    <select  value={aiSettings.staffChannelId || ""} onChange={event => void saveAISettings({ ...aiSettings, staffChannelId: event.target.value || null })}>
+                    <select disabled={!aiSettings.enabled}  value={aiSettings.staffChannelId || ""} onChange={event => void saveAISettings({ ...aiSettings, staffChannelId: event.target.value || null })}>
                       <option value="">Não encaminhar para staff</option>{aiChannels.map(ch => <option key={ch.id} value={ch.id}>#{ch.name}</option>)}
                     </select>
                   </label>
                   <small>Quando alguém pedir atendimento humano, o Gojo encaminha a solicitação para o canal da equipe configurado.</small>
                 </div>
                 <div className="content-card">
-                  <div className="security-master"><div><h3>IA dentro dos tickets</h3><p className="card-help">O Gojo também pode responder nos atendimentos abertos.</p></div><Toggle checked={aiSettings.ticketEnabled}  onChange={value => void saveAISettings({ ...aiSettings, ticketEnabled: value })} /></div>
+                  <div className="security-master"><div><h3>IA dentro dos tickets</h3><p className="card-help">O Gojo também pode responder nos atendimentos abertos.</p></div><Toggle disabled={!aiSettings.enabled} checked={aiSettings.ticketEnabled}  onChange={value => void saveAISettings({ ...aiSettings, ticketEnabled: value })} /></div>
                 </div>
                 <div className="content-card">
-                  <div className="security-master"><div><h3>Respostas em áudio</h3><p className="card-help">{voiceConfigured ? "VoiceHue conectado · voz brasileira do Gojo disponível." : "Configure VOICEHUE_API_KEY na hospedagem para liberar o áudio."}</p></div><Toggle checked={aiSettings.voiceEnabled === true} disabled={!voiceConfigured} onChange={value => void saveAISettings({ ...aiSettings, voiceEnabled: value })} /></div>
+                  <div className="security-master"><div><h3>Respostas em áudio</h3><p className="card-help">{voiceConfigured ? "VoiceHue conectado · voz brasileira do Gojo disponível." : "Configure VOICEHUE_API_KEY na hospedagem para liberar o áudio."}</p></div><Toggle checked={aiSettings.voiceEnabled === true} disabled={!aiSettings.enabled || (!voiceConfigured)} onChange={value => void saveAISettings({ ...aiSettings, voiceEnabled: value })} /></div>
                   <small>Quando ativado, o Gojo envia a resposta em áudio. Se a geração de voz falhar, ele ainda entrega a resposta em texto para ninguém ficar sem retorno.</small>
                 </div>
                 <div className="content-card">
-                  <div className="security-master"><div><h3>Ações de configuração pela IA</h3><p className="card-help">Permite que administradores peçam ao Gojo alterações compatíveis pelo chat.</p></div><Toggle checked={aiSettings.allowConfigurationActions}  onChange={value => void saveAISettings({ ...aiSettings, allowConfigurationActions: value })} /></div>
+                  <div className="security-master"><div><h3>Ações de configuração pela IA</h3><p className="card-help">Permite que administradores peçam ao Gojo alterações compatíveis pelo chat.</p></div><Toggle disabled={!aiSettings.enabled} checked={aiSettings.allowConfigurationActions}  onChange={value => void saveAISettings({ ...aiSettings, allowConfigurationActions: value })} /></div>
                   <small>Ações disponíveis nesta etapa: alterar prefixo, definir canal de boas-vindas, criar a estrutura de logs e trocar o cargo de suporte. Só o dono, administrador ou responsável configurado pode executá-las.</small>
                 </div>
               </>}
@@ -2194,31 +2194,31 @@ function App() {
               <div className="content-card">
                 <div className="security-master"><div><h3>Feed da comunidade</h3><p className="card-help">Ativa ou desativa as publicações do Instagram interno do Gojo.</p></div><Toggle checked={instagramSettings.enabled} onChange={value => void saveInstagramSettings({ ...instagramSettings, enabled: value })} /></div>
                 <label className="field-label">Canal do feed (onde as publicações aparecem)
-                  <select  value={instagramSettings.feedChannelId || ""} onChange={event => void saveInstagramSettings({ ...instagramSettings, feedChannelId: event.target.value || null })}>
+                  <select disabled={!instagramSettings.enabled}  value={instagramSettings.feedChannelId || ""} onChange={event => void saveInstagramSettings({ ...instagramSettings, feedChannelId: event.target.value || null })}>
                     <option value="">Selecione um canal</option>{instagramChannels.map(ch => <option key={ch.id} value={ch.id}>#{ch.name}</option>)}
                   </select>
                 </label>
                 <label className="field-label">Canal de envio (somente mensagens daqui viram publicações)
-                  <select  value={instagramSettings.submissionChannelId || ""} onChange={event => void saveInstagramSettings({ ...instagramSettings, submissionChannelId: event.target.value || null })}>
+                  <select disabled={!instagramSettings.enabled}  value={instagramSettings.submissionChannelId || ""} onChange={event => void saveInstagramSettings({ ...instagramSettings, submissionChannelId: event.target.value || null })}>
                     <option value="">Desativado — não importar mensagens</option>{instagramChannels.map(ch => <option key={ch.id} value={ch.id}>#{ch.name}</option>)}
                   </select>
                 </label>
-                <div className="security-master"><span>Exigir aprovação da staff antes de publicar</span><Toggle checked={instagramSettings.approvalRequired}  onChange={value => void saveInstagramSettings({ ...instagramSettings, approvalRequired: value })} /></div>
+                <div className="security-master"><span>Exigir aprovação da staff antes de publicar</span><Toggle disabled={!instagramSettings.enabled} checked={instagramSettings.approvalRequired}  onChange={value => void saveInstagramSettings({ ...instagramSettings, approvalRequired: value })} /></div>
                 <h3>Emojis de interação</h3>
                 <p className="card-help">Personalize os emojis usados nas ações de curtida, excluir, Instagram, coração e link.</p>
                 {([["like","Curtida"],["trash","Excluir"],["instagram","Instagram"],["heart","Coração"],["link","Link"]] as const).map(([key,label]) => (
                   <label className="field-label" key={key}>{label}
-                    <input value={emojiSettings[key]} maxLength={100}  onChange={event => setEmojiSettings(current => ({ ...current, [key]: event.target.value }))} />
+                    <input disabled={!instagramSettings.enabled} value={emojiSettings[key]} maxLength={100}  onChange={event => setEmojiSettings(current => ({ ...current, [key]: event.target.value }))} />
                   </label>
                 ))}
-                <button className="primary-btn"  onClick={() => void saveInstagramSettings(instagramSettings, emojiSettings)}>Salvar Instagram e emojis</button>
+                <button disabled={!instagramSettings.enabled} className="primary-btn"  onClick={() => void saveInstagramSettings(instagramSettings, emojiSettings)}>Salvar Instagram e emojis</button>
               </div>
                 <div className="content-card">
                   <h3>Publicações aguardando aprovação</h3>
                   {instagramPosts.filter(post => post.status === "pending").length ? instagramPosts.filter(post => post.status === "pending").map(post => (
                     <div className="data-row" key={post.id}>
                       <span><b>{post.caption || "Publicação sem legenda"}</b><small>Autor: {post.authorId} · {new Date(post.createdAt).toLocaleString("pt-BR")}</small>{post.mediaUrl && <a href={post.mediaUrl} target="_blank" rel="noreferrer">Abrir mídia</a>}</span>
-                      <button className="primary-btn" onClick={() => void approveInstagramPost(post.id)}>Aprovar</button>
+                      <button disabled={!instagramSettings.enabled} className="primary-btn" onClick={() => void approveInstagramPost(post.id)}>Aprovar</button>
                     </div>
                   )) : <p className="muted">Nenhuma publicação pendente.</p>}
                 </div>
@@ -2232,16 +2232,16 @@ function App() {
               {!selected ? <Empty title="Selecione um servidor" detail="Escolha um servidor para configurar as DMs de punição." /> : <>
                 <div className="content-card">
                   <div className="security-master"><div><h3>Enviar DM após punições</h3><p className="card-help">Advertência, banimento, expulsão e timeout. Os logs continuam ativos mesmo se a DM for desligada.</p></div><Toggle checked={punishmentDm.enabled} onChange={value => setPunishmentDm(current => ({ ...current, enabled: value }))} /></div>
-                  <label className="field-label">Título da mensagem<input maxLength={256} value={punishmentDm.title}  onChange={event => setPunishmentDm(current => ({ ...current, title: event.target.value }))} /></label>
-                  <label className="field-label">Imagem da DM (URL HTTPS)<input type="url" placeholder="https://exemplo.com/imagem.png" value={punishmentDm.imageUrl}  onChange={event => setPunishmentDm(current => ({ ...current, imageUrl: event.target.value }))} /></label>
+                  <label className="field-label">Título da mensagem<input disabled={!punishmentDm.enabled} maxLength={256} value={punishmentDm.title}  onChange={event => setPunishmentDm(current => ({ ...current, title: event.target.value }))} /></label>
+                  <label className="field-label">Imagem da DM (URL HTTPS)<input disabled={!punishmentDm.enabled} type="url" placeholder="https://exemplo.com/imagem.png" value={punishmentDm.imageUrl}  onChange={event => setPunishmentDm(current => ({ ...current, imageUrl: event.target.value }))} /></label>
                   {punishmentDm.imageUrl && <img src={punishmentDm.imageUrl} alt="Prévia da imagem da DM" style={{ display: "block", width: "100%", maxHeight: 260, objectFit: "contain", borderRadius: 12, background: "#111" }} /> }
                 </div>
                 <div className="content-card">
-                  <div className="security-master"><div><h3>Botão de suporte</h3><p className="card-help">Somente o botão de suporte configurado aparece na DM.</p></div><Toggle checked={punishmentDm.supportEnabled}  onChange={value => setPunishmentDm(current => ({ ...current, supportEnabled: value }))} /></div>
+                  <div className="security-master"><div><h3>Botão de suporte</h3><p className="card-help">Somente o botão de suporte configurado aparece na DM.</p></div><Toggle disabled={!punishmentDm.enabled} checked={punishmentDm.supportEnabled}  onChange={value => setPunishmentDm(current => ({ ...current, supportEnabled: value }))} /></div>
                   <label className="field-label">Texto do botão<input maxLength={80} value={punishmentDm.supportLabel}  onChange={event => setPunishmentDm(current => ({ ...current, supportLabel: event.target.value }))} /></label>
                   <label className="field-label">Link do suporte<input type="url" placeholder="https://discord.gg/..." value={punishmentDm.supportUrl}  onChange={event => setPunishmentDm(current => ({ ...current, supportUrl: event.target.value }))} /></label>
                 </div>
-                <div className="content-card"><h3>Dados preenchidos automaticamente</h3><p className="card-help">Tipo de punição, servidor, motivo informado no comando, moderador, data e duração quando aplicável. Banimento aparece como permanente.</p><button className="primary-btn" disabled={busy || !punishmentDm.enabled} onClick={() => void savePunishmentDm(punishmentDm)}>{busy ? "Salvando..." : "Salvar DMs de punição"}</button></div>
+                <div className="content-card"><h3>Dados preenchidos automaticamente</h3><p className="card-help">Tipo de punição, servidor, motivo informado no comando, moderador, data e duração quando aplicável. Banimento aparece como permanente.</p><button className="primary-btn" disabled={!punishmentDm.enabled || (busy || !punishmentDm.enabled)} onClick={() => void savePunishmentDm(punishmentDm)}>{busy ? "Salvando..." : "Salvar DMs de punição"}</button></div>
               </>}
             </>
           )}
@@ -2253,26 +2253,26 @@ function App() {
                   <div className="security-master"><div><h3>Boas-vindas</h3><p className="card-help">Mensagem automática quando alguém entrar.</p></div><Toggle checked={Boolean(welcomeConfig.enabled)} onChange={value => setWelcomeConfig((x:any) => ({...x,enabled:value}))} /></div>
                   <label className="field-label">Canal<select  value={welcomeConfig.channelId || ""} onChange={e => setWelcomeConfig((x:any)=>({...x,channelId:e.target.value||null}))}><option value="">Selecione um canal</option>{(serverOptions?.channels||[]).filter(ch=>[0,5].includes(ch.type)).map(ch=><option key={ch.id} value={ch.id}>#{ch.name}</option>)}</select></label>
                   <label className="field-label">Formato<select  value={welcomeConfig.format || "v2"} onChange={e=>setWelcomeConfig((x:any)=>({...x,format:e.target.value}))}><option value="normal">Mensagem normal</option><option value="embed">Embed tradicional</option><option value="v2">Discord Components V2</option></select></label>
-                  <div className="security-master"><span>Título opcional</span><Toggle checked={welcomeConfig.titleEnabled !== false}  onChange={value=>setWelcomeConfig((x:any)=>({...x,titleEnabled:value}))}/></div><label className="field-label">Título<input disabled={welcomeConfig.titleEnabled === false} value={welcomeConfig.title||""} onChange={e=>setWelcomeConfig((x:any)=>({...x,title:e.target.value}))}/></label>
-                  <div className="security-master"><span>Descrição opcional</span><Toggle checked={welcomeConfig.descriptionEnabled !== false}  onChange={value=>setWelcomeConfig((x:any)=>({...x,descriptionEnabled:value}))}/></div><label className="field-label">Descrição<textarea disabled={welcomeConfig.descriptionEnabled === false} rows={5} value={welcomeConfig.message||""} onChange={e=>setWelcomeConfig((x:any)=>({...x,message:e.target.value}))}/></label>
-                  <div className="security-master"><span>Autor opcional</span><Toggle checked={welcomeConfig.authorEnabled !== false}  onChange={value=>setWelcomeConfig((x:any)=>({...x,authorEnabled:value}))}/></div><label className="field-label">Autor<input disabled={welcomeConfig.authorEnabled === false} value={welcomeConfig.author||""} onChange={e=>setWelcomeConfig((x:any)=>({...x,author:e.target.value}))}/></label>
-                  <div className="security-master"><span>Thumbnail opcional</span><Toggle checked={welcomeConfig.thumbnailEnabled !== false}  onChange={value=>setWelcomeConfig((x:any)=>({...x,thumbnailEnabled:value}))}/></div><label className="field-label">Thumbnail (URL HTTPS)<input disabled={welcomeConfig.thumbnailEnabled === false} value={welcomeConfig.thumbnail||""} onChange={e=>setWelcomeConfig((x:any)=>({...x,thumbnail:e.target.value}))}/></label>{welcomeConfig.thumbnail && <img src={welcomeConfig.thumbnail} alt="Prévia do thumbnail de boas-vindas" loading="lazy" style={{display:"block",width:"100%",maxHeight:180,objectFit:"contain",borderRadius:10,background:"#111"}} onError={e=>{e.currentTarget.style.opacity="0.35"}} onLoad={e=>{e.currentTarget.style.opacity="1"}}/>}
-                  <div className="security-master"><span>Imagem principal opcional</span><Toggle checked={welcomeConfig.imageEnabled !== false}  onChange={value=>setWelcomeConfig((x:any)=>({...x,imageEnabled:value}))}/></div><label className="field-label">Imagem principal (URL HTTPS)<input disabled={welcomeConfig.imageEnabled === false} value={welcomeConfig.image||""} onChange={e=>setWelcomeConfig((x:any)=>({...x,image:e.target.value}))}/></label>{welcomeConfig.image && <img src={welcomeConfig.image} alt="Prévia da imagem de boas-vindas" loading="lazy" style={{display:"block",width:"100%",maxHeight:260,objectFit:"contain",borderRadius:10,background:"#111"}} onError={e=>{e.currentTarget.style.opacity="0.35"}} onLoad={e=>{e.currentTarget.style.opacity="1"}}/>}
-                  <div className="security-master"><span>Rodapé opcional</span><Toggle checked={welcomeConfig.footerEnabled !== false}  onChange={value=>setWelcomeConfig((x:any)=>({...x,footerEnabled:value}))}/></div><label className="field-label">Rodapé<input disabled={welcomeConfig.footerEnabled === false} value={welcomeConfig.footer||""} onChange={e=>setWelcomeConfig((x:any)=>({...x,footer:e.target.value}))}/></label>
+                  <div className="security-master"><span>Título opcional</span><Toggle checked={welcomeConfig.titleEnabled !== false}  onChange={value=>setWelcomeConfig((x:any)=>({...x,titleEnabled:value}))}/></div><label className="field-label">Título<input disabled={!welcomeConfig.enabled || (welcomeConfig.titleEnabled === false)} value={welcomeConfig.title||""} onChange={e=>setWelcomeConfig((x:any)=>({...x,title:e.target.value}))}/></label>
+                  <div className="security-master"><span>Descrição opcional</span><Toggle checked={welcomeConfig.descriptionEnabled !== false}  onChange={value=>setWelcomeConfig((x:any)=>({...x,descriptionEnabled:value}))}/></div><label className="field-label">Descrição<textarea disabled={!welcomeConfig.enabled || (welcomeConfig.descriptionEnabled === false)} rows={5} value={welcomeConfig.message||""} onChange={e=>setWelcomeConfig((x:any)=>({...x,message:e.target.value}))}/></label>
+                  <div className="security-master"><span>Autor opcional</span><Toggle checked={welcomeConfig.authorEnabled !== false}  onChange={value=>setWelcomeConfig((x:any)=>({...x,authorEnabled:value}))}/></div><label className="field-label">Autor<input disabled={!welcomeConfig.enabled || (welcomeConfig.authorEnabled === false)} value={welcomeConfig.author||""} onChange={e=>setWelcomeConfig((x:any)=>({...x,author:e.target.value}))}/></label>
+                  <div className="security-master"><span>Thumbnail opcional</span><Toggle checked={welcomeConfig.thumbnailEnabled !== false}  onChange={value=>setWelcomeConfig((x:any)=>({...x,thumbnailEnabled:value}))}/></div><label className="field-label">Thumbnail (URL HTTPS)<input disabled={!welcomeConfig.enabled || (welcomeConfig.thumbnailEnabled === false)} value={welcomeConfig.thumbnail||""} onChange={e=>setWelcomeConfig((x:any)=>({...x,thumbnail:e.target.value}))}/></label>{welcomeConfig.thumbnail && <img src={welcomeConfig.thumbnail} alt="Prévia do thumbnail de boas-vindas" loading="lazy" style={{display:"block",width:"100%",maxHeight:180,objectFit:"contain",borderRadius:10,background:"#111"}} onError={e=>{e.currentTarget.style.opacity="0.35"}} onLoad={e=>{e.currentTarget.style.opacity="1"}}/>}
+                  <div className="security-master"><span>Imagem principal opcional</span><Toggle checked={welcomeConfig.imageEnabled !== false}  onChange={value=>setWelcomeConfig((x:any)=>({...x,imageEnabled:value}))}/></div><label className="field-label">Imagem principal (URL HTTPS)<input disabled={!welcomeConfig.enabled || (welcomeConfig.imageEnabled === false)} value={welcomeConfig.image||""} onChange={e=>setWelcomeConfig((x:any)=>({...x,image:e.target.value}))}/></label>{welcomeConfig.image && <img src={welcomeConfig.image} alt="Prévia da imagem de boas-vindas" loading="lazy" style={{display:"block",width:"100%",maxHeight:260,objectFit:"contain",borderRadius:10,background:"#111"}} onError={e=>{e.currentTarget.style.opacity="0.35"}} onLoad={e=>{e.currentTarget.style.opacity="1"}}/>}
+                  <div className="security-master"><span>Rodapé opcional</span><Toggle checked={welcomeConfig.footerEnabled !== false}  onChange={value=>setWelcomeConfig((x:any)=>({...x,footerEnabled:value}))}/></div><label className="field-label">Rodapé<input disabled={!welcomeConfig.enabled || (welcomeConfig.footerEnabled === false)} value={welcomeConfig.footer||""} onChange={e=>setWelcomeConfig((x:any)=>({...x,footer:e.target.value}))}/></label>
                   <label className="field-label">Apagar automaticamente<select  value={String(welcomeConfig.deleteAfterSeconds||0)} onChange={e=>setWelcomeConfig((x:any)=>({...x,deleteAfterSeconds:Number(e.target.value)}))}><option value="0">Nunca</option><option value="60">1 minuto</option><option value="300">5 minutos</option><option value="900">15 minutos</option><option value="3600">1 hora</option><option value="86400">24 horas</option></select></label>
                   <p className="card-help">Variáveis: {"{user}"}, {"{username}"}, {"{server}"}, {"{memberCount}"}, {"{userId}"}.</p>
-                  <button className="primary-btn" disabled={busy} onClick={()=>void saveWelcomeConfig(welcomeConfig)}>Salvar boas-vindas</button>
+                  <button className="primary-btn" disabled={!welcomeConfig.enabled || (busy)} onClick={()=>void saveWelcomeConfig(welcomeConfig)}>Salvar boas-vindas</button>
                 </div>
                 <div className="content-card">
                   <div className="security-master"><div><h3>Mensagem de saída</h3><p className="card-help">Mensagem automática quando alguém sair.</p></div><Toggle checked={Boolean(welcomeConfig.goodbyeEnabled)} onChange={value=>setWelcomeConfig((x:any)=>({...x,goodbyeEnabled:value}))}/></div>
                   <label className="field-label">Canal<select  value={welcomeConfig.goodbyeChannelId||""} onChange={e=>setWelcomeConfig((x:any)=>({...x,goodbyeChannelId:e.target.value||null}))}><option value="">Selecione um canal</option>{(serverOptions?.channels||[]).filter(ch=>[0,5].includes(ch.type)).map(ch=><option key={ch.id} value={ch.id}>#{ch.name}</option>)}</select></label>
                   <label className="field-label">Formato<select  value={welcomeConfig.goodbyeFormat||"v2"} onChange={e=>setWelcomeConfig((x:any)=>({...x,goodbyeFormat:e.target.value}))}><option value="normal">Mensagem normal</option><option value="embed">Embed tradicional</option><option value="v2">Discord Components V2</option></select></label>
-                  <div className="security-master"><span>Título opcional</span><Toggle checked={welcomeConfig.goodbyeTitleEnabled !== false}  onChange={value=>setWelcomeConfig((x:any)=>({...x,goodbyeTitleEnabled:value}))}/></div><label className="field-label">Título<input disabled={welcomeConfig.goodbyeTitleEnabled === false} value={welcomeConfig.goodbyeTitle||""} onChange={e=>setWelcomeConfig((x:any)=>({...x,goodbyeTitle:e.target.value}))}/></label>
-                  <div className="security-master"><span>Descrição opcional</span><Toggle checked={welcomeConfig.goodbyeDescriptionEnabled !== false}  onChange={value=>setWelcomeConfig((x:any)=>({...x,goodbyeDescriptionEnabled:value}))}/></div><label className="field-label">Descrição<textarea disabled={welcomeConfig.goodbyeDescriptionEnabled === false} rows={4} value={welcomeConfig.goodbyeMessage||""} onChange={e=>setWelcomeConfig((x:any)=>({...x,goodbyeMessage:e.target.value}))}/></label>
-                  <div className="security-master"><span>Thumbnail opcional</span><Toggle checked={welcomeConfig.goodbyeThumbnailEnabled !== false}  onChange={value=>setWelcomeConfig((x:any)=>({...x,goodbyeThumbnailEnabled:value}))}/></div><label className="field-label">Thumbnail (URL HTTPS)<input disabled={welcomeConfig.goodbyeThumbnailEnabled === false} value={welcomeConfig.goodbyeThumbnail||""} onChange={e=>setWelcomeConfig((x:any)=>({...x,goodbyeThumbnail:e.target.value}))}/></label>{welcomeConfig.goodbyeThumbnail && <img src={welcomeConfig.goodbyeThumbnail} alt="Prévia do thumbnail de despedida" loading="lazy" style={{display:"block",width:"100%",maxHeight:180,objectFit:"contain",borderRadius:10,background:"#111"}} onError={e=>{e.currentTarget.style.opacity="0.35"}} onLoad={e=>{e.currentTarget.style.opacity="1"}}/>}
-                  <div className="security-master"><span>Imagem principal opcional</span><Toggle checked={welcomeConfig.goodbyeImageEnabled !== false}  onChange={value=>setWelcomeConfig((x:any)=>({...x,goodbyeImageEnabled:value}))}/></div><label className="field-label">Imagem principal (URL HTTPS)<input disabled={welcomeConfig.goodbyeImageEnabled === false} value={welcomeConfig.goodbyeImage||""} onChange={e=>setWelcomeConfig((x:any)=>({...x,goodbyeImage:e.target.value}))}/></label>{welcomeConfig.goodbyeImage && <img src={welcomeConfig.goodbyeImage} alt="Prévia da imagem de despedida" loading="lazy" style={{display:"block",width:"100%",maxHeight:260,objectFit:"contain",borderRadius:10,background:"#111"}} onError={e=>{e.currentTarget.style.opacity="0.35"}} onLoad={e=>{e.currentTarget.style.opacity="1"}}/>}
+                  <div className="security-master"><span>Título opcional</span><Toggle checked={welcomeConfig.goodbyeTitleEnabled !== false}  onChange={value=>setWelcomeConfig((x:any)=>({...x,goodbyeTitleEnabled:value}))}/></div><label className="field-label">Título<input disabled={!welcomeConfig.enabled || (welcomeConfig.goodbyeTitleEnabled === false)} value={welcomeConfig.goodbyeTitle||""} onChange={e=>setWelcomeConfig((x:any)=>({...x,goodbyeTitle:e.target.value}))}/></label>
+                  <div className="security-master"><span>Descrição opcional</span><Toggle checked={welcomeConfig.goodbyeDescriptionEnabled !== false}  onChange={value=>setWelcomeConfig((x:any)=>({...x,goodbyeDescriptionEnabled:value}))}/></div><label className="field-label">Descrição<textarea disabled={!welcomeConfig.enabled || (welcomeConfig.goodbyeDescriptionEnabled === false)} rows={4} value={welcomeConfig.goodbyeMessage||""} onChange={e=>setWelcomeConfig((x:any)=>({...x,goodbyeMessage:e.target.value}))}/></label>
+                  <div className="security-master"><span>Thumbnail opcional</span><Toggle checked={welcomeConfig.goodbyeThumbnailEnabled !== false}  onChange={value=>setWelcomeConfig((x:any)=>({...x,goodbyeThumbnailEnabled:value}))}/></div><label className="field-label">Thumbnail (URL HTTPS)<input disabled={!welcomeConfig.enabled || (welcomeConfig.goodbyeThumbnailEnabled === false)} value={welcomeConfig.goodbyeThumbnail||""} onChange={e=>setWelcomeConfig((x:any)=>({...x,goodbyeThumbnail:e.target.value}))}/></label>{welcomeConfig.goodbyeThumbnail && <img src={welcomeConfig.goodbyeThumbnail} alt="Prévia do thumbnail de despedida" loading="lazy" style={{display:"block",width:"100%",maxHeight:180,objectFit:"contain",borderRadius:10,background:"#111"}} onError={e=>{e.currentTarget.style.opacity="0.35"}} onLoad={e=>{e.currentTarget.style.opacity="1"}}/>}
+                  <div className="security-master"><span>Imagem principal opcional</span><Toggle checked={welcomeConfig.goodbyeImageEnabled !== false}  onChange={value=>setWelcomeConfig((x:any)=>({...x,goodbyeImageEnabled:value}))}/></div><label className="field-label">Imagem principal (URL HTTPS)<input disabled={!welcomeConfig.enabled || (welcomeConfig.goodbyeImageEnabled === false)} value={welcomeConfig.goodbyeImage||""} onChange={e=>setWelcomeConfig((x:any)=>({...x,goodbyeImage:e.target.value}))}/></label>{welcomeConfig.goodbyeImage && <img src={welcomeConfig.goodbyeImage} alt="Prévia da imagem de despedida" loading="lazy" style={{display:"block",width:"100%",maxHeight:260,objectFit:"contain",borderRadius:10,background:"#111"}} onError={e=>{e.currentTarget.style.opacity="0.35"}} onLoad={e=>{e.currentTarget.style.opacity="1"}}/>}
                   <label className="field-label">Apagar automaticamente<select  value={String(welcomeConfig.goodbyeDeleteAfterSeconds||0)} onChange={e=>setWelcomeConfig((x:any)=>({...x,goodbyeDeleteAfterSeconds:Number(e.target.value)}))}><option value="0">Nunca</option><option value="60">1 minuto</option><option value="300">5 minutos</option><option value="900">15 minutos</option><option value="3600">1 hora</option><option value="86400">24 horas</option></select></label>
-                  <button className="primary-btn" disabled={busy} onClick={()=>void saveWelcomeConfig(welcomeConfig)}>Salvar mensagens</button>
+                  <button className="primary-btn" disabled={!welcomeConfig.enabled || (busy)} onClick={()=>void saveWelcomeConfig(welcomeConfig)}>Salvar mensagens</button>
                 </div>
               </>}
             </>
@@ -2284,17 +2284,17 @@ function App() {
               {!selected ? <Empty title="Selecione um servidor" detail="Escolha um servidor para configurar a proteção." /> : <div className="content-card">
                 <div className="security-master"><div><h3>Ativar proteção de cargo</h3><p className="card-help">Membros com o cargo protegido não podem ser banidos por pessoas sem o cargo autorizado. O dono do servidor mantém o controle total.</p></div><Toggle checked={antiBanSettings.enabled} onChange={value => void saveAntiBan({ ...antiBanSettings, enabled: value })} /></div>
                 <label className="field-label">Cargo protegido
-                  <select  value={antiBanSettings.protectedRoleId || ""} onChange={event => setAntiBanSettings(current => ({ ...current, protectedRoleId: event.target.value || null }))}>
+                  <select disabled={!antiBanSettings.enabled}  value={antiBanSettings.protectedRoleId || ""} onChange={event => setAntiBanSettings(current => ({ ...current, protectedRoleId: event.target.value || null }))}>
                     <option value="">Selecione o cargo protegido</option>{antiBanRoles.map(role => <option key={role.id} value={role.id}>{role.name}</option>)}
                   </select>
                 </label>
                 <label className="field-label">Único cargo autorizado a banir quem tem o cargo protegido
-                  <select  value={antiBanSettings.authorizedRoleId || ""} onChange={event => setAntiBanSettings(current => ({ ...current, authorizedRoleId: event.target.value || null }))}>
+                  <select disabled={!antiBanSettings.enabled}  value={antiBanSettings.authorizedRoleId || ""} onChange={event => setAntiBanSettings(current => ({ ...current, authorizedRoleId: event.target.value || null }))}>
                     <option value="">Selecione o cargo autorizado</option>{antiBanRoles.map(role => <option key={role.id} value={role.id}>{role.name}</option>)}
                   </select>
                 </label>
                 <p className="card-help">O dono do servidor continua com controle total. O Gojo precisa ter Gerenciar Cargos e ficar acima do cargo protegido.</p>
-                <button className="primary-btn" disabled={busy} onClick={() => void saveAntiBan(antiBanSettings)}>Salvar proteção</button>
+                <button className="primary-btn" disabled={!antiBanSettings.enabled || (busy)} onClick={() => void saveAntiBan(antiBanSettings)}>Salvar proteção</button>
               </div>}
             </>
           )}
@@ -2311,13 +2311,13 @@ function App() {
                     <h3>Configuração automática</h3>
                     <p className="card-help">A criação acontece somente neste servidor, após você clicar. No modo Fórum, o Gojo cria um fórum central e mantém uma única postagem por categoria (8 no total), atualizando essas postagens em vez de abrir uma nova a cada evento.</p>
                     <label className="field-label">Formato dos canais criados
-                      <select value={logsConfig?.channelMode || "normal"} disabled={busy || Boolean(logsConfig?.categoryId)} onChange={event => setLogsConfig(current => current ? { ...current, channelMode: event.target.value as "normal" | "forum" } : { enabled: false, categoryId: null, channelMode: event.target.value as "normal" | "forum", channels: {}, enabledTypes: {}, accessRoleIds: [], ignoredChannels: [], retentionDays: 30 })}>
+                      <select value={logsConfig?.channelMode || "normal"} disabled={!logsConfig?.enabled || (busy || Boolean(logsConfig?.categoryId))} onChange={event => setLogsConfig(current => current ? { ...current, channelMode: event.target.value as "normal" | "forum" } : { enabled: false, categoryId: null, channelMode: event.target.value as "normal" | "forum", channels: {}, enabledTypes: {}, accessRoleIds: [], ignoredChannels: [], retentionDays: 30 })}>
                         <option value="normal">Canal normal (texto)</option>
                         <option value="forum">Fórum (uma postagem fixa por categoria)</option>
                       </select>
                       <small>Escolha o formato antes de criar. Depois que a estrutura existir, o formato fica bloqueado para evitar recriações acidentais.</small>
                     </label>
-                    <button className="primary-btn" disabled={busy || Boolean(logsConfig?.categoryId)} onClick={() => void setupLogs()}>{busy ? "Configurando..." : logsConfig?.categoryId ? "Recriar / sincronizar canais" : "Criar central completa de logs"}</button>
+                    <button className="primary-btn" disabled={!logsConfig?.enabled || (busy || Boolean(logsConfig?.categoryId))} onClick={() => void setupLogs()}>{busy ? "Configurando..." : logsConfig?.categoryId ? "Recriar / sincronizar canais" : "Criar central completa de logs"}</button>
                     {logsConfig?.categoryId && <small>Estrutura existente. Para evitar duplicações, a criação não pode ser executada novamente por este botão. Você pode ajustar os canais e os tipos de registro abaixo.</small>}
                   </div>
                   {logsConfig?.categoryId && (
@@ -2325,29 +2325,29 @@ function App() {
                       <div className="security-master"><div><h3>Sistema de logs</h3><p className="card-help">Desative a central inteira ou controle cada categoria separadamente. Os canais não são apagados ao desligar.</p></div><Toggle checked={logsConfig.enabled} onChange={value => void saveLogs({ ...logsConfig, enabled: value })} /></div>
                       <div className="security-fields">
                         {([["messages","Mensagens"],["members","Membros"],["moderation","Moderação"],["server","Servidor"],["voice","Voz"],["security","Segurança"],["economy","Economia"],["tickets","Tickets"]] as const).map(([key,label]) => (
-                          <div className="security-master" key={key}><span>{label}</span><Toggle checked={logsConfig.enabledTypes?.[key] !== false}  onChange={value => void saveLogs({ ...logsConfig, enabledTypes: { ...logsConfig.enabledTypes, [key]: value } })} /></div>
+                          <div className="security-master" key={key}><span>{label}</span><Toggle disabled={!logsConfig?.enabled} checked={logsConfig.enabledTypes?.[key] !== false}  onChange={value => void saveLogs({ ...logsConfig, enabledTypes: { ...logsConfig.enabledTypes, [key]: value } })} /></div>
                         ))}
 
                         {([["messages","Canal de mensagens"],["members","Canal de membros"],["moderation","Canal de moderação"],["server","Canal do servidor"],["voice","Canal de voz"],["security","Canal de segurança"],["economy","Canal de economia"],["tickets","Canal de tickets"]] as const).map(([key,label]) => (
                           <label className="field-label" key={key}>{label}
-                            <select disabled={logsConfig.enabledTypes?.[key] === false} value={logsConfig.channels?.[key] || ""} onChange={event => void saveLogs({ ...logsConfig, channels: { ...logsConfig.channels, [key]: event.target.value || null } })}>
+                            <select disabled={!logsConfig?.enabled || (logsConfig.enabledTypes?.[key] === false)} value={logsConfig.channels?.[key] || ""} onChange={event => void saveLogs({ ...logsConfig, channels: { ...logsConfig.channels, [key]: event.target.value || null } })}>
                               <option value="">Sem canal definido</option>{automationChannels.map(channel => <option key={channel.id} value={channel.id}>{channel.isForum ? "Fórum · " : "#"}{channel.name}</option>)}
                             </select>
                           </label>
                         ))}
                         <label className="field-label">Cargos que podem visualizar os logs
-                          <select multiple  value={logsConfig.accessRoleIds || []} onChange={event => void saveLogs({ ...logsConfig, accessRoleIds: Array.from(event.target.selectedOptions, option => option.value) })}>
+                          <select disabled={!logsConfig?.enabled} multiple  value={logsConfig.accessRoleIds || []} onChange={event => void saveLogs({ ...logsConfig, accessRoleIds: Array.from(event.target.selectedOptions, option => option.value) })}>
                             {automationRoles.map(role => <option key={role.id} value={role.id}>@{role.name}</option>)}
                           </select>
                         </label>
                         <label className="field-label">Canais ignorados pela central de logs
-                          <select multiple  value={logsConfig.ignoredChannels || []} onChange={event => void saveLogs({ ...logsConfig, ignoredChannels: Array.from(event.target.selectedOptions, option => option.value) })}>
+                          <select disabled={!logsConfig?.enabled} multiple  value={logsConfig.ignoredChannels || []} onChange={event => void saveLogs({ ...logsConfig, ignoredChannels: Array.from(event.target.selectedOptions, option => option.value) })}>
                             {automationChannels.map(channel => <option key={channel.id} value={channel.id}>#{channel.name}</option>)}
                           </select>
                           <small>Eventos originados nos canais selecionados não serão publicados na central de logs.</small>
                         </label>
                         <label className="field-label">Retenção do histórico
-                          <select  value={logsConfig.retentionDays || 30} onChange={event => void saveLogs({ ...logsConfig, retentionDays: Number(event.target.value) })}>
+                          <select disabled={!logsConfig?.enabled}  value={logsConfig.retentionDays || 30} onChange={event => void saveLogs({ ...logsConfig, retentionDays: Number(event.target.value) })}>
                             <option value={7}>7 dias</option><option value={30}>30 dias</option><option value={90}>90 dias</option><option value={180}>180 dias</option><option value={365}>365 dias</option>
                           </select>
                         </label>
@@ -2356,7 +2356,7 @@ function App() {
                   )}
                   <div className="section-heading"><div><h2>Username Sniper</h2><p>Monitora alterações de username nos servidores em que o módulo está ativado e publica cada mudança com ideias de nomes alternativos. As sugestões não confirmam disponibilidade.</p></div><span className="plan-pill">{sniperAvailable ? "VIP" : "BLOQUEADO"}</span></div>
                   <div className="content-card">
-                    <div className="security-master"><div><h3>Monitoramento automático de usernames</h3><p className="card-help">{sniperAvailable ? "Ao ativar, o Gojo cria o fórum automaticamente. O Gojo observa mudanças nos servidores onde este módulo está ativado e publica o nome anterior, o novo nome e sugestões de variações. As sugestões não verificam disponibilidade nem reivindicam nomes." : "Este recurso exige VIP ativo neste servidor."}</p></div><Toggle checked={sniperConfig.enabled} disabled={!sniperAvailable || busy} onChange={value => void toggleSniper(value)} /></div>
+                    <div className="security-master"><div><h3>Monitoramento automático de usernames</h3><p className="card-help">{sniperAvailable ? "Ao ativar, o Gojo cria o fórum automaticamente. O Gojo observa mudanças nos servidores onde este módulo está ativado e publica o nome anterior, o novo nome e sugestões de variações. As sugestões não verificam disponibilidade nem reivindicam nomes." : "Este recurso exige VIP ativo neste servidor."}</p></div><Toggle checked={sniperConfig.enabled} disabled={!logsConfig?.enabled || (!sniperAvailable || busy)} onChange={value => void toggleSniper(value)} /></div>
                     {sniperConfig.forumId && <small>Fórum criado: <code>{sniperConfig.forumId}</code></small>}
                   </div>
                 </>
@@ -2384,32 +2384,32 @@ function App() {
               <div className="section-heading"><div><h2>Verificação do servidor</h2><p>Configure o painel que entrega o cargo de verificado após a confirmação por código enviado na DM.</p></div></div>
               {!selected ? <Empty title="Selecione um servidor" detail="Escolha um servidor para configurar a verificação." /> : <>
                 <div className="content-card"><div className="security-master"><div><h3>Sistema de verificação</h3><p className="card-help">O usuário recebe um código por DM, responde às perguntas e aguarda a equipe.</p></div><Toggle checked={Boolean(verificationConfig.enabled)} disabled={busy} onChange={value=>void saveVerificationConfig({...verificationConfig,enabled:value})}/></div>
-                  <label className="field-label">Formato do painel<select disabled={busy} value={verificationConfig.format||"v2"} onChange={e=>void saveVerificationConfig({...verificationConfig,format:e.target.value})}><option value="embed">Embed tradicional</option><option value="v2">Discord Components V2</option></select></label>
-                  <label className="field-label">Canal do painel<select disabled={busy} value={verificationConfig.channelId||""} onChange={e=>void saveVerificationConfig({...verificationConfig,channelId:e.target.value||null})}><option value="">Selecione o canal</option>{verificationOptions.channels.map(ch=><option key={ch.id} value={ch.id}>#{ch.name}</option>)}</select></label>
-                  <label className="field-label">Cargo entregue somente após aprovação<select disabled={busy} value={verificationConfig.verifiedRoleId||""} onChange={e=>void saveVerificationConfig({...verificationConfig,verifiedRoleId:e.target.value||null})}><option value="">Selecione o cargo</option>{verificationOptions.roles.map(role=><option key={role.id} value={role.id}>@{role.name}</option>)}</select></label>
+                  <label className="field-label">Formato do painel<select disabled={!verificationConfig.enabled || (busy)} value={verificationConfig.format||"v2"} onChange={e=>void saveVerificationConfig({...verificationConfig,format:e.target.value})}><option value="embed">Embed tradicional</option><option value="v2">Discord Components V2</option></select></label>
+                  <label className="field-label">Canal do painel<select disabled={!verificationConfig.enabled || (busy)} value={verificationConfig.channelId||""} onChange={e=>void saveVerificationConfig({...verificationConfig,channelId:e.target.value||null})}><option value="">Selecione o canal</option>{verificationOptions.channels.map(ch=><option key={ch.id} value={ch.id}>#{ch.name}</option>)}</select></label>
+                  <label className="field-label">Cargo entregue somente após aprovação<select disabled={!verificationConfig.enabled || (busy)} value={verificationConfig.verifiedRoleId||""} onChange={e=>void saveVerificationConfig({...verificationConfig,verifiedRoleId:e.target.value||null})}><option value="">Selecione o cargo</option>{verificationOptions.roles.map(role=><option key={role.id} value={role.id}>@{role.name}</option>)}</select></label>
                 </div>
                 <div className="content-card"><h3>Logs da verificação</h3>
-                  <label className="field-label">Solicitações pendentes<select disabled={busy} value={verificationConfig.pendingLogChannelId||""} onChange={e=>void saveVerificationConfig({...verificationConfig,pendingLogChannelId:e.target.value||null})}><option value="">Não publicar fila</option>{verificationOptions.channels.map(ch=><option key={ch.id} value={ch.id}>#{ch.name}</option>)}</select></label>
-                  <label className="field-label">Verificações aceitas<select disabled={busy} value={verificationConfig.acceptedLogChannelId||verificationConfig.logChannelId||""} onChange={e=>void saveVerificationConfig({...verificationConfig,acceptedLogChannelId:e.target.value||null,logChannelId:null})}><option value="">Não registrar</option>{verificationOptions.channels.map(ch=><option key={ch.id} value={ch.id}>#{ch.name}</option>)}</select></label>
-                  <label className="field-label">Verificações recusadas<select disabled={busy} value={verificationConfig.rejectedLogChannelId||""} onChange={e=>void saveVerificationConfig({...verificationConfig,rejectedLogChannelId:e.target.value||null})}><option value="">Não registrar</option>{verificationOptions.channels.map(ch=><option key={ch.id} value={ch.id}>#{ch.name}</option>)}</select></label>
-                  <div className="field-label">Cargos autorizados a analisar <small>Marque todos os cargos que podem aprovar ou recusar solicitações.</small><div className="verification-role-list">{verificationOptions.roles.map(role=><label className="verification-role-option" key={role.id}><input type="checkbox" disabled={busy} checked={(verificationConfig.reviewRoleIds||[]).includes(role.id)} onChange={e=>void saveVerificationConfig({...verificationConfig,reviewRoleIds:e.target.checked?Array.from(new Set([...(verificationConfig.reviewRoleIds||[]),role.id])):(verificationConfig.reviewRoleIds||[]).filter((id:string)=>id!==role.id)})}/><span>@{role.name}</span></label>)}</div>{verificationOptions.roles.length===0&&<small>Nenhum cargo disponível. Atualize a lista ou confira as permissões do Gojo.</small>}</div>
+                  <label className="field-label">Solicitações pendentes<select disabled={!verificationConfig.enabled || (busy)} value={verificationConfig.pendingLogChannelId||""} onChange={e=>void saveVerificationConfig({...verificationConfig,pendingLogChannelId:e.target.value||null})}><option value="">Não publicar fila</option>{verificationOptions.channels.map(ch=><option key={ch.id} value={ch.id}>#{ch.name}</option>)}</select></label>
+                  <label className="field-label">Verificações aceitas<select disabled={!verificationConfig.enabled || (busy)} value={verificationConfig.acceptedLogChannelId||verificationConfig.logChannelId||""} onChange={e=>void saveVerificationConfig({...verificationConfig,acceptedLogChannelId:e.target.value||null,logChannelId:null})}><option value="">Não registrar</option>{verificationOptions.channels.map(ch=><option key={ch.id} value={ch.id}>#{ch.name}</option>)}</select></label>
+                  <label className="field-label">Verificações recusadas<select disabled={!verificationConfig.enabled || (busy)} value={verificationConfig.rejectedLogChannelId||""} onChange={e=>void saveVerificationConfig({...verificationConfig,rejectedLogChannelId:e.target.value||null})}><option value="">Não registrar</option>{verificationOptions.channels.map(ch=><option key={ch.id} value={ch.id}>#{ch.name}</option>)}</select></label>
+                  <div className="field-label">Cargos autorizados a analisar <small>Marque todos os cargos que podem aprovar ou recusar solicitações.</small><div className="verification-role-list">{verificationOptions.roles.map(role=><label className="verification-role-option" key={role.id}><input type="checkbox" disabled={!verificationConfig.enabled || (busy)} checked={(verificationConfig.reviewRoleIds||[]).includes(role.id)} onChange={e=>void saveVerificationConfig({...verificationConfig,reviewRoleIds:e.target.checked?Array.from(new Set([...(verificationConfig.reviewRoleIds||[]),role.id])):(verificationConfig.reviewRoleIds||[]).filter((id:string)=>id!==role.id)})}/><span>@{role.name}</span></label>)}</div>{verificationOptions.roles.length===0&&<small>Nenhum cargo disponível. Atualize a lista ou confira as permissões do Gojo.</small>}</div>
                   <p className="card-help">Administradores e membros com Gerenciar Servidor também podem analisar solicitações.</p>
                 </div>
                 <div className="content-card"><h3>Ação quando a equipe recusar</h3>
-                  <label className="field-label">Ação<select value={verificationConfig.rejectAction||"none"} onChange={e=>setVerificationConfig((x:any)=>({...x,rejectAction:e.target.value}))}><option value="none">Somente recusar, sem cargo</option><option value="kick">Expulsar do servidor (Kick)</option><option value="ban">Banir do servidor (Ban)</option></select></label>
-                  <label className="field-label">Motivo da recusa<input value={verificationConfig.rejectReason||""} maxLength={500} onChange={e=>setVerificationConfig((x:any)=>({...x,rejectReason:e.target.value}))}/></label>
+                  <label className="field-label">Ação<select disabled={!verificationConfig.enabled} value={verificationConfig.rejectAction||"none"} onChange={e=>setVerificationConfig((x:any)=>({...x,rejectAction:e.target.value}))}><option value="none">Somente recusar, sem cargo</option><option value="kick">Expulsar do servidor (Kick)</option><option value="ban">Banir do servidor (Ban)</option></select></label>
+                  <label className="field-label">Motivo da recusa<input disabled={!verificationConfig.enabled} value={verificationConfig.rejectReason||""} maxLength={500} onChange={e=>setVerificationConfig((x:any)=>({...x,rejectReason:e.target.value}))}/></label>
                 </div>
                 <div className="content-card"><h3>Aparência do painel e botão</h3>
-                  <label className="field-label">Título<input value={verificationConfig.title||""} maxLength={100} onChange={e=>setVerificationConfig((x:any)=>({...x,title:e.target.value}))}/></label>
-                  <label className="field-label">Descrição<textarea value={verificationConfig.description||""} maxLength={2000} onChange={e=>setVerificationConfig((x:any)=>({...x,description:e.target.value}))}/></label>
-                  <label className="field-label">Imagem HTTPS (opcional)<input value={verificationConfig.image||""} placeholder="https://..." onChange={e=>setVerificationConfig((x:any)=>({...x,image:e.target.value}))}/></label>
+                  <label className="field-label">Título<input disabled={!verificationConfig.enabled} value={verificationConfig.title||""} maxLength={100} onChange={e=>setVerificationConfig((x:any)=>({...x,title:e.target.value}))}/></label>
+                  <label className="field-label">Descrição<textarea disabled={!verificationConfig.enabled} value={verificationConfig.description||""} maxLength={2000} onChange={e=>setVerificationConfig((x:any)=>({...x,description:e.target.value}))}/></label>
+                  <label className="field-label">Imagem HTTPS (opcional)<input disabled={!verificationConfig.enabled} value={verificationConfig.image||""} placeholder="https://..." onChange={e=>setVerificationConfig((x:any)=>({...x,image:e.target.value}))}/></label>
                   <label className="field-label">Nome do botão<input value={verificationConfig.buttonLabel||"Iniciar verificação"} maxLength={80} onChange={e=>setVerificationConfig((x:any)=>({...x,buttonLabel:e.target.value}))}/></label>
                   <label className="field-label">Emoji do botão<input value={verificationConfig.buttonEmoji||""} maxLength={100} placeholder="Emoji Unicode ou emoji personalizado do servidor" onChange={e=>setVerificationConfig((x:any)=>({...x,buttonEmoji:e.target.value}))}/></label>
                   <label className="field-label">Cor do botão<select value={verificationConfig.buttonStyle||"primary"} onChange={e=>setVerificationConfig((x:any)=>({...x,buttonStyle:e.target.value}))}><option value="primary">Azul</option><option value="secondary">Cinza</option><option value="success">Verde</option><option value="danger">Vermelho</option></select></label>
                   <label className="field-label">Mensagem após aprovação<input value={verificationConfig.successMessage||""} maxLength={500} onChange={e=>setVerificationConfig((x:any)=>({...x,successMessage:e.target.value}))}/></label>
-                  <div className="security-savebar"><span>Configurações salvas no servidor pelo Gojo.</span><button className="primary-btn" disabled={busy} onClick={()=>void saveVerificationConfig(verificationConfig)}><Check size={16}/>{busy?"Salvando...":"Salvar configuração"}</button></div>
+                  <div className="security-savebar"><span>Configurações salvas no servidor pelo Gojo.</span><button className="primary-btn" disabled={!verificationConfig.enabled || (busy)} onClick={()=>void saveVerificationConfig(verificationConfig)}><Check size={16}/>{busy?"Salvando...":"Salvar configuração"}</button></div>
                 </div>
-                <div className="content-card"><h3>Publicar painel</h3><p className="card-help">O Gojo enviará o painel com o botão de iniciar verificação para o canal selecionado. Publicar exige canal e cargo configurados.</p><button className="primary-btn" disabled={busy||!verificationConfig.channelId||!verificationConfig.verifiedRoleId} onClick={()=>void publishVerificationPanel()}>{busy?"Publicando...":"Publicar painel no Discord"}</button></div>
+                <div className="content-card"><h3>Publicar painel</h3><p className="card-help">O Gojo enviará o painel com o botão de iniciar verificação para o canal selecionado. Publicar exige canal e cargo configurados.</p><button className="primary-btn" disabled={!verificationConfig.enabled || (busy||!verificationConfig.channelId||!verificationConfig.verifiedRoleId)} onClick={()=>void publishVerificationPanel()}>{busy?"Publicando...":"Publicar painel no Discord"}</button></div>
               </>}
             </>
           )}
@@ -2422,7 +2422,7 @@ function App() {
                     <h3>Gerenciamento geral</h3>
                     <p className="card-help">Tickets abertos: <strong>{Object.values(ticketSettings.records || {}).filter(record => ["open", "creating"].includes(String(record.status || "").toLowerCase())).length}</strong>. Use esta ação para encerrar todos os atendimentos de uma vez.</p>
                   </div>
-                  <button type="button" className="danger-btn" disabled={busy || !Object.values(ticketSettings.records || {}).some(record => ["open", "creating"].includes(String(record.status || "").toLowerCase()))} onClick={() => void closeAllTickets()}>{busy ? "Processando..." : "Fechar todos os tickets"}</button>
+                  <button type="button" className="danger-btn" disabled={!ticketSettings.enabled || (busy || !Object.values(ticketSettings.records || {)}).some(record => ["open", "creating"].includes(String(record.status || "").toLowerCase()))} onClick={() => void closeAllTickets()}>{busy ? "Processando..." : "Fechar todos os tickets"}</button>
                 </div>
               </div>
               <div className="content-card">
@@ -2431,19 +2431,19 @@ function App() {
               <div className="content-card">
                 <h3>Onde criar os tickets</h3>
                 <label className="field-label">Formato de criação
-                  <select value={ticketSettings.creationMode} onChange={event => setTicketSettings(current => ({ ...current, creationMode: event.target.value as "channel" | "thread" }))}>
+                  <select disabled={!ticketSettings.enabled} value={ticketSettings.creationMode} onChange={event => setTicketSettings(current => ({ ...current, creationMode: event.target.value as "channel" | "thread" }))}>
                     <option value="channel">Canal privado</option><option value="thread">Tópico privado</option>
                   </select>
                 </label>
                 {ticketSettings.creationMode === "channel" ? (
                   <label className="field-label">Categoria para os canais
-                    <select value={ticketSettings.categoryId || ""} onChange={event => setTicketSettings(current => ({ ...current, categoryId: event.target.value || null }))}>
+                    <select disabled={!ticketSettings.enabled} value={ticketSettings.categoryId || ""} onChange={event => setTicketSettings(current => ({ ...current, categoryId: event.target.value || null }))}>
                       <option value="">Sem categoria</option>{ticketOptions.categories.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
                     </select>
                   </label>
                 ) : (
                   <label className="field-label">Canal onde os tópicos privados serão criados
-                    <select value={ticketSettings.parentChannelId || ""} onChange={event => setTicketSettings(current => ({ ...current, parentChannelId: event.target.value || null }))}>
+                    <select disabled={!ticketSettings.enabled} value={ticketSettings.parentChannelId || ""} onChange={event => setTicketSettings(current => ({ ...current, parentChannelId: event.target.value || null }))}>
                       <option value="">Selecione um canal de texto</option>{ticketOptions.channels.map(item => <option key={item.id} value={item.id}>#{item.name}</option>)}
                     </select>
                   </label>
@@ -2455,25 +2455,25 @@ function App() {
                 <h3>Montar painel de atendimento</h3>
                 <p className="card-help">Edite o título, a descrição, o texto do menu e cada opção. Depois salve e publique no canal escolhido.</p>
                 <label className="field-label">ID do painel
-                  <input value={ticketPanelId} maxLength={30} onChange={event => { setTicketPanelId(event.target.value.replace(/[^a-zA-Z0-9_-]/g, "")); setTicketPanelExists(Boolean((ticketSettings as any).panels?.[event.target.value])); }} />
+                  <input disabled={!ticketSettings.enabled} value={ticketPanelId} maxLength={30} onChange={event => { setTicketPanelId(event.target.value.replace(/[^a-zA-Z0-9_-]/g, "")); setTicketPanelExists(Boolean((ticketSettings as any).panels?.[event.target.value])); }} />
                 </label>
                 <label className="field-label">Nome interno
-                  <input value={ticketPanel.name} maxLength={80} onChange={event => setTicketPanel(current => ({ ...current, name: event.target.value }))} />
+                  <input disabled={!ticketSettings.enabled} value={ticketPanel.name} maxLength={80} onChange={event => setTicketPanel(current => ({ ...current, name: event.target.value }))} />
                 </label>
                 <label className="field-label">Título exibido
-                  <input value={ticketPanel.title} maxLength={256} onChange={event => setTicketPanel(current => ({ ...current, title: event.target.value }))} />
+                  <input disabled={!ticketSettings.enabled} value={ticketPanel.title} maxLength={256} onChange={event => setTicketPanel(current => ({ ...current, title: event.target.value }))} />
                 </label>
                 <label className="field-label">Descrição do painel
-                  <textarea rows={4} value={ticketPanel.description} maxLength={4000} onChange={event => setTicketPanel(current => ({ ...current, description: event.target.value }))} />
+                  <textarea disabled={!ticketSettings.enabled} rows={4} value={ticketPanel.description} maxLength={4000} onChange={event => setTicketPanel(current => ({ ...current, description: event.target.value }))} />
                 </label>
                 <label className="field-label">Imagem do painel (URL HTTPS)
-                  <input type="url" value={ticketPanel.image || ""} placeholder="https://exemplo.com/imagem.png" onChange={event => setTicketPanel(current => ({ ...current, image: event.target.value.trim() || null }))} />
+                  <input disabled={!ticketSettings.enabled} type="url" value={ticketPanel.image || ""} placeholder="https://exemplo.com/imagem.png" onChange={event => setTicketPanel(current => ({ ...current, image: event.target.value.trim() || null }))} />
                 </label>
                 {ticketPanel.image && (
                   <div className="content-card">
                     <div className="security-master">
                       <div><h4>Prévia da imagem</h4><p className="card-help">Esta imagem será exibida no painel publicado no Discord.</p></div>
-                      <button type="button" className="ghost-btn" onClick={() => setTicketPanel(current => ({ ...current, image: null }))}>Remover imagem</button>
+                      <button disabled={!ticketSettings.enabled} type="button" className="ghost-btn" onClick={() => setTicketPanel(current => ({ ...current, image: null }))}>Remover imagem</button>
                     </div>
                     <img src={ticketPanel.image} alt="Prévia da imagem do painel de tickets" style={{ display: "block", width: "100%", maxHeight: 320, objectFit: "contain", borderRadius: 12, background: "#111" }} onError={event => { event.currentTarget.style.opacity = "0.35"; }} onLoad={event => { event.currentTarget.style.opacity = "1"; }} />
                   </div>
@@ -2481,62 +2481,62 @@ function App() {
                 <div className="content-card">
                   <div className="button-row">
                     <div><h3>Botões normais</h3><p className="card-help">Adicione botões clicáveis abaixo do painel. Cada botão abre um ticket com o assunto configurado.</p></div>
-                    <button type="button" className="ghost-btn" disabled={ticketPanel.buttons.length >= 25} onClick={() => setTicketPanel(current => ({ ...current, buttons: [...current.buttons, { id: "botao_" + Date.now(), label: "Novo atendimento", value: "assunto_" + Date.now(), emoji: "🎫", style: "primary" }] }))}>+ Adicionar botão</button>
+                    <button type="button" className="ghost-btn" disabled={!ticketSettings.enabled || (ticketPanel.buttons.length >= 25)} onClick={() => setTicketPanel(current => ({ ...current, buttons: [...current.buttons, { id: "botao_" + Date.now(), label: "Novo atendimento", value: "assunto_" + Date.now(), emoji: "🎫", style: "primary" }] }))}>+ Adicionar botão</button>
                   </div>
                   {ticketPanel.buttons.length === 0 ? <p className="card-help">Nenhum botão normal adicionado.</p> : ticketPanel.buttons.map((button, buttonIndex) => <div className="content-card" key={button.id}>
-                    <div className="button-row"><strong>Botão {buttonIndex + 1}</strong><button type="button" className="ghost-btn" onClick={() => setTicketPanel(current => ({ ...current, buttons: current.buttons.filter(item => item.id !== button.id) }))}>Remover botão</button></div>
-                    <label className="field-label">Texto do botão<input value={button.label} maxLength={80} onChange={event => setTicketPanel(current => ({ ...current, buttons: current.buttons.map(item => item.id === button.id ? { ...item, label: event.target.value } : item) }))} /></label>
-                    <label className="field-label">Assunto que abrirá<input value={button.value} maxLength={100} onChange={event => setTicketPanel(current => ({ ...current, buttons: current.buttons.map(item => item.id === button.id ? { ...item, value: event.target.value } : item) }))} /></label>
-                    <label className="field-label">Emoji<input value={button.emoji} maxLength={100} onChange={event => setTicketPanel(current => ({ ...current, buttons: current.buttons.map(item => item.id === button.id ? { ...item, emoji: event.target.value } : item) }))} placeholder="🎫 ou emoji personalizado" /></label>
+                    <div className="button-row"><strong>Botão {buttonIndex + 1}</strong><button disabled={!ticketSettings.enabled} type="button" className="ghost-btn" onClick={() => setTicketPanel(current => ({ ...current, buttons: current.buttons.filter(item => item.id !== button.id) }))}>Remover botão</button></div>
+                    <label className="field-label">Texto do botão<input disabled={!ticketSettings.enabled} value={button.label} maxLength={80} onChange={event => setTicketPanel(current => ({ ...current, buttons: current.buttons.map(item => item.id === button.id ? { ...item, label: event.target.value } : item) }))} /></label>
+                    <label className="field-label">Assunto que abrirá<input disabled={!ticketSettings.enabled} value={button.value} maxLength={100} onChange={event => setTicketPanel(current => ({ ...current, buttons: current.buttons.map(item => item.id === button.id ? { ...item, value: event.target.value } : item) }))} /></label>
+                    <label className="field-label">Emoji<input disabled={!ticketSettings.enabled} value={button.emoji} maxLength={100} onChange={event => setTicketPanel(current => ({ ...current, buttons: current.buttons.map(item => item.id === button.id ? { ...item, emoji: event.target.value } : item) }))} placeholder="🎫 ou emoji personalizado" /></label>
                     <label className="field-label">Estilo do botão<select value={button.style} onChange={event => setTicketPanel(current => ({ ...current, buttons: current.buttons.map(item => item.id === button.id ? { ...item, style: event.target.value as typeof item.style } : item) }))}><option value="primary">Azul</option><option value="secondary">Cinza</option><option value="success">Verde</option><option value="danger">Vermelho</option></select></label>
                   </div>)}
                 </div>
                 <div className="button-row">
-                  <button type="button" className="ghost-btn" disabled={ticketPanel.menus.length >= 5} onClick={() => setTicketPanel(current => ({ ...current, menus: [...current.menus, { id: "menu_" + Date.now(), placeholder: "Selecione uma opção", options: [{ label: "Novo atendimento", description: "Abrir um atendimento.", value: "opcao_" + Date.now(), emoji: "🎫" }] }] }))}>+ Adicionar select menu</button>
+                  <button type="button" className="ghost-btn" disabled={!ticketSettings.enabled || (ticketPanel.menus.length >= 5)} onClick={() => setTicketPanel(current => ({ ...current, menus: [...current.menus, { id: "menu_" + Date.now(), placeholder: "Selecione uma opção", options: [{ label: "Novo atendimento", description: "Abrir um atendimento.", value: "opcao_" + Date.now(), emoji: "🎫" }] }] }))}>+ Adicionar select menu</button>
                 </div>
                 {ticketPanel.menus.map((menu, menuIndex) => <div className="content-card" key={menu.id}>
                   <div className="button-row">
                     <strong>Select menu {menuIndex + 1}</strong>
-                    <button type="button" className="ghost-btn" onClick={() => setTicketPanel(current => ({ ...current, menus: current.menus.filter((_, index) => index !== menuIndex) }))}>Remover select menu</button>
+                    <button disabled={!ticketSettings.enabled} type="button" className="ghost-btn" onClick={() => setTicketPanel(current => ({ ...current, menus: current.menus.filter((_, index) => index !== menuIndex) }))}>Remover select menu</button>
                   </div>
                   <label className="field-label">Texto do seletor
                     <input value={menu.placeholder} maxLength={150} onChange={event => setTicketPanel(current => ({ ...current, menus: current.menus.map((item, index) => index === menuIndex ? { ...item, placeholder: event.target.value } : item) }))} />
                   </label>
                   <div className="button-row">
-                    <button type="button" className="ghost-btn" disabled={menu.options.length >= 25} onClick={() => setTicketPanel(current => ({ ...current, menus: current.menus.map((item, index) => index === menuIndex ? { ...item, options: [...item.options, { label: "Nova opção", description: "Descreva este atendimento.", value: `opcao_${Date.now()}`, emoji: "🎫" }] } : item) }))}>Adicionar opção</button>
+                    <button type="button" className="ghost-btn" disabled={!ticketSettings.enabled || (menu.options.length >= 25)} onClick={() => setTicketPanel(current => ({ ...current, menus: current.menus.map((item, index) => index === menuIndex ? { ...item, options: [...item.options, { label: "Nova opção", description: "Descreva este atendimento.", value: `opcao_${Date.now()}`, emoji: "🎫" }] } : item) }))}>Adicionar opção</button>
                   </div>
                   {menu.options.map((option, optionIndex) => <div className="content-card" key={option.value}>
                     <div className="button-row">
                       <h4>Opção {optionIndex + 1}</h4>
-                      <button type="button" className="ghost-btn" disabled={menu.options.length <= 1} onClick={() => setTicketPanel(current => ({ ...current, menus: current.menus.map((item, index) => index === menuIndex ? { ...item, options: item.options.filter((_, oi) => oi !== optionIndex) } : item) }))}>Remover opção</button>
+                      <button type="button" className="ghost-btn" disabled={!ticketSettings.enabled || (menu.options.length <= 1)} onClick={() => setTicketPanel(current => ({ ...current, menus: current.menus.map((item, index) => index === menuIndex ? { ...item, options: item.options.filter((_, oi) => oi !== optionIndex) } : item) }))}>Remover opção</button>
                     </div>
                     <label className="field-label">Nome do botão/opção
-                      <input value={option.label} maxLength={100} onChange={event => setTicketPanel(current => ({ ...current, menus: current.menus.map((item, index) => index === menuIndex ? { ...item, options: item.options.map((opt, oi) => oi === optionIndex ? { ...opt, label: event.target.value } : opt) } : item) }))} />
+                      <input disabled={!ticketSettings.enabled} value={option.label} maxLength={100} onChange={event => setTicketPanel(current => ({ ...current, menus: current.menus.map((item, index) => index === menuIndex ? { ...item, options: item.options.map((opt, oi) => oi === optionIndex ? { ...opt, label: event.target.value } : opt) } : item) }))} />
                     </label>
                     <label className="field-label">Descrição da opção
-                      <input value={option.description} maxLength={100} onChange={event => setTicketPanel(current => ({ ...current, menus: current.menus.map((item, index) => index === menuIndex ? { ...item, options: item.options.map((opt, oi) => oi === optionIndex ? { ...opt, description: event.target.value } : opt) } : item) }))} />
+                      <input disabled={!ticketSettings.enabled} value={option.description} maxLength={100} onChange={event => setTicketPanel(current => ({ ...current, menus: current.menus.map((item, index) => index === menuIndex ? { ...item, options: item.options.map((opt, oi) => oi === optionIndex ? { ...opt, description: event.target.value } : opt) } : item) }))} />
                     </label>
                     <label className="field-label">Emoji (normal ou emoji personalizado do servidor)
-                      <input value={option.emoji} maxLength={100} onChange={event => setTicketPanel(current => ({ ...current, menus: current.menus.map((item, index) => index === menuIndex ? { ...item, options: item.options.map((opt, oi) => oi === optionIndex ? { ...opt, emoji: event.target.value } : opt) } : item) }))} />
+                      <input disabled={!ticketSettings.enabled} value={option.emoji} maxLength={100} onChange={event => setTicketPanel(current => ({ ...current, menus: current.menus.map((item, index) => index === menuIndex ? { ...item, options: item.options.map((opt, oi) => oi === optionIndex ? { ...opt, emoji: event.target.value } : opt) } : item) }))} />
                     </label>
                   </div>)}
                 </div>)}
                 <label className="field-label">Canal onde o painel será publicado
-                  <select value={ticketPanel.channelId || ""} onChange={event => setTicketPanel(current => ({ ...current, channelId: event.target.value || null }))}>
+                  <select disabled={!ticketSettings.enabled} value={ticketPanel.channelId || ""} onChange={event => setTicketPanel(current => ({ ...current, channelId: event.target.value || null }))}>
                     <option value="">Selecione um canal</option>{ticketOptions.channels.map(item => <option key={item.id} value={item.id}>#{item.name}</option>)}
                   </select>
                 </label>
                 <div className="button-row">
-                  <button className="ghost-btn" disabled={busy} onClick={() => void saveTicketPanel()}>Salvar painel</button>
-                  <button className="ghost-btn" disabled={busy || !ticketPanelExists} onClick={() => void deleteTicketPanel()}>Excluir painel</button>
-                  <button className="primary-btn" disabled={busy || !ticketSettings.enabled || !ticketPanel.channelId} onClick={() => void publishTicketPanel()}>{busy ? "Enviando..." : "Enviar painel no canal"}</button>
+                  <button className="ghost-btn" disabled={!ticketSettings.enabled || (busy)} onClick={() => void saveTicketPanel()}>Salvar painel</button>
+                  <button className="ghost-btn" disabled={!ticketSettings.enabled || (busy || !ticketPanelExists)} onClick={() => void deleteTicketPanel()}>Excluir painel</button>
+                  <button className="primary-btn" disabled={!ticketSettings.enabled || (busy || !ticketSettings.enabled || !ticketPanel.channelId)} onClick={() => void publishTicketPanel()}>{busy ? "Enviando..." : "Enviar painel no canal"}</button>
                 </div>
               </div>
               <div className="content-card">
                 <h3>Controles dentro do ticket</h3>
                 <p className="card-help">Escolha como a equipe vai gerenciar cada atendimento e personalize os emojis dos botões e do select menu.</p>
                 <label className="field-label">Modelo de gerenciamento
-                  <select value={ticketSettings.managementMode || "buttons"} onChange={event => setTicketSettings(current => ({ ...current, managementMode: event.target.value as "buttons" | "select" }))}>
+                  <select disabled={!ticketSettings.enabled} value={ticketSettings.managementMode || "buttons"} onChange={event => setTicketSettings(current => ({ ...current, managementMode: event.target.value as "buttons" | "select" }))}>
                     <option value="buttons">Botões individuais</option>
                     <option value="select">Menu de seleção</option>
                   </select>
@@ -2554,7 +2554,7 @@ function App() {
                   ] as const).map(([key, label]) => (
                     <div className="security-master" key={key}>
                       <div><strong>{label}</strong></div>
-                      <Toggle checked={ticketSettings.managementActions?.[key] !== false} onChange={value => setTicketSettings(current => ({ ...current, managementActions: { ...DEFAULT_TICKETS.managementActions, ...(current.managementActions || {}), [key]: value } }))} />
+                      <Toggle disabled={!ticketSettings.enabled} checked={ticketSettings.managementActions?.[key] !== false} onChange={value => setTicketSettings(current => ({ ...current, managementActions: { ...DEFAULT_TICKETS.managementActions, ...(current.managementActions || {}), [key]: value } }))} />
                     </div>
                   ))}
                 </div>
@@ -2564,20 +2564,20 @@ function App() {
                   ["rename", "Renomear"], ["assume", "Assumir atendimento"], ["release", "Liberar"], ["transfer", "Transferir"], ["add", "Adicionar membro"], ["remove", "Remover membro"], ["close", "Fechar ticket"]
                 ] as const).map(([key,label]) => (
                   <label className="field-label" key={key}>{label}
-                    <input value={ticketSettings.managementEmojis?.[key] || ""} maxLength={100} placeholder="Emoji normal ou personalizado do servidor" onChange={event => setTicketSettings(current => ({...current, managementEmojis: {...(DEFAULT_TICKETS.managementEmojis || {}), ...(current.managementEmojis || {}), [key]:event.target.value}}))} />
+                    <input disabled={!ticketSettings.enabled} value={ticketSettings.managementEmojis?.[key] || ""} maxLength={100} placeholder="Emoji normal ou personalizado do servidor" onChange={event => setTicketSettings(current => ({...current, managementEmojis: {...(DEFAULT_TICKETS.managementEmojis || {}), ...(current.managementEmojis || {}), [key]:event.target.value}}))} />
                   </label>
                 ))}
               </div>
               <div className="content-card">
                 <h3>Equipe e registros</h3>
                 <label className="field-label">Cargo de suporte
-                  <select value={ticketSettings.supportRoleId || ""} onChange={event => setTicketSettings(current => ({ ...current, supportRoleId: event.target.value || null }))}><option value="">Sem cargo específico</option>{ticketOptions.roles.map(item => <option key={item.id} value={item.id}>@{item.name}</option>)}</select>
+                  <select disabled={!ticketSettings.enabled} value={ticketSettings.supportRoleId || ""} onChange={event => setTicketSettings(current => ({ ...current, supportRoleId: event.target.value || null }))}><option value="">Sem cargo específico</option>{ticketOptions.roles.map(item => <option key={item.id} value={item.id}>@{item.name}</option>)}</select>
                 </label>
                 <label className="field-label">Canal de logs
                   <select value={ticketSettings.logChannelId || ""} onChange={event => setTicketSettings(current => ({ ...current, logChannelId: event.target.value || null }))}><option value="">Sem canal de logs</option>{ticketOptions.channels.map(item => <option key={item.id} value={item.id}>#{item.name}</option>)}</select>
                 </label>
                 <p className="card-help">Todo ticket recebe o nome de quem abriu e um número único, independentemente do painel ou assunto escolhido.</p>
-                <button className="primary-btn" onClick={() => void saveTickets()} disabled={busy}>{busy ? "Salvando..." : "Salvar configuração de tickets"}</button>
+                <button className="primary-btn" onClick={() => void saveTickets()} disabled={!ticketSettings.enabled || (busy)}>{busy ? "Salvando..." : "Salvar configuração de tickets"}</button>
               </div>
             </div>
           )}
@@ -2610,14 +2610,14 @@ function App() {
                     <div className="anti-title-line"><h3>Filtro de palavras</h3><span className={`status-pill ${securityConfig.blockedWords.enabled ? "is-on" : "is-off"}`}>{securityConfig.blockedWords.enabled ? "ATIVO" : "DESATIVADO"}</span></div>
                     <p className="card-help">Cadastre várias palavras separando por vírgula. Exemplo: fdp, pnc. Também aceita uma por linha.</p>
                   </div>
-                  <Toggle checked={securityConfig.blockedWords.enabled}  onChange={value => setSecurityConfig(current => ({ ...current, blockedWords: { ...current.blockedWords, enabled: value } }))} />
+                  <Toggle disabled={!securityConfig.enabled} checked={securityConfig.blockedWords.enabled}  onChange={value => setSecurityConfig(current => ({ ...current, blockedWords: { ...current.blockedWords, enabled: value } }))} />
                 </div>
                 <label className="field-label">Palavras e expressões bloqueadas
-                  <textarea rows={4}  placeholder="fdp, pnc" value={blockedWordsDraft} onChange={event => setBlockedWordsDraft(event.target.value)} onBlur={() => setSecurityConfig(current => ({ ...current, blockedWords: { ...current.blockedWords, words: [...new Set(blockedWordsDraft.split(/[\n,]+/).map(word => word.trim()).filter(Boolean))].slice(0, 200) } }))} />
+                  <textarea disabled={!securityConfig.enabled} rows={4}  placeholder="fdp, pnc" value={blockedWordsDraft} onChange={event => setBlockedWordsDraft(event.target.value)} onBlur={() => setSecurityConfig(current => ({ ...current, blockedWords: { ...current.blockedWords, words: [...new Set(blockedWordsDraft.split(/[\n,]+/).map(word => word.trim()).filter(Boolean))].slice(0, 200) } }))} />
                 </label>
                 <div className="security-fields">
-                  <label className="field-label">Ação<select  value={securityConfig.blockedWords.action} onChange={event => setSecurityConfig(current => ({ ...current, blockedWords: { ...current.blockedWords, action: event.target.value } }))}><option value="log">Apenas registrar</option><option value="delete">Apagar mensagem</option><option value="warn">Aplicar aviso</option><option value="timeout">Silenciar por 5 minutos</option><option value="kick">Expulsar</option><option value="ban">Banir</option></select></label>
-                  <label className="security-check"><input type="checkbox"  checked={securityConfig.blockedWords.deleteMessages} onChange={event => setSecurityConfig(current => ({ ...current, blockedWords: { ...current.blockedWords, deleteMessages: event.target.checked } }))}/>Apagar a mensagem detectada</label>
+                  <label className="field-label">Ação<select disabled={!securityConfig.enabled}  value={securityConfig.blockedWords.action} onChange={event => setSecurityConfig(current => ({ ...current, blockedWords: { ...current.blockedWords, action: event.target.value } }))}><option value="log">Apenas registrar</option><option value="delete">Apagar mensagem</option><option value="warn">Aplicar aviso</option><option value="timeout">Silenciar por 5 minutos</option><option value="kick">Expulsar</option><option value="ban">Banir</option></select></label>
+                  <label className="security-check"><input disabled={!securityConfig.enabled || !securityConfig.blockedWords.enabled} type="checkbox"  checked={securityConfig.blockedWords.deleteMessages} onChange={event => setSecurityConfig(current => ({ ...current, blockedWords: { ...current.blockedWords, deleteMessages: event.target.checked } }))}/>Apagar a mensagem detectada</label>
                 </div>
                 <small>Limite de 200 termos. Administradores, canais ignorados e cargos ignorados seguem as exceções gerais da segurança.</small>
               </div>
@@ -2641,13 +2641,13 @@ function App() {
                         </div>
                         <p className="card-help">{item.description}</p>
                       </div>
-                      <Toggle checked={section.enabled}  onChange={value => setSecurityConfig(current => ({ ...current, [item.key]: { ...current[item.key], enabled: value } }))} />
+                      <Toggle disabled={!securityConfig.enabled} checked={section.enabled}  onChange={value => setSecurityConfig(current => ({ ...current, [item.key]: { ...current[item.key], enabled: value } }))} />
                     </div>
 
                     <div className="security-fields">
                       <label className="field-label">
                         Ação automática
-                        <select
+                        <select disabled={!securityConfig.enabled}
                           
                           value={section.action}
                           onChange={event => setSecurityConfig(current => ({ ...current, [item.key]: { ...current[item.key], action: event.target.value } }))}
@@ -2661,7 +2661,7 @@ function App() {
                       </label>
 
                       <label className="security-check security-wide">
-                        <input
+                        <input disabled={!securityConfig.enabled}
                           type="checkbox"
                           
                           checked={section.deleteMessages}
@@ -2676,7 +2676,7 @@ function App() {
                       {(item.key === "antiSpam" || item.key === "antiFlood" || item.key === "antiMentions") && (
                         <label className="field-label">
                           {item.key === "antiSpam" ? "Máximo de mensagens" : item.key === "antiFlood" ? "Repetições máximas" : "Menções máximas"}
-                          <input
+                          <input disabled={!securityConfig.enabled}
                             type="number"
                             
                             min={2}
@@ -2697,7 +2697,7 @@ function App() {
                       {(item.key === "antiSpam" || item.key === "antiFlood") && (
                         <label className="field-label">
                           Intervalo de análise
-                          <select
+                          <select disabled={!securityConfig.enabled}
                             
                             value={item.key === "antiSpam" ? securityConfig.antiSpam.intervalMs : securityConfig.antiFlood.intervalMs}
                             onChange={event => {
@@ -2720,16 +2720,16 @@ function App() {
                       {item.key === "antiLinks" && (
                         <>
                           <label className="security-check">
-                            <input type="checkbox"  checked={securityConfig.antiLinks.blockInvites} onChange={event => setSecurityConfig(current => ({ ...current, antiLinks: { ...current.antiLinks, blockInvites: event.target.checked } }))} />
+                            <input disabled={!securityConfig.enabled} type="checkbox"  checked={securityConfig.antiLinks.blockInvites} onChange={event => setSecurityConfig(current => ({ ...current, antiLinks: { ...current.antiLinks, blockInvites: event.target.checked } }))} />
                             Bloquear convites do Discord
                           </label>
                           <label className="security-check">
-                            <input type="checkbox"  checked={securityConfig.antiLinks.blockExternalLinks} onChange={event => setSecurityConfig(current => ({ ...current, antiLinks: { ...current.antiLinks, blockExternalLinks: event.target.checked } }))} />
+                            <input disabled={!securityConfig.enabled} type="checkbox"  checked={securityConfig.antiLinks.blockExternalLinks} onChange={event => setSecurityConfig(current => ({ ...current, antiLinks: { ...current.antiLinks, blockExternalLinks: event.target.checked } }))} />
                             Bloquear links fora da lista permitida
                           </label>
                           <label className="field-label security-wide">
                             Domínios permitidos (separados por vírgula)
-                            <input
+                            <input disabled={!securityConfig.enabled}
                               
                               value={securityConfig.antiLinks.allowedDomains.join(", ")}
                               onChange={event => setSecurityConfig(current => ({ ...current, antiLinks: { ...current.antiLinks, allowedDomains: event.target.value.split(",").map(value => value.trim()).filter(Boolean) } }))}
@@ -2749,27 +2749,27 @@ function App() {
                 <div className="security-fields">
                   <label className="field-label">
                     Canal de logs
-                    <select  value={securityConfig.logChannelId || ""} onChange={event => setSecurityConfig(current => ({ ...current, logChannelId: event.target.value || null }))}>
+                    <select disabled={!securityConfig.enabled}  value={securityConfig.logChannelId || ""} onChange={event => setSecurityConfig(current => ({ ...current, logChannelId: event.target.value || null }))}>
                       <option value="">Não definido</option>
                       {(serverOptions?.channels || []).map(channel => <option key={channel.id} value={channel.id}>#{channel.name}</option>)}
                     </select>
                   </label>
                   <label className="field-label">
                     Canais ignorados
-                    <select multiple  value={securityConfig.ignoredChannels} onChange={event => setSecurityConfig(current => ({ ...current, ignoredChannels: Array.from(event.target.selectedOptions, option => option.value) }))}>
+                    <select disabled={!securityConfig.enabled} multiple  value={securityConfig.ignoredChannels} onChange={event => setSecurityConfig(current => ({ ...current, ignoredChannels: Array.from(event.target.selectedOptions, option => option.value) }))}>
                       {(serverOptions?.channels || []).map(channel => <option key={channel.id} value={channel.id}>#{channel.name}</option>)}
                     </select>
                     <small>Use Ctrl ou seleção múltipla no dispositivo para marcar vários canais.</small>
                   </label>
                   <label className="field-label">
                     Cargos ignorados
-                    <select multiple  value={securityConfig.ignoredRoles} onChange={event => setSecurityConfig(current => ({ ...current, ignoredRoles: Array.from(event.target.selectedOptions, option => option.value) }))}>
+                    <select disabled={!securityConfig.enabled} multiple  value={securityConfig.ignoredRoles} onChange={event => setSecurityConfig(current => ({ ...current, ignoredRoles: Array.from(event.target.selectedOptions, option => option.value) }))}>
                       {(serverOptions?.roles || []).map(role => <option key={role.id} value={role.id}>@{role.name}</option>)}
                     </select>
                   </label>
                   <label className="field-label">
                     Usuários na lista de permissões
-                    <select multiple  value={securityConfig.whitelist} onChange={event => setSecurityConfig(current => ({ ...current, whitelist: Array.from(event.target.selectedOptions, option => option.value) }))}>
+                    <select disabled={!securityConfig.enabled} multiple  value={securityConfig.whitelist} onChange={event => setSecurityConfig(current => ({ ...current, whitelist: Array.from(event.target.selectedOptions, option => option.value) }))}>
                       {(serverOptions?.members || []).map(member => <option key={member.id} value={member.id}>{member.displayName} (@{member.username})</option>)}
                     </select>
                   </label>
@@ -2778,7 +2778,7 @@ function App() {
 
               {JSON.stringify(securityConfig) !== savedSecuritySnapshot && <div className="security-savebar">
                 <span>As alterações só entram em vigor depois de salvar.</span>
-                <button className="primary-btn" onClick={() => void saveSecurity()} disabled={busy || !selected}>
+                <button className="primary-btn" onClick={() => void saveSecurity()} disabled={!securityConfig.enabled || (busy || !selected)}>
                   <Check size={16} /> {busy ? "Salvando..." : "Salvar segurança"}
                 </button>
               </div>}
