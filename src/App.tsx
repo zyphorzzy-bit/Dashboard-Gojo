@@ -405,11 +405,13 @@ function App() {
 
   const [ownerPlans, setOwnerPlans] = useState<OwnerPlans>({});
   const [ownerSales, setOwnerSales] = useState<OwnerSales>({});
-  const [ownerTab, setOwnerTab] = useState<"overview" | "plans" | "members" | "gifs" | "emojis">("overview");
+  const [ownerTab, setOwnerTab] = useState<"overview" | "plans" | "members" | "gifs" | "emojis" | "streaming">("overview");
   const [customEmojis, setCustomEmojis] = useState<Record<string, string>>({});
   const [emojiNameDraft, setEmojiNameDraft] = useState("");
   const [emojiValueDraft, setEmojiValueDraft] = useState("");
   const [emojiSavedSnapshot, setEmojiSavedSnapshot] = useState("");
+  const [ownerStreaming, setOwnerStreaming] = useState({ enabled: true, url: "https://www.youtube.com/@Zyphorapps", interval: 30 });
+  const [ownerStreamingSnapshot, setOwnerStreamingSnapshot] = useState("");
   const [ownerMembers, setOwnerMembers] = useState<OwnerMembers>({});
   const [ownerGuilds, setOwnerGuilds] = useState<OwnerGuilds>({});
   const [memberTargetGuild, setMemberTargetGuild] = useState("");
@@ -714,6 +716,20 @@ function App() {
     });
     return () => { active = false; };
   }, [page, isOwner, memberTargetGuild, token, notify]);
+
+  useEffect(() => {
+    if (page !== "owner" || ownerTab !== "streaming" || !isOwner || !token) return;
+    let active = true;
+    api<{ streaming?: { enabled: boolean; url: string; interval: number } }>("/owner/streaming", token)
+      .then(result => {
+        if (!active) return;
+        const next = { enabled: result.streaming?.enabled ?? true, url: result.streaming?.url || "https://www.youtube.com/@Zyphorapps", interval: result.streaming?.interval || 30 };
+        setOwnerStreaming(next);
+        setOwnerStreamingSnapshot(JSON.stringify(next));
+      })
+      .catch(error => { if (active) notify(error instanceof Error ? error.message : "Não foi possível carregar o streaming.", "error"); });
+    return () => { active = false; };
+  }, [page, ownerTab, isOwner, token, notify]);
 
   useEffect(() => {
     if (page !== "owner" || ownerTab !== "emojis" || !isOwner || !token) return;
@@ -2987,6 +3003,9 @@ function App() {
                 <button type="button" className={ownerTab === "emojis" ? "active" : ""} onClick={() => setOwnerTab("emojis")}>
                   <Sparkles size={16} /> Emojis
                 </button>
+                <button type="button" className={ownerTab === "streaming" ? "active" : ""} onClick={() => setOwnerTab("streaming")}>
+                  <Activity size={16} /> Streaming
+                </button>
               </nav>
 
               {ownerTab === "overview" && (
@@ -3006,7 +3025,30 @@ function App() {
                 </section>
               )}
 
-              {ownerTab === "emojis" && (
+              {ownerTab === "streaming" && (
+                <section className="owner-section">
+                  <div className="owner-section-heading"><div><h3>Streaming automático do Gojo</h3><p>Configure a atividade Transmitindo do perfil do bot. Somente o proprietário global pode alterar.</p></div></div>
+                  <div className="content-card">
+                    <label className="security-master"><span><b>Ativar streaming automático</b><small>O Gojo alternará automaticamente a atividade no Discord.</small></span><input type="checkbox" checked={ownerStreaming.enabled} onChange={event => setOwnerStreaming(current => ({ ...current, enabled: event.target.checked }))} /></label>
+                    <label className="field-label">Link da transmissão (YouTube ou Twitch)<input value={ownerStreaming.url} maxLength={500} placeholder="https://www.youtube.com/@SeuCanal" onChange={event => setOwnerStreaming(current => ({ ...current, url: event.target.value }))} /></label>
+                    <label className="field-label">Intervalo de rotação (segundos)<input type="number" min={15} max={300} value={ownerStreaming.interval} onChange={event => setOwnerStreaming(current => ({ ...current, interval: Math.max(15, Math.min(300, Number(event.target.value) || 30)) }))} /></label>
+                    <p className="card-help">O Discord mostra o estado Transmitindo; isso não inicia uma live real no YouTube/Twitch. Aceita links públicos do YouTube ou Twitch.</p>
+                    <button className="primary-btn" disabled={busy || JSON.stringify(ownerStreaming) === ownerStreamingSnapshot} onClick={async () => {
+                      setBusy(true);
+                      try {
+                        const result = await api<{ streaming?: typeof ownerStreaming; message?: string }>("/owner/streaming", token, { method: "PUT", body: JSON.stringify({ streaming: ownerStreaming }) });
+                        const saved = result.streaming || ownerStreaming;
+                        setOwnerStreaming(saved);
+                        setOwnerStreamingSnapshot(JSON.stringify(saved));
+                        notify(result.message || "Streaming automático salvo no Gojo.", "success");
+                      } catch (error) { notify(error instanceof Error ? error.message : "Não foi possível salvar o streaming.", "error"); }
+                      finally { setBusy(false); }
+                    }}><Check size={16} /> {busy ? "Salvando..." : "Salvar streaming"}</button>
+                  </div>
+                </section>
+              )}
+
+
                 <section className="owner-section">
                   <div className="owner-section-heading">
                     <div><h3>Emojis personalizados do Gojo</h3><p>Gerencie aliases globais. As alterações são compartilhadas com os comandos e os módulos do bot.</p></div>
