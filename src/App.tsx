@@ -1948,6 +1948,7 @@ function App() {
                 <>
                   <div className="content-card">
                     <div className="security-master"><div><h3>Economia do servidor</h3><p className="card-help">As configurações são gravadas na API do Gojo e persistidas pelo bot.</p></div><Toggle checked={economySettings.enabled} onChange={value => setEconomySettings(current => ({ ...current, enabled: value }))} /></div>
+                    <fieldset className="settings-lock" disabled={!economySettings.enabled}>
                     <div className="security-master"><div><h3>Transferências entre membros</h3><p className="card-help">Permite enviar ZCoins para outros membros.</p></div><Toggle checked={economySettings.transferEnabled}  onChange={value => setEconomySettings(current => ({ ...current, transferEnabled: value }))} /></div>
                     <label className="field-label">Nome da moeda<input maxLength={24} value={economySettings.currencyName}  onChange={event => setEconomySettings(current => ({ ...current, currencyName: event.target.value }))} placeholder="ZCoins" /></label>
                     <label className="field-label">Recompensa diária<input type="number" min="0" step="1" value={economySettings.dailyAmount}  onChange={event => setEconomySettings(current => ({ ...current, dailyAmount: Number(event.target.value) }))} /></label>
@@ -2159,6 +2160,7 @@ function App() {
               {!selected ? <Empty title="Selecione um servidor" detail="Escolha um servidor para configurar a IA." /> : <>
                 <div className="content-card">
                   <div className="security-master"><div><h3>Respostas por texto</h3><p className="card-help">{aiConfigured ? "Groq está configurada no bot." : "A chave GROQ_API_KEY ainda não foi detectada pelo bot."}</p></div><Toggle checked={aiSettings.enabled} disabled={!aiConfigured} onChange={value => void saveAISettings({ ...aiSettings, enabled: value })} /></div>
+                   <fieldset className="settings-lock" disabled={!aiSettings.enabled}>
                   <label className="field-label">Canal fixo onde o Gojo responde
                     <select  value={aiSettings.channelId || ""} onChange={event => void saveAISettings({ ...aiSettings, channelId: event.target.value || null })}>
                       <option value="">Selecione um canal</option>{aiChannels.map(ch => <option key={ch.id} value={ch.id}>#{ch.name}</option>)}
@@ -2182,6 +2184,7 @@ function App() {
                 <div className="content-card">
                   <div className="security-master"><div><h3>Ações de configuração pela IA</h3><p className="card-help">Permite que administradores peçam ao Gojo alterações compatíveis pelo chat.</p></div><Toggle checked={aiSettings.allowConfigurationActions}  onChange={value => void saveAISettings({ ...aiSettings, allowConfigurationActions: value })} /></div>
                   <small>Ações disponíveis nesta etapa: alterar prefixo, definir canal de boas-vindas, criar a estrutura de logs e trocar o cargo de suporte. Só o dono, administrador ou responsável configurado pode executá-las.</small>
+                   </fieldset>
                 </div>
               </>}
             </>
@@ -2193,6 +2196,7 @@ function App() {
               {!selected ? <Empty title="Selecione um servidor" detail="Escolha um servidor para configurar o feed." /> : <>
               <div className="content-card">
                 <div className="security-master"><div><h3>Feed da comunidade</h3><p className="card-help">Ativa ou desativa as publicações do Instagram interno do Gojo.</p></div><Toggle checked={instagramSettings.enabled} onChange={value => void saveInstagramSettings({ ...instagramSettings, enabled: value })} /></div>
+                 <fieldset className="settings-lock" disabled={!instagramSettings.enabled}>
                 <label className="field-label">Canal do feed (onde as publicações aparecem)
                   <select  value={instagramSettings.feedChannelId || ""} onChange={event => void saveInstagramSettings({ ...instagramSettings, feedChannelId: event.target.value || null })}>
                     <option value="">Selecione um canal</option>{instagramChannels.map(ch => <option key={ch.id} value={ch.id}>#{ch.name}</option>)}
@@ -2212,6 +2216,7 @@ function App() {
                   </label>
                 ))}
                 <button className="primary-btn"  onClick={() => void saveInstagramSettings(instagramSettings, emojiSettings)}>Salvar Instagram e emojis</button>
+                 </fieldset>
               </div>
                 <div className="content-card">
                   <h3>Publicações aguardando aprovação</h3>
@@ -2232,6 +2237,7 @@ function App() {
               {!selected ? <Empty title="Selecione um servidor" detail="Escolha um servidor para configurar as DMs de punição." /> : <>
                 <div className="content-card">
                   <div className="security-master"><div><h3>Enviar DM após punições</h3><p className="card-help">Advertência, banimento, expulsão e timeout. Os logs continuam ativos mesmo se a DM for desligada.</p></div><Toggle checked={punishmentDm.enabled} onChange={value => setPunishmentDm(current => ({ ...current, enabled: value }))} /></div>
+                   <fieldset className="settings-lock" disabled={!punishmentDm.enabled}>
                   <label className="field-label">Título da mensagem<input maxLength={256} value={punishmentDm.title}  onChange={event => setPunishmentDm(current => ({ ...current, title: event.target.value }))} /></label>
                   <label className="field-label">Imagem da DM (URL HTTPS)<input type="url" placeholder="https://exemplo.com/imagem.png" value={punishmentDm.imageUrl}  onChange={event => setPunishmentDm(current => ({ ...current, imageUrl: event.target.value }))} /></label>
                   {punishmentDm.imageUrl && <img src={punishmentDm.imageUrl} alt="Prévia da imagem da DM" style={{ display: "block", width: "100%", maxHeight: 260, objectFit: "contain", borderRadius: 12, background: "#111" }} /> }
@@ -2251,6 +2257,7 @@ function App() {
               {!selected ? <Empty title="Selecione um servidor" detail="Escolha um servidor para configurar as mensagens." /> : <>
                 <div className="content-card">
                   <div className="security-master"><div><h3>Boas-vindas</h3><p className="card-help">Mensagem automática quando alguém entrar.</p></div><Toggle checked={Boolean(welcomeConfig.enabled)} onChange={value => setWelcomeConfig((x:any) => ({...x,enabled:value}))} /></div>
+                   <fieldset className="settings-lock" disabled={!welcomeConfig.enabled}>
                   <label className="field-label">Canal<select  value={welcomeConfig.channelId || ""} onChange={e => setWelcomeConfig((x:any)=>({...x,channelId:e.target.value||null}))}><option value="">Selecione um canal</option>{(serverOptions?.channels||[]).filter(ch=>[0,5].includes(ch.type)).map(ch=><option key={ch.id} value={ch.id}>#{ch.name}</option>)}</select></label>
                   <label className="field-label">Formato<select  value={welcomeConfig.format || "v2"} onChange={e=>setWelcomeConfig((x:any)=>({...x,format:e.target.value}))}><option value="normal">Mensagem normal</option><option value="embed">Embed tradicional</option><option value="v2">Discord Components V2</option></select></label>
                   <div className="security-master"><span>Título opcional</span><Toggle checked={welcomeConfig.titleEnabled !== false}  onChange={value=>setWelcomeConfig((x:any)=>({...x,titleEnabled:value}))}/></div><label className="field-label">Título<input disabled={welcomeConfig.titleEnabled === false} value={welcomeConfig.title||""} onChange={e=>setWelcomeConfig((x:any)=>({...x,title:e.target.value}))}/></label>
@@ -2262,9 +2269,11 @@ function App() {
                   <label className="field-label">Apagar automaticamente<select  value={String(welcomeConfig.deleteAfterSeconds||0)} onChange={e=>setWelcomeConfig((x:any)=>({...x,deleteAfterSeconds:Number(e.target.value)}))}><option value="0">Nunca</option><option value="60">1 minuto</option><option value="300">5 minutos</option><option value="900">15 minutos</option><option value="3600">1 hora</option><option value="86400">24 horas</option></select></label>
                   <p className="card-help">Variáveis: {"{user}"}, {"{username}"}, {"{server}"}, {"{memberCount}"}, {"{userId}"}.</p>
                   <button className="primary-btn" disabled={busy} onClick={()=>void saveWelcomeConfig(welcomeConfig)}>Salvar boas-vindas</button>
+                   </fieldset>
                 </div>
                 <div className="content-card">
                   <div className="security-master"><div><h3>Mensagem de saída</h3><p className="card-help">Mensagem automática quando alguém sair.</p></div><Toggle checked={Boolean(welcomeConfig.goodbyeEnabled)} onChange={value=>setWelcomeConfig((x:any)=>({...x,goodbyeEnabled:value}))}/></div>
+                   <fieldset className="settings-lock" disabled={!welcomeConfig.goodbyeEnabled}>
                   <label className="field-label">Canal<select  value={welcomeConfig.goodbyeChannelId||""} onChange={e=>setWelcomeConfig((x:any)=>({...x,goodbyeChannelId:e.target.value||null}))}><option value="">Selecione um canal</option>{(serverOptions?.channels||[]).filter(ch=>[0,5].includes(ch.type)).map(ch=><option key={ch.id} value={ch.id}>#{ch.name}</option>)}</select></label>
                   <label className="field-label">Formato<select  value={welcomeConfig.goodbyeFormat||"v2"} onChange={e=>setWelcomeConfig((x:any)=>({...x,goodbyeFormat:e.target.value}))}><option value="normal">Mensagem normal</option><option value="embed">Embed tradicional</option><option value="v2">Discord Components V2</option></select></label>
                   <div className="security-master"><span>Título opcional</span><Toggle checked={welcomeConfig.goodbyeTitleEnabled !== false}  onChange={value=>setWelcomeConfig((x:any)=>({...x,goodbyeTitleEnabled:value}))}/></div><label className="field-label">Título<input disabled={welcomeConfig.goodbyeTitleEnabled === false} value={welcomeConfig.goodbyeTitle||""} onChange={e=>setWelcomeConfig((x:any)=>({...x,goodbyeTitle:e.target.value}))}/></label>
@@ -2273,6 +2282,7 @@ function App() {
                   <div className="security-master"><span>Imagem principal opcional</span><Toggle checked={welcomeConfig.goodbyeImageEnabled !== false}  onChange={value=>setWelcomeConfig((x:any)=>({...x,goodbyeImageEnabled:value}))}/></div><label className="field-label">Imagem principal (URL HTTPS)<input disabled={welcomeConfig.goodbyeImageEnabled === false} value={welcomeConfig.goodbyeImage||""} onChange={e=>setWelcomeConfig((x:any)=>({...x,goodbyeImage:e.target.value}))}/></label>{welcomeConfig.goodbyeImage && <img src={welcomeConfig.goodbyeImage} alt="Prévia da imagem de despedida" loading="lazy" style={{display:"block",width:"100%",maxHeight:260,objectFit:"contain",borderRadius:10,background:"#111"}} onError={e=>{e.currentTarget.style.opacity="0.35"}} onLoad={e=>{e.currentTarget.style.opacity="1"}}/>}
                   <label className="field-label">Apagar automaticamente<select  value={String(welcomeConfig.goodbyeDeleteAfterSeconds||0)} onChange={e=>setWelcomeConfig((x:any)=>({...x,goodbyeDeleteAfterSeconds:Number(e.target.value)}))}><option value="0">Nunca</option><option value="60">1 minuto</option><option value="300">5 minutos</option><option value="900">15 minutos</option><option value="3600">1 hora</option><option value="86400">24 horas</option></select></label>
                   <button className="primary-btn" disabled={busy} onClick={()=>void saveWelcomeConfig(welcomeConfig)}>Salvar mensagens</button>
+                   </fieldset>
                 </div>
               </>}
             </>
@@ -2299,6 +2309,7 @@ function App() {
             </>
           )}
 
+              </fieldset>
           {page === "automation" && (
             <>
               <div className="section-heading">
@@ -2323,6 +2334,7 @@ function App() {
                   {logsConfig?.categoryId && (
                     <div className="content-card">
                       <div className="security-master"><div><h3>Sistema de logs</h3><p className="card-help">Desative a central inteira ou controle cada categoria separadamente. Os canais não são apagados ao desligar.</p></div><Toggle checked={logsConfig.enabled} onChange={value => void saveLogs({ ...logsConfig, enabled: value })} /></div>
+                       <fieldset className="settings-lock" disabled={!logsConfig.enabled}>
                       <div className="security-fields">
                         {([["messages","Mensagens"],["members","Membros"],["moderation","Moderação"],["server","Servidor"],["voice","Voz"],["security","Segurança"],["economy","Economia"],["tickets","Tickets"]] as const).map(([key,label]) => (
                           <div className="security-master" key={key}><span>{label}</span><Toggle checked={logsConfig.enabledTypes?.[key] !== false}  onChange={value => void saveLogs({ ...logsConfig, enabledTypes: { ...logsConfig.enabledTypes, [key]: value } })} /></div>
@@ -2384,6 +2396,7 @@ function App() {
               <div className="section-heading"><div><h2>Verificação do servidor</h2><p>Configure o painel que entrega o cargo de verificado após a confirmação por código enviado na DM.</p></div></div>
               {!selected ? <Empty title="Selecione um servidor" detail="Escolha um servidor para configurar a verificação." /> : <>
                 <div className="content-card"><div className="security-master"><div><h3>Sistema de verificação</h3><p className="card-help">O usuário recebe um código por DM, responde às perguntas e aguarda a equipe.</p></div><Toggle checked={Boolean(verificationConfig.enabled)} disabled={busy} onChange={value=>void saveVerificationConfig({...verificationConfig,enabled:value})}/></div>
+                 <fieldset className="settings-lock" disabled={!verificationConfig.enabled}>
                   <label className="field-label">Formato do painel<select disabled={busy} value={verificationConfig.format||"v2"} onChange={e=>void saveVerificationConfig({...verificationConfig,format:e.target.value})}><option value="embed">Embed tradicional</option><option value="v2">Discord Components V2</option></select></label>
                   <label className="field-label">Canal do painel<select disabled={busy} value={verificationConfig.channelId||""} onChange={e=>void saveVerificationConfig({...verificationConfig,channelId:e.target.value||null})}><option value="">Selecione o canal</option>{verificationOptions.channels.map(ch=><option key={ch.id} value={ch.id}>#{ch.name}</option>)}</select></label>
                   <label className="field-label">Cargo entregue somente após aprovação<select disabled={busy} value={verificationConfig.verifiedRoleId||""} onChange={e=>void saveVerificationConfig({...verificationConfig,verifiedRoleId:e.target.value||null})}><option value="">Selecione o cargo</option>{verificationOptions.roles.map(role=><option key={role.id} value={role.id}>@{role.name}</option>)}</select></label>
@@ -2393,6 +2406,7 @@ function App() {
                   <label className="field-label">Verificações aceitas<select disabled={busy} value={verificationConfig.acceptedLogChannelId||verificationConfig.logChannelId||""} onChange={e=>void saveVerificationConfig({...verificationConfig,acceptedLogChannelId:e.target.value||null,logChannelId:null})}><option value="">Não registrar</option>{verificationOptions.channels.map(ch=><option key={ch.id} value={ch.id}>#{ch.name}</option>)}</select></label>
                   <label className="field-label">Verificações recusadas<select disabled={busy} value={verificationConfig.rejectedLogChannelId||""} onChange={e=>void saveVerificationConfig({...verificationConfig,rejectedLogChannelId:e.target.value||null})}><option value="">Não registrar</option>{verificationOptions.channels.map(ch=><option key={ch.id} value={ch.id}>#{ch.name}</option>)}</select></label>
                   <div className="field-label">Cargos autorizados a analisar <small>Marque todos os cargos que podem aprovar ou recusar solicitações.</small><div className="verification-role-list">{verificationOptions.roles.map(role=><label className="verification-role-option" key={role.id}><input type="checkbox" disabled={busy} checked={(verificationConfig.reviewRoleIds||[]).includes(role.id)} onChange={e=>void saveVerificationConfig({...verificationConfig,reviewRoleIds:e.target.checked?Array.from(new Set([...(verificationConfig.reviewRoleIds||[]),role.id])):(verificationConfig.reviewRoleIds||[]).filter((id:string)=>id!==role.id)})}/><span>@{role.name}</span></label>)}</div>{verificationOptions.roles.length===0&&<small>Nenhum cargo disponível. Atualize a lista ou confira as permissões do Gojo.</small>}</div>
+                 </fieldset>
                   <p className="card-help">Administradores e membros com Gerenciar Servidor também podem analisar solicitações.</p>
                 </div>
                 <div className="content-card"><h3>Ação quando a equipe recusar</h3>
@@ -2427,6 +2441,7 @@ function App() {
               </div>
               <div className="content-card">
                 <div className="security-master"><div><h3>Sistema ativado</h3><p className="card-help">Permite que os painéis publicados criem novos atendimentos.</p></div><Toggle checked={ticketSettings.enabled} onChange={value => setTicketSettings(current => ({ ...current, enabled: value }))}/></div>
+              <fieldset className="settings-lock" disabled={!ticketSettings.enabled}>
               </div>
               <div className="content-card">
                 <h3>Onde criar os tickets</h3>
@@ -2601,6 +2616,7 @@ function App() {
                     <p className="card-help">Desative para pausar todas as verificações automáticas deste servidor.</p>
                   </div>
                   <Toggle checked={securityConfig.enabled} onChange={value => setSecurityConfig(current => ({ ...current, enabled: value }))} />
+              <fieldset className="settings-lock" disabled={!securityConfig.enabled}>
                 </div>
               </div>
 
@@ -2611,6 +2627,7 @@ function App() {
                     <p className="card-help">Cadastre várias palavras separando por vírgula. Exemplo: fdp, pnc. Também aceita uma por linha.</p>
                   </div>
                   <Toggle checked={securityConfig.blockedWords.enabled}  onChange={value => setSecurityConfig(current => ({ ...current, blockedWords: { ...current.blockedWords, enabled: value } }))} />
+                 <fieldset className="settings-lock" disabled={!securityConfig.enabled || !securityConfig.blockedWords.enabled}>
                 </div>
                 <label className="field-label">Palavras e expressões bloqueadas
                   <textarea rows={4}  placeholder="fdp, pnc" value={blockedWordsDraft} onChange={event => setBlockedWordsDraft(event.target.value)} onBlur={() => setSecurityConfig(current => ({ ...current, blockedWords: { ...current.blockedWords, words: [...new Set(blockedWordsDraft.split(/[\n,]+/).map(word => word.trim()).filter(Boolean))].slice(0, 200) } }))} />
@@ -2620,6 +2637,7 @@ function App() {
                   <label className="security-check"><input type="checkbox"  checked={securityConfig.blockedWords.deleteMessages} onChange={event => setSecurityConfig(current => ({ ...current, blockedWords: { ...current.blockedWords, deleteMessages: event.target.checked } }))}/>Apagar a mensagem detectada</label>
                 </div>
                 <small>Limite de 200 termos. Administradores, canais ignorados e cargos ignorados seguem as exceções gerais da segurança.</small>
+                 </fieldset>
               </div>
 
               {([
@@ -2642,6 +2660,7 @@ function App() {
                         <p className="card-help">{item.description}</p>
                       </div>
                       <Toggle checked={section.enabled}  onChange={value => setSecurityConfig(current => ({ ...current, [item.key]: { ...current[item.key], enabled: value } }))} />
+                     <fieldset className="settings-lock" disabled={!securityConfig.enabled || !section.enabled}>
                     </div>
 
                     <div className="security-fields">
