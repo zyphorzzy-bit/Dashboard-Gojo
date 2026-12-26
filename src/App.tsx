@@ -1269,7 +1269,6 @@ function App() {
 
   async function saveAISettings(next: AISettings) {
     if (!selected) return;
-    setAISettings(next);
     try {
       const result = await api<{ ai: AISettings }>(`/servers/${encodeURIComponent(selected.id)}/ai`, token, {
         method: "PUT", body: JSON.stringify(next)
@@ -2227,7 +2226,7 @@ function App() {
                   <div className="security-master"><span>Rodapé opcional</span><Toggle checked={welcomeConfig.footerEnabled !== false}  onChange={value=>setWelcomeConfig((x:any)=>({...x,footerEnabled:value}))}/></div><label className="field-label">Rodapé<input disabled={welcomeConfig.footerEnabled === false} value={welcomeConfig.footer||""} onChange={e=>setWelcomeConfig((x:any)=>({...x,footer:e.target.value}))}/></label>
                   <label className="field-label">Apagar automaticamente<select  value={String(welcomeConfig.deleteAfterSeconds||0)} onChange={e=>setWelcomeConfig((x:any)=>({...x,deleteAfterSeconds:Number(e.target.value)}))}><option value="0">Nunca</option><option value="60">1 minuto</option><option value="300">5 minutos</option><option value="900">15 minutos</option><option value="3600">1 hora</option><option value="86400">24 horas</option></select></label>
                   <p className="card-help">Variáveis: {"{user}"}, {"{username}"}, {"{server}"}, {"{memberCount}"}, {"{userId}"}.</p>
-                  <button className="primary-btn" disabled={busy || !welcomeConfig.enabled} onClick={()=>void saveWelcomeConfig(welcomeConfig)}>Salvar boas-vindas</button>
+                  <button className="primary-btn" disabled={busy} onClick={()=>void saveWelcomeConfig(welcomeConfig)}>Salvar boas-vindas</button>
                 </div>
                 <div className="content-card">
                   <div className="security-master"><div><h3>Mensagem de saída</h3><p className="card-help">Mensagem automática quando alguém sair.</p></div><Toggle checked={Boolean(welcomeConfig.goodbyeEnabled)} onChange={value=>setWelcomeConfig((x:any)=>({...x,goodbyeEnabled:value}))}/></div>
@@ -2238,7 +2237,7 @@ function App() {
                   <div className="security-master"><span>Thumbnail opcional</span><Toggle checked={welcomeConfig.goodbyeThumbnailEnabled !== false}  onChange={value=>setWelcomeConfig((x:any)=>({...x,goodbyeThumbnailEnabled:value}))}/></div><label className="field-label">Thumbnail (URL HTTPS)<input disabled={welcomeConfig.goodbyeThumbnailEnabled === false} value={welcomeConfig.goodbyeThumbnail||""} onChange={e=>setWelcomeConfig((x:any)=>({...x,goodbyeThumbnail:e.target.value}))}/></label>{welcomeConfig.goodbyeThumbnail && <img src={welcomeConfig.goodbyeThumbnail} alt="Prévia do thumbnail de despedida" loading="lazy" style={{display:"block",width:"100%",maxHeight:180,objectFit:"contain",borderRadius:10,background:"#111"}} onError={e=>{e.currentTarget.style.opacity="0.35"}} onLoad={e=>{e.currentTarget.style.opacity="1"}}/>}
                   <div className="security-master"><span>Imagem principal opcional</span><Toggle checked={welcomeConfig.goodbyeImageEnabled !== false}  onChange={value=>setWelcomeConfig((x:any)=>({...x,goodbyeImageEnabled:value}))}/></div><label className="field-label">Imagem principal (URL HTTPS)<input disabled={welcomeConfig.goodbyeImageEnabled === false} value={welcomeConfig.goodbyeImage||""} onChange={e=>setWelcomeConfig((x:any)=>({...x,goodbyeImage:e.target.value}))}/></label>{welcomeConfig.goodbyeImage && <img src={welcomeConfig.goodbyeImage} alt="Prévia da imagem de despedida" loading="lazy" style={{display:"block",width:"100%",maxHeight:260,objectFit:"contain",borderRadius:10,background:"#111"}} onError={e=>{e.currentTarget.style.opacity="0.35"}} onLoad={e=>{e.currentTarget.style.opacity="1"}}/>}
                   <label className="field-label">Apagar automaticamente<select  value={String(welcomeConfig.goodbyeDeleteAfterSeconds||0)} onChange={e=>setWelcomeConfig((x:any)=>({...x,goodbyeDeleteAfterSeconds:Number(e.target.value)}))}><option value="0">Nunca</option><option value="60">1 minuto</option><option value="300">5 minutos</option><option value="900">15 minutos</option><option value="3600">1 hora</option><option value="86400">24 horas</option></select></label>
-                  <button className="primary-btn" disabled={busy || !welcomeConfig.goodbyeEnabled} onClick={()=>void saveWelcomeConfig(welcomeConfig)}>Salvar mensagens</button>
+                  <button className="primary-btn" disabled={busy} onClick={()=>void saveWelcomeConfig(welcomeConfig)}>Salvar mensagens</button>
                 </div>
               </>}
             </>
