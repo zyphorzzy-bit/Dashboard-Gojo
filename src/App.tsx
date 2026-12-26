@@ -1575,7 +1575,7 @@ function App() {
 
         <section className="login-card">
           <div className="brand-mark">
-            <img src={`${import.meta.env.BASE_URL}gojo-mascot.webp?v=74dbab5`} alt="Mascote Gojo" />
+            <img src="/Dashboard-Gojo/gojo-mascot.webp?v=668c9d1" alt="Mascote Gojo" />
           </div>
 
           <div className="eyebrow">ZYPhor</div>
@@ -1633,7 +1633,7 @@ function App() {
       <aside className={`sidebar ${mobileOpen ? "open" : ""}`}>
         <div className="brand">
           <div className="brand-mark small">
-            <img src={`${import.meta.env.BASE_URL}gojo-mascot.webp?v=74dbab5`} alt="Gojo" />
+            <img src="/Dashboard-Gojo/gojo-mascot.webp?v=668c9d1" alt="Gojo" />
           </div>
 
           <div>
@@ -1819,7 +1819,7 @@ function App() {
                 </div>
 
                 <div className="hero-symbol">
-                  <img src={`${import.meta.env.BASE_URL}gojo-mascot.webp?v=74dbab5`} alt="Gojo" />
+                  <img src="/Dashboard-Gojo/gojo-mascot.webp?v=668c9d1" alt="Gojo" />
                 </div>
               </section>
 
