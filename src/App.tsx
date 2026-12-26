@@ -2422,7 +2422,7 @@ function App() {
                     <h3>Gerenciamento geral</h3>
                     <p className="card-help">Tickets abertos: <strong>{Object.values(ticketSettings.records || {}).filter(record => ["open", "creating"].includes(String(record.status || "").toLowerCase())).length}</strong>. Use esta ação para encerrar todos os atendimentos de uma vez.</p>
                   </div>
-                  <button type="button" className="danger-btn" disabled={!ticketSettings.enabled || (!ticketSettings.enabled || (busy || !Object.values(ticketSettings.records || {))}).some(record => ["open", "creating"].includes(String(record.status || "").toLowerCase()))} onClick={() => void closeAllTickets()}>{busy ? "Processando..." : "Fechar todos os tickets"}</button>
+                  <button type="button" className="danger-btn" disabled={!ticketSettings.enabled || busy || !Object.values(ticketSettings.records || {}).some(record => ["open", "creating"].includes(String(record.status || "").toLowerCase()))} onClick={() => void closeAllTickets()}>{busy ? "Processando..." : "Fechar todos os tickets"}</button>
                 </div>
               </div>
               <div className="content-card">
