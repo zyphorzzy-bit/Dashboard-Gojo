@@ -2314,16 +2314,16 @@ function App() {
                 <>
                   <div className="content-card">
                     <h3>Configuração automática</h3>
-                    <p className="card-help">Um clique cria a categoria logs・Zyphor e oito canais privados, separados por assunto. Os canais automáticos usam o padrão 📰・logs・nome; administradores e cargos autorizados podem consultar os registros.</p>
+                    <p className="card-help">A criação acontece somente neste servidor, após você clicar. No modo Fórum, o Gojo cria um fórum central e mantém uma única postagem por categoria (8 no total), atualizando essas postagens em vez de abrir uma nova a cada evento.</p>
                     <label className="field-label">Formato dos canais criados
                       <select value={logsConfig?.channelMode || "normal"} disabled={busy} onChange={event => setLogsConfig(current => current ? { ...current, channelMode: event.target.value as "normal" | "forum" } : { enabled: false, categoryId: null, channelMode: event.target.value as "normal" | "forum", channels: {}, enabledTypes: {}, accessRoleIds: [], ignoredChannels: [], retentionDays: 30 })}>
                         <option value="normal">Canal normal (texto)</option>
-                        <option value="forum">Fórum (uma publicação por registro)</option>
+                        <option value="forum">Fórum (uma postagem fixa por categoria)</option>
                       </select>
                       <small>Essa escolha vale para os oito canais da central. Se trocar o formato depois, o Gojo cria os novos canais e mantém os antigos sem apagá-los.</small>
                     </label>
-                    <button className="primary-btn" disabled={busy} onClick={() => void setupLogs()}>{busy ? "Configurando..." : logsConfig?.categoryId ? "Recriar / sincronizar canais" : "Criar central completa de logs"}</button>
-                    {logsConfig?.categoryId && <small>Estrutura criada. Você pode desligar registros individuais sem apagar os canais.</small>}
+                    <button className="primary-btn" disabled={busy || Boolean(logsConfig?.categoryId)} onClick={() => void setupLogs()}>{busy ? "Configurando..." : logsConfig?.categoryId ? "Recriar / sincronizar canais" : "Criar central completa de logs"}</button>
+                    {logsConfig?.categoryId && <small>Estrutura existente. Para evitar duplicações, a criação não pode ser executada novamente por este botão. Você pode ajustar os canais e os tipos de registro abaixo.</small>}
                   </div>
                   {logsConfig?.categoryId && (
                     <div className="content-card">
@@ -3054,19 +3054,13 @@ function App() {
 
               {ownerTab === "logs" && (
                 <section className="owner-section">
-                  <div className="owner-section-heading"><div><h3>Criação automática de logs</h3><p>Controle globalmente se o Gojo pode criar categorias, fóruns e postagens de logs nos servidores.</p></div></div>
+                  <div className="owner-section-heading"><div><h3>Proteção contra criação em massa</h3><p>A criação global automática está permanentemente desligada.</p></div></div>
                   <div className="content-card">
-                    <label className="security-master"><span><b>Permitir criação automática</b><small>Desativado por padrão. Ao desligar, os canais existentes permanecem intactos e o Gojo para de criar novos canais sozinho.</small></span><input type="checkbox" checked={automaticLogSetup} onChange={event => setAutomaticLogSetup(event.target.checked)} /></label>
-                    <button className="primary-btn" disabled={busy || automaticLogSetup === automaticLogSetupSnapshot} onClick={async () => {
-                      setBusy(true);
-                      try {
-                        const result = await api<{ automaticLogSetup: boolean; message?: string }>("/owner/logs-automation", token, { method: "PUT", body: JSON.stringify({ automaticLogSetup }) });
-                        setAutomaticLogSetup(result.automaticLogSetup);
-                        setAutomaticLogSetupSnapshot(result.automaticLogSetup);
-                        notify(result.message || "Controle global de logs salvo.", "success");
-                      } catch (error) { notify(error instanceof Error ? error.message : "Não foi possível salvar.", "error"); }
-                      finally { setBusy(false); }
-                    }}>Salvar controle global</button>
+                    <div className="security-master">
+                      <span><b>Criação automática global</b><small>OFF — o Gojo não cria categorias, canais ou postagens em vários servidores por este painel. A estrutura só pode ser criada manualmente, dentro da configuração de cada servidor.</small></span>
+                      <span className="status-pill is-off">DESATIVADA</span>
+                    </div>
+                    <p className="card-help">Desativar esta função não apaga os canais de logs que já existem.</p>
                   </div>
                 </section>
               )}
