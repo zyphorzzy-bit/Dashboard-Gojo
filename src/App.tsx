@@ -3089,6 +3089,7 @@ function App() {
               )}
 
 
+              {ownerTab === "emojis" && (
                 <section className="owner-section">
                   <div className="owner-section-heading">
                     <div><h3>Emojis personalizados do Gojo</h3><p>Gerencie aliases globais. As alterações são compartilhadas com os comandos e os módulos do bot.</p></div>
