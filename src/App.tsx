@@ -543,13 +543,21 @@ function App() {
           api<ServerOptions>(
             `/servers/${encodeURIComponent(server.id)}/options`,
             token
-          ).catch(() => ({
-            channels: [],
-            roles: [],
-            members: [],
-            permissions: { managerUserId: null, managerRoleId: null },
-            canSetManager: false
-          })),
+          ).catch(error => {
+            notify(
+              error instanceof Error
+                ? `Não foi possível carregar os canais e cargos do servidor: ${error.message}`
+                : "Não foi possível carregar os canais e cargos do servidor.",
+              "error"
+            );
+            return {
+              channels: [],
+              roles: [],
+              members: [],
+              permissions: { managerUserId: null, managerRoleId: null },
+              canSetManager: false
+            };
+          }),
           api<{ security?: SecurityConfig }>(
             `/servers/${encodeURIComponent(server.id)}/security`,
             token
@@ -1567,7 +1575,7 @@ function App() {
 
         <section className="login-card">
           <div className="brand-mark">
-            <img src="/gojo-mascot.webp" alt="Mascote Gojo" />
+            <img src={`${import.meta.env.BASE_URL}gojo-mascot.webp?v=74dbab5`} alt="Mascote Gojo" />
           </div>
 
           <div className="eyebrow">ZYPhor</div>
@@ -1625,7 +1633,7 @@ function App() {
       <aside className={`sidebar ${mobileOpen ? "open" : ""}`}>
         <div className="brand">
           <div className="brand-mark small">
-            <img src="/gojo-mascot.webp" alt="Gojo" />
+            <img src={`${import.meta.env.BASE_URL}gojo-mascot.webp?v=74dbab5`} alt="Gojo" />
           </div>
 
           <div>
@@ -1811,7 +1819,7 @@ function App() {
                 </div>
 
                 <div className="hero-symbol">
-                  <img src="/gojo-mascot.webp" alt="Gojo" />
+                  <img src={`${import.meta.env.BASE_URL}gojo-mascot.webp?v=74dbab5`} alt="Gojo" />
                 </div>
               </section>
 
