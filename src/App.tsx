@@ -412,8 +412,6 @@ function App() {
   const [emojiSavedSnapshot, setEmojiSavedSnapshot] = useState("");
   const [ownerStreaming, setOwnerStreaming] = useState({ enabled: true, url: "https://www.youtube.com/@Zyphorapps", interval: 30 });
   const [ownerStreamingSnapshot, setOwnerStreamingSnapshot] = useState("");
-  const [automaticLogSetup, setAutomaticLogSetup] = useState(false);
-  const [automaticLogSetupSnapshot, setAutomaticLogSetupSnapshot] = useState(false);
   const [ownerMembers, setOwnerMembers] = useState<OwnerMembers>({});
   const [ownerGuilds, setOwnerGuilds] = useState<OwnerGuilds>({});
   const [memberTargetGuild, setMemberTargetGuild] = useState("");
@@ -718,17 +716,6 @@ function App() {
     });
     return () => { active = false; };
   }, [page, isOwner, memberTargetGuild, token, notify]);
-
-  useEffect(() => {
-    if (page !== "owner" || !isOwner || !token) return;
-    api<{ automaticLogSetup?: boolean }>("/owner/logs-automation", token)
-      .then(result => {
-        const enabled = result.automaticLogSetup === true;
-        setAutomaticLogSetup(enabled);
-        setAutomaticLogSetupSnapshot(enabled);
-      })
-      .catch(error => notify(error instanceof Error ? error.message : "Não foi possível carregar o controle global de logs.", "error"));
-  }, [page, isOwner, token, notify]);
 
   useEffect(() => {
     if (page !== "owner" || ownerTab !== "streaming" || !isOwner || !token) return;
