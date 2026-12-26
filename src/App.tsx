@@ -405,7 +405,7 @@ function App() {
 
   const [ownerPlans, setOwnerPlans] = useState<OwnerPlans>({});
   const [ownerSales, setOwnerSales] = useState<OwnerSales>({});
-  const [ownerTab, setOwnerTab] = useState<"overview" | "plans" | "members" | "gifs" | "emojis" | "streaming">("overview");
+  const [ownerTab, setOwnerTab] = useState<"overview" | "plans" | "members" | "gifs" | "emojis" | "streaming" | "logs">("overview");
   const [customEmojis, setCustomEmojis] = useState<Record<string, string>>({});
   const [emojiNameDraft, setEmojiNameDraft] = useState("");
   const [emojiValueDraft, setEmojiValueDraft] = useState("");
