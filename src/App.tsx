@@ -1362,9 +1362,25 @@ function App() {
   }
   async function saveWelcomeConfig(next: any) {
     if (!selected) return;
+    const normalizeOptionalImageUrl = (value: unknown) => {
+      if (typeof value !== "string" || !value.trim()) return null;
+      try {
+        const parsed = new URL(value.trim());
+        return parsed.protocol === "https:" && parsed.hostname && !parsed.username && !parsed.password && (!parsed.port || parsed.port === "443")
+          ? parsed.toString()
+          : null;
+      } catch { return null; }
+    };
+    const payload = {
+      ...next,
+      thumbnail: normalizeOptionalImageUrl(next.thumbnail),
+      image: normalizeOptionalImageUrl(next.image),
+      goodbyeThumbnail: normalizeOptionalImageUrl(next.goodbyeThumbnail),
+      goodbyeImage: normalizeOptionalImageUrl(next.goodbyeImage)
+    };
     setBusy(true);
     try {
-      const result = await api<{ welcome: any }>(`/servers/${encodeURIComponent(selected.id)}/welcome`, token, { method: "PUT", body: JSON.stringify(next) });
+      const result = await api<{ welcome: any }>(`/servers/${encodeURIComponent(selected.id)}/welcome`, token, { method: "PUT", body: JSON.stringify(payload) });
       setWelcomeConfig(result.welcome);
       notify("Boas-vindas e despedidas salvas.", "success");
     } catch (error) {
