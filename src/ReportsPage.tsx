@@ -45,7 +45,7 @@ export default function ReportsPage({ serverId, token, notify }: { serverId: str
     if (!serverId) return;
     setBusy(true);
     try {
-      const result = await request<{ reports: Payload }>(`/servers/${encodeURIComponent(serverId)}/reports`, token, { method: "PUT", body: JSON.stringify({ enabled: next.enabled, channelId: next.channelId, templates: next.templates }) });
+      const result = await request<{ reports: Payload }>(`/servers/${encodeURIComponent(serverId)}/reports`, token, { method: "PUT", body: JSON.stringify({ enabled: next.enabled, channelId: next.channelId, panelChannelId: next.panelChannelId, templates: next.templates }) });
       setConfig({ ...empty, ...(result.reports || next) });
       setDraft(null);
       notify("Central de Relatórios salva.", "success");
@@ -69,7 +69,7 @@ export default function ReportsPage({ serverId, token, notify }: { serverId: str
   return <div>
     <div className="section-heading"><div><h2>Central de Relatórios</h2><p>Crie modelos personalizados e centralize os registros da equipe deste servidor.</p></div></div>
     <div className="content-card">
-      <div className="security-master"><div><h3>Central ativada</h3><p className="card-help">Permite que a equipe selecione um modelo no painel publicado pelo Gojo.</p></div><button className={config.enabled ? "primary-btn" : "ghost-btn"} disabled={busy} onClick={() => void save({ ...config, enabled: !config.enabled })}>{config.enabled ? "Ativada" : "Ativar"}</button></div>
+      <div className="security-master"><div><h3>Central ativada</h3><p className="card-help">Permite que a equipe selecione um modelo no painel publicado pelo Gojo.</p></div><button className={config.enabled ? "primary-btn" : "ghost-btn"} disabled={busy} onClick={() => void save({ ...config, enabled: !config.enabled })}>{busy ? "Salvando..." : config.enabled ? "Desativar central" : "Ativar central"}</button></div>
       <label className="field-label">Canal que recebe os relatórios enviados<select value={config.channelId || ""} onChange={event => setConfig(current => ({ ...current, channelId: event.target.value || null }))}><option value="">Selecione um canal</option>{channels.map(channel => <option key={channel.id} value={channel.id}>#{channel.name}</option>)}</select></label>
       <label className="field-label">Canal onde o painel será publicado<select value={config.panelChannelId || ""} onChange={event => setConfig(current => ({ ...current, panelChannelId: event.target.value || null }))}><option value="">Usar canal de recebimento</option>{channels.map(channel => <option key={channel.id} value={channel.id}>#{channel.name}</option>)}</select></label>
       <div className="security-savebar"><span>Configuração independente por servidor.</span><button className="primary-btn" disabled={busy} onClick={() => void save(config)}>Salvar configuração</button></div>
@@ -85,7 +85,7 @@ export default function ReportsPage({ serverId, token, notify }: { serverId: str
       <label className="field-label">Nome do relatório<input maxLength={80} value={draft.name} onChange={event => setDraft(current => current ? { ...current, name: event.target.value } : current)} placeholder="Ex.: Registro de punição" /></label>
       <label className="field-label">Emoji<input maxLength={16} value={draft.emoji} onChange={event => setDraft(current => current ? { ...current, emoji: event.target.value } : current)} /></label>
       <label className="field-label">Descrição<textarea maxLength={300} value={draft.description} onChange={event => setDraft(current => current ? { ...current, description: event.target.value } : current)} placeholder="Explique quando este relatório deve ser usado." /></label>
-      <label className="field-label">Quem pode preencher<select multiple value={draft.submitRoleIds} onChange={event => setDraft(current => current ? { ...current, submitRoleIds: Array.from(event.target.selectedOptions).map(option => option.value) } : current)}>{roles.map(role => <option key={role.id} value={role.id}>@{role.name}</option>)}</select><small>Se nenhum cargo for selecionado, qualquer membro poderá enviar. Use Ctrl/⌘ para selecionar vários no computador.</small></label>
+      <div className="field-label"><span>Quem pode preencher</span><div className="report-role-list">{roles.length ? roles.map(role => <label className="report-role-option" key={role.id}><input type="checkbox" checked={draft.submitRoleIds.includes(role.id)} onChange={event => setDraft(current => current ? { ...current, submitRoleIds: event.target.checked ? [...current.submitRoleIds, role.id].slice(0, 20) : current.submitRoleIds.filter(id => id !== role.id) } : current)} /> <span>@{role.name}</span></label>) : <small>Nenhum cargo disponível neste servidor.</small>}</div><small>Se nenhum cargo for selecionado, qualquer membro poderá enviar. Selecione os cargos tocando nas opções.</small></div>
       <h3>Perguntas ({draft.questions.length}/5)</h3>
       {draft.questions.map((question, index) => <div className="content-card" key={question.id}>
         <div className="security-master"><strong>Pergunta {index + 1}</strong><button className="danger-btn" disabled={draft.questions.length <= 1} onClick={() => setDraft(current => current ? { ...current, questions: current.questions.filter(item => item.id !== question.id) } : current)}>Remover</button></div>
@@ -101,8 +101,8 @@ export default function ReportsPage({ serverId, token, notify }: { serverId: str
     </div>}
 
     <div className="content-card">
-      <h3>Publicar painel no Discord</h3><p className="card-help">O Gojo publica um menu para a equipe escolher o tipo de relatório. Se alterar os modelos depois, publique novamente para atualizar o menu.</p>
-      <button className="primary-btn" disabled={busy || !config.enabled || !config.templates.length || !(config.panelChannelId || config.channelId)} onClick={() => void publish()}>{busy ? "Processando..." : "Publicar / atualizar painel"}</button>
+      <h3>Publicar painel no Discord</h3><p className="card-help">O Gojo publica um menu para a equipe escolher o tipo de relatório. Ative a central, escolha o canal e crie ao menos um modelo. Se alterar os modelos depois, publique novamente para atualizar o menu.</p>
+      <button className="primary-btn" disabled={busy || !config.templates.length || !(config.panelChannelId || config.channelId)} onClick={() => void publish()}>{busy ? "Processando..." : "Publicar / atualizar painel"}</button>
       {config.panelMessageId && <p className="card-help">Último painel publicado: <code>{config.panelMessageId}</code></p>}
     </div>
 
