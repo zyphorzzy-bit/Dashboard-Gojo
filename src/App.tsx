@@ -1,3 +1,5 @@
+                 </div>
+                    </div>
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
@@ -2300,6 +2302,7 @@ function App() {
               <div className="section-heading"><div><h2>Moderação e Proteção</h2><p>Configure a proteção de membros e os cargos autorizados a aplicar banimentos.</p></div><span className={antiBanSettings.enabled ? "status-pill is-on" : "status-pill is-off"}>{antiBanSettings.enabled ? "ATIVA" : "DESATIVADA"}</span></div>
               {!selected ? <Empty title="Selecione um servidor" detail="Escolha um servidor para configurar a proteção." /> : <div className="content-card">
                 <div className="security-master"><div><h3>Ativar proteção de cargo</h3><p className="card-help">Membros com o cargo protegido não podem ser banidos por pessoas sem o cargo autorizado. O dono do servidor mantém o controle total.</p></div><Toggle checked={antiBanSettings.enabled} onChange={value => void saveAntiBan({ ...antiBanSettings, enabled: value })} /></div>
+                 <div inert={!antiBanSettings.enabled} className="settings-disabled">
                 <label className="field-label">Cargo protegido
                   <select  value={antiBanSettings.protectedRoleId || ""} onChange={event => setAntiBanSettings(current => ({ ...current, protectedRoleId: event.target.value || null }))}>
                     <option value="">Selecione o cargo protegido</option>{antiBanRoles.map(role => <option key={role.id} value={role.id}>{role.name}</option>)}
@@ -2312,6 +2315,7 @@ function App() {
                 </label>
                 <p className="card-help">O dono do servidor continua com controle total. O Gojo precisa ter Gerenciar Cargos e ficar acima do cargo protegido.</p>
                 <button className="primary-btn" disabled={busy} onClick={() => void saveAntiBan(antiBanSettings)}>Salvar proteção</button>
+                 </div>
               </div>}
             </>
           )}
@@ -2340,6 +2344,7 @@ function App() {
                   {logsConfig?.categoryId && (
                     <div className="content-card">
                       <div className="security-master"><div><h3>Sistema de logs</h3><p className="card-help">Desative a central inteira ou controle cada categoria separadamente. Os canais não são apagados ao desligar.</p></div><Toggle checked={logsConfig.enabled} onChange={value => void saveLogs({ ...logsConfig, enabled: value })} /></div>
+                       <div inert={!logsConfig.enabled} className="settings-disabled">
                       <div className="security-fields">
                         {([["messages","Mensagens"],["members","Membros"],["moderation","Moderação"],["server","Servidor"],["voice","Voz"],["security","Segurança"],["economy","Economia"],["tickets","Tickets"]] as const).map(([key,label]) => (
                           <div className="security-master" key={key}><span>{label}</span><Toggle checked={logsConfig.enabledTypes?.[key] !== false}  onChange={value => void saveLogs({ ...logsConfig, enabledTypes: { ...logsConfig.enabledTypes, [key]: value } })} /></div>
@@ -2368,6 +2373,7 @@ function App() {
                             <option value={7}>7 dias</option><option value={30}>30 dias</option><option value={90}>90 dias</option><option value={180}>180 dias</option><option value={365}>365 dias</option>
                           </select>
                         </label>
+                       </div>
                       </div>
                     </div>
                   )}
@@ -2412,9 +2418,8 @@ function App() {
                   <label className="field-label">Verificações recusadas<select disabled={busy} value={verificationConfig.rejectedLogChannelId||""} onChange={e=>void saveVerificationConfig({...verificationConfig,rejectedLogChannelId:e.target.value||null})}><option value="">Não registrar</option>{verificationOptions.channels.map(ch=><option key={ch.id} value={ch.id}>#{ch.name}</option>)}</select></label>
                   <div className="field-label">Cargos autorizados a analisar <small>Marque todos os cargos que podem aprovar ou recusar solicitações.</small><div className="verification-role-list">{verificationOptions.roles.map(role=><label className="verification-role-option" key={role.id}><input type="checkbox" disabled={busy} checked={(verificationConfig.reviewRoleIds||[]).includes(role.id)} onChange={e=>void saveVerificationConfig({...verificationConfig,reviewRoleIds:e.target.checked?Array.from(new Set([...(verificationConfig.reviewRoleIds||[]),role.id])):(verificationConfig.reviewRoleIds||[]).filter((id:string)=>id!==role.id)})}/><span>@{role.name}</span></label>)}</div>{verificationOptions.roles.length===0&&<small>Nenhum cargo disponível. Atualize a lista ou confira as permissões do Gojo.</small>}</div>
                   <p className="card-help">Administradores e membros com Gerenciar Servidor também podem analisar solicitações.</p>
-                 <div inert={!verificationConfig.enabled} className="settings-disabled">
-                </div>
                   </div>
+                 <div inert={!verificationConfig.enabled} className="settings-disabled">
                 <div className="content-card"><h3>Ação quando a equipe recusar</h3>
                   <label className="field-label">Ação<select value={verificationConfig.rejectAction||"none"} onChange={e=>setVerificationConfig((x:any)=>({...x,rejectAction:e.target.value}))}><option value="none">Somente recusar, sem cargo</option><option value="kick">Expulsar do servidor (Kick)</option><option value="ban">Banir do servidor (Ban)</option></select></label>
                   <label className="field-label">Motivo da recusa<input value={verificationConfig.rejectReason||""} maxLength={500} onChange={e=>setVerificationConfig((x:any)=>({...x,rejectReason:e.target.value}))}/></label>
@@ -2663,10 +2668,12 @@ function App() {
                             {section.enabled ? "ATIVO" : "DESATIVADO"}
                           </span>
                         </div>
+                 <div inert={!securityConfig.enabled || !securityConfig.blockedWords.enabled} className="settings-disabled">
                         <p className="card-help">{item.description}</p>
                       </div>
                       <Toggle checked={section.enabled}  onChange={value => setSecurityConfig(current => ({ ...current, [item.key]: { ...current[item.key], enabled: value } }))} />
                     </div>
+                     <div inert={!securityConfig.enabled || !section.enabled} className="settings-disabled">
 
                     <div className="security-fields">
                       <label className="field-label">
@@ -2762,6 +2769,7 @@ function App() {
                           </label>
                         </>
                       )}
+                     </div>
                     </div>
                   </div>
                 );
