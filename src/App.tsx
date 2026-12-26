@@ -1932,7 +1932,7 @@ function App() {
                     <button className="secondary-btn" disabled={!config.enabled || (!config.enabled || (busy || !config.channelId))} onClick={() => void publishRank(kind)}>Enviar painel neste canal</button>
                   </div>;
                 })}
-                <div className="content-card"><div className="security-savebar"><span>{rankSavedSnapshot === JSON.stringify(rankSettings) ? "Configurações sincronizadas." : "Existem alterações não salvas."}</span><button className="primary-btn" onClick={() => void saveRankSettings()} disabled={!config.enabled || (busy || rankSavedSnapshot === JSON.stringify(rankSettings))}><Check size={16} /> {busy ? "Salvando..." : "Salvar rankings"}</button></div></div>
+                <div className="content-card"><div className="security-savebar"><span>{rankSavedSnapshot === JSON.stringify(rankSettings) ? "Configurações sincronizadas." : "Existem alterações não salvas."}</span><button className="primary-btn" onClick={() => void saveRankSettings()} disabled={!Object.values(rankSettings).some(category => category.enabled) || busy || rankSavedSnapshot === JSON.stringify(rankSettings)}><Check size={16} /> {busy ? "Salvando..." : "Salvar rankings"}</button></div></div>
                 <p className="card-help">As três configurações são independentes e ficam salvas por servidor. A execução automática de publicações, resets e cargos será ativada pelo processamento correspondente no bot.</p>
               </>}
             </>
