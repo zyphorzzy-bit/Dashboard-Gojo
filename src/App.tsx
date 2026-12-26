@@ -412,6 +412,8 @@ function App() {
   const [emojiSavedSnapshot, setEmojiSavedSnapshot] = useState("");
   const [ownerStreaming, setOwnerStreaming] = useState({ enabled: true, url: "https://www.youtube.com/@Zyphorapps", interval: 30 });
   const [ownerStreamingSnapshot, setOwnerStreamingSnapshot] = useState("");
+  const [automaticLogSetup, setAutomaticLogSetup] = useState(false);
+  const [automaticLogSetupSnapshot, setAutomaticLogSetupSnapshot] = useState(false);
   const [ownerMembers, setOwnerMembers] = useState<OwnerMembers>({});
   const [ownerGuilds, setOwnerGuilds] = useState<OwnerGuilds>({});
   const [memberTargetGuild, setMemberTargetGuild] = useState("");
@@ -718,6 +720,17 @@ function App() {
   }, [page, isOwner, memberTargetGuild, token, notify]);
 
   useEffect(() => {
+    if (page !== "owner" || !isOwner || !token) return;
+    api<{ automaticLogSetup?: boolean }>("/owner/logs-automation", token)
+      .then(result => {
+        const enabled = result.automaticLogSetup === true;
+        setAutomaticLogSetup(enabled);
+        setAutomaticLogSetupSnapshot(enabled);
+      })
+      .catch(error => notify(error instanceof Error ? error.message : "Não foi possível carregar o controle global de logs.", "error"));
+  }, [page, isOwner, token, notify]);
+
+  useEffect(() => {
     if (page !== "owner" || ownerTab !== "streaming" || !isOwner || !token) return;
     let active = true;
     api<{ streaming?: { enabled: boolean; url: string; interval: number } }>("/owner/streaming", token)
@@ -1005,6 +1018,16 @@ function App() {
     } finally {
       if (timeoutId !== undefined) window.clearTimeout(timeoutId);
     }
+  }
+
+  async function publishRank(kind: "economy" | "messages" | "calls") {
+    if (!selected) return;
+    setBusy(true);
+    try {
+      const result = await api<{ message?: string }>(`/servers/${encodeURIComponent(selected.id)}/rankings/${kind}/publish`, token, { method: "POST" });
+      notify(result.message || "Painel de ranking publicado.", "success");
+    } catch (error) { notify(error instanceof Error ? error.message : "Não foi possível publicar o ranking.", "error"); }
+    finally { setBusy(false); }
   }
 
   async function saveRankSettings() {
@@ -1911,6 +1934,7 @@ function App() {
                     <label className="field-label">Posições exibidas<input type="number" min="3" max="100" value={config.leaderboardLimit}  onChange={event => update({ leaderboardLimit: Number(event.target.value) })} /></label>
                     <label className="field-label">Reset automático<select value={config.resetPeriod}  onChange={event => update({ resetPeriod: event.target.value as RankCategorySettings["resetPeriod"] })}><option value="never">Nunca</option><option value="daily">Diário</option><option value="weekly">Semanal</option><option value="monthly">Mensal</option></select></label>
                     {([["firstRoleId","Cargo do 1º lugar"],["secondRoleId","Cargo do 2º lugar"],["thirdRoleId","Cargo do 3º lugar"]] as const).map(([key,label]) => <label className="field-label" key={key}>{label}<select value={config[key] || ""}  onChange={event => update({ [key]: event.target.value || null })}><option value="">Sem cargo</option>{rankOptions.roles.map(role => <option key={role.id} value={role.id}>{role.name}</option>)}</select></label>)}
+                    <button className="secondary-btn" disabled={busy || !config.channelId} onClick={() => void publishRank(kind)}>Enviar painel neste canal</button>
                   </div>;
                 })}
                 <div className="content-card"><div className="security-savebar"><span>{rankSavedSnapshot === JSON.stringify(rankSettings) ? "Configurações sincronizadas." : "Existem alterações não salvas."}</span><button className="primary-btn" onClick={() => void saveRankSettings()} disabled={busy || rankSavedSnapshot === JSON.stringify(rankSettings)}><Check size={16} /> {busy ? "Salvando..." : "Salvar rankings"}</button></div></div>
@@ -3006,6 +3030,9 @@ function App() {
                 <button type="button" className={ownerTab === "streaming" ? "active" : ""} onClick={() => setOwnerTab("streaming")}>
                   <Activity size={16} /> Streaming
                 </button>
+                <button type="button" className={ownerTab === "logs" ? "active" : ""} onClick={() => setOwnerTab("logs")}>
+                  <Shield size={16} /> Logs globais
+                </button>
               </nav>
 
               {ownerTab === "overview" && (
@@ -3022,6 +3049,25 @@ function App() {
                     <Stat icon={<CreditCard />} label="Vendas confirmadas" value={String(confirmedSales.length)} />
                   </div>
 
+                </section>
+              )}
+
+              {ownerTab === "logs" && (
+                <section className="owner-section">
+                  <div className="owner-section-heading"><div><h3>Criação automática de logs</h3><p>Controle globalmente se o Gojo pode criar categorias, fóruns e postagens de logs nos servidores.</p></div></div>
+                  <div className="content-card">
+                    <label className="security-master"><span><b>Permitir criação automática</b><small>Desativado por padrão. Ao desligar, os canais existentes permanecem intactos e o Gojo para de criar novos canais sozinho.</small></span><input type="checkbox" checked={automaticLogSetup} onChange={event => setAutomaticLogSetup(event.target.checked)} /></label>
+                    <button className="primary-btn" disabled={busy || automaticLogSetup === automaticLogSetupSnapshot} onClick={async () => {
+                      setBusy(true);
+                      try {
+                        const result = await api<{ automaticLogSetup: boolean; message?: string }>("/owner/logs-automation", token, { method: "PUT", body: JSON.stringify({ automaticLogSetup }) });
+                        setAutomaticLogSetup(result.automaticLogSetup);
+                        setAutomaticLogSetupSnapshot(result.automaticLogSetup);
+                        notify(result.message || "Controle global de logs salvo.", "success");
+                      } catch (error) { notify(error instanceof Error ? error.message : "Não foi possível salvar.", "error"); }
+                      finally { setBusy(false); }
+                    }}>Salvar controle global</button>
+                  </div>
                 </section>
               )}
 
