@@ -905,7 +905,7 @@ function App() {
     }));
     if (page === "instagram") requests.push(api<{ posts?: InstagramPost[] }>(`/servers/${guild}/instagram/posts`, token).then(result => { if (active) setInstagramPosts(result.posts || []); }));
     if (page === "verification") requests.push(api<{ verification?: any; channels?: Array<{id:string;name:string}>; roles?: Array<{id:string;name:string}> }>(`/servers/${guild}/verification`, token).then(result => { if (!active) return; setVerificationConfig((current:any) => ({...current, ...(result.verification || {})})); setVerificationOptions({channels:result.channels||[],roles:result.roles||[]}); }));
-    if (page === "welcome") requests.push(api<{ welcome?: any }>(`/servers/${guild}/welcome`, token).then(result => { if (active && result.welcome) setWelcomeConfig((current: any) => ({ ...current, ...result.welcome })); }));
+    if (page === "welcome") requests.push(api<{ welcome?: any }>(`/servers/${guild}/welcome`, token).then(result => { if (active && result.welcome) setWelcomeConfig(result.welcome); }));
     if (page === "antiBan") requests.push(api<{ antiBan?: AntiBanSettings; roles?: Array<{ id: string; name: string; position: number }> }>(`/servers/${guild}/anti-ban`, token).then(result => {
       if (!active) return;
       setAntiBanSettings(result.antiBan || { enabled: false, protectedRoleId: null, authorizedRoleId: null });
@@ -1332,7 +1332,7 @@ function App() {
     setBusy(true);
     try {
       const result = await api<{ welcome: any }>(`/servers/${encodeURIComponent(selected.id)}/welcome`, token, { method: "PUT", body: JSON.stringify(next) });
-      setWelcomeConfig((current: any) => ({ ...current, ...result.welcome }));
+      setWelcomeConfig(result.welcome);
       notify("Boas-vindas e despedidas salvas.", "success");
     } catch (error) {
       notify(error instanceof Error ? error.message : "Não foi possível salvar as mensagens.", "error");
