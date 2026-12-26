@@ -2144,3 +2144,14 @@ select option, select optgroup { background: #151e22; color: #eeeeee; }
 }
 .verification-role-option input { width: 17px; height: 17px; flex: 0 0 auto; accent-color: #c8c8c8; }
 .verification-role-option span { overflow-wrap: anywhere; }
+
+
+/* Estados bloqueados: módulos desligados não aceitam edição nem foco por teclado. */
+.settings-disabled[inert] {
+  opacity: .48;
+  filter: grayscale(.35);
+  user-select: none;
+}
+.settings-disabled[inert] :is(input, select, textarea, button) {
+  cursor: not-allowed;
+}
