@@ -1373,10 +1373,10 @@ function App() {
     };
     const payload = {
       ...next,
-      thumbnail: normalizeOptionalImageUrl(next.thumbnail),
-      image: normalizeOptionalImageUrl(next.image),
-      goodbyeThumbnail: normalizeOptionalImageUrl(next.goodbyeThumbnail),
-      goodbyeImage: normalizeOptionalImageUrl(next.goodbyeImage)
+      thumbnail: next.thumbnailEnabled === false ? null : normalizeOptionalImageUrl(next.thumbnail),
+      image: next.imageEnabled === false ? null : normalizeOptionalImageUrl(next.image),
+      goodbyeThumbnail: next.goodbyeThumbnailEnabled === false ? null : normalizeOptionalImageUrl(next.goodbyeThumbnail),
+      goodbyeImage: next.goodbyeImageEnabled === false ? null : normalizeOptionalImageUrl(next.goodbyeImage)
     };
     setBusy(true);
     try {
