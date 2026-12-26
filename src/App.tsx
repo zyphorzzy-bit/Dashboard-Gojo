@@ -888,7 +888,7 @@ function App() {
 
 
   useEffect(() => {
-    if (!selected || !token || !["economy", "giveaways", "ai", "instagram", "antiBan", "tickets", "welcome"].includes(page)) return;
+    if (!selected || !token || !["rankings", "economy", "giveaways", "ai", "instagram", "antiBan", "tickets", "welcome"].includes(page)) return;
     let active = true;
     const guild = encodeURIComponent(selected.id);
     const requests: Promise<unknown>[] = [];
