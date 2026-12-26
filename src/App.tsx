@@ -2316,11 +2316,11 @@ function App() {
                     <h3>Configuração automática</h3>
                     <p className="card-help">A criação acontece somente neste servidor, após você clicar. No modo Fórum, o Gojo cria um fórum central e mantém uma única postagem por categoria (8 no total), atualizando essas postagens em vez de abrir uma nova a cada evento.</p>
                     <label className="field-label">Formato dos canais criados
-                      <select value={logsConfig?.channelMode || "normal"} disabled={busy} onChange={event => setLogsConfig(current => current ? { ...current, channelMode: event.target.value as "normal" | "forum" } : { enabled: false, categoryId: null, channelMode: event.target.value as "normal" | "forum", channels: {}, enabledTypes: {}, accessRoleIds: [], ignoredChannels: [], retentionDays: 30 })}>
+                      <select value={logsConfig?.channelMode || "normal"} disabled={busy || Boolean(logsConfig?.categoryId)} onChange={event => setLogsConfig(current => current ? { ...current, channelMode: event.target.value as "normal" | "forum" } : { enabled: false, categoryId: null, channelMode: event.target.value as "normal" | "forum", channels: {}, enabledTypes: {}, accessRoleIds: [], ignoredChannels: [], retentionDays: 30 })}>
                         <option value="normal">Canal normal (texto)</option>
                         <option value="forum">Fórum (uma postagem fixa por categoria)</option>
                       </select>
-                      <small>Essa escolha vale para os oito canais da central. Se trocar o formato depois, o Gojo cria os novos canais e mantém os antigos sem apagá-los.</small>
+                      <small>Escolha o formato antes de criar. Depois que a estrutura existir, o formato fica bloqueado para evitar recriações acidentais.</small>
                     </label>
                     <button className="primary-btn" disabled={busy || Boolean(logsConfig?.categoryId)} onClick={() => void setupLogs()}>{busy ? "Configurando..." : logsConfig?.categoryId ? "Recriar / sincronizar canais" : "Criar central completa de logs"}</button>
                     {logsConfig?.categoryId && <small>Estrutura existente. Para evitar duplicações, a criação não pode ser executada novamente por este botão. Você pode ajustar os canais e os tipos de registro abaixo.</small>}
