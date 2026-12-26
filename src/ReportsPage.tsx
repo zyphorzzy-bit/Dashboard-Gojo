@@ -54,7 +54,7 @@ export default function ReportsPage({ serverId, token, notify }: { serverId: str
   }
 
   async function publish() {
-    if (!serverId) return;
+    if (!serverId || !config.enabled || !config.templates.length || !(config.panelChannelId || config.channelId)) return;
     setBusy(true);
     try {
       const result = await request<{ channelId: string; messageId: string }>(`/servers/${encodeURIComponent(serverId)}/reports/publish`, token, { method: "POST", body: JSON.stringify({ channelId: config.panelChannelId || config.channelId }) });
@@ -102,7 +102,7 @@ export default function ReportsPage({ serverId, token, notify }: { serverId: str
 
     <div className="content-card">
       <h3>Publicar painel no Discord</h3><p className="card-help">O Gojo publica um menu para a equipe escolher o tipo de relatório. Ative a central, escolha o canal e crie ao menos um modelo. Se alterar os modelos depois, publique novamente para atualizar o menu.</p>
-      <button className="primary-btn" disabled={busy || !config.templates.length || !(config.panelChannelId || config.channelId)} onClick={() => void publish()}>{busy ? "Processando..." : "Publicar / atualizar painel"}</button>
+      <button className="primary-btn" disabled={busy || !config.enabled || !config.templates.length || !(config.panelChannelId || config.channelId)} onClick={() => void publish()}>{busy ? "Processando..." : "Publicar / atualizar painel"}</button>
       {config.panelMessageId && <p className="card-help">Último painel publicado: <code>{config.panelMessageId}</code></p>}
     </div>
 
