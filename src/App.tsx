@@ -757,7 +757,7 @@ function App() {
     if (page !== "owner" || ownerTab !== "access" || !isOwner || !token) return;
     let active = true;
     api<{ plans?: OwnerEntitlementPlan[] }>("/owner/entitlement-plans", token)
-      .then(result => { if (active) { const plans = result.plans || []; setOwnerEntitlementPlans(plans); if (!ownerGrantPlanId && plans[0]) setOwnerGrantPlanId(plans[0].id); } })
+      .then(result => { if (active) { const plans = result.plans || []; setOwnerEntitlementPlans(plans); if (!ownerGrantPlanId && plans.find(plan => plan.enabled)) setOwnerGrantPlanId(plans.find(plan => plan.enabled)!.id); } })
       .catch(error => { if (active) notify(error instanceof Error ? error.message : "Não foi possível carregar os planos de acesso.", "error"); });
     return () => { active = false; };
   }, [page, ownerTab, isOwner, token, notify]);
@@ -3186,7 +3186,7 @@ function App() {
                     <h3>Atribuir plano a um servidor</h3>
                     <div className="form-grid">
                       <label className="field-label">Servidor<select value={ownerAssignGuild} onChange={event => setOwnerAssignGuild(event.target.value)}><option value="">Selecione um servidor</option>{(ownerPlans.servers || []).map(server => <option key={server.guildId} value={server.guildId}>{server.serverName || server.guildId}</option>)}</select></label>
-                      <label className="field-label">Plano<select value={ownerAssignPlan} onChange={event => setOwnerAssignPlan(event.target.value)}>{(ownerPlans.plans || []).filter(plan => plan.active !== false).map(plan => <option key={plan.id} value={plan.id}>{plan.name}</option>)}</select></label>
+                      <label className="field-label">Plano<select value={ownerAssignPlan} onChange={event => { const id = event.target.value; setOwnerAssignPlan(id); const selectedPlan = (ownerPlans.plans || []).find(plan => plan.id === id); setOwnerAssignDays(id === "free" ? "0" : id === "vip" ? "30" : selectedPlan?.durationDays == null ? "0" : String(selectedPlan.durationDays)); }}>{(ownerPlans.plans || []).filter(plan => plan.active !== false).map(plan => <option key={plan.id} value={plan.id}>{plan.name}</option>)}</select></label>
                       <label className="field-label">Duração (dias)<input type="number" min="0" max="3650" value={ownerAssignDays} disabled={ownerAssignPlan === "free"} onChange={event => setOwnerAssignDays(event.target.value)} /><small>Use 0 para um plano personalizado permanente. VIP usa 30 ou 365 dias.</small></label>
                     </div>
                     <button className="primary-btn" disabled={busy || !ownerAssignGuild || !ownerAssignPlan} onClick={async () => { setBusy(true); try { await api("/owner/plans/" + encodeURIComponent(ownerAssignGuild), token, { method: "POST", body: JSON.stringify({ planId: ownerAssignPlan, days: Number(ownerAssignDays) }) }); const refreshed = await api<OwnerPlans>("/owner/plans", token); setOwnerPlans(refreshed); notify("Plano atribuído ao servidor.", "success"); } catch (error) { notify(error instanceof Error ? error.message : "Não foi possível atribuir o plano.", "error"); } finally { setBusy(false); } }}>{busy ? "Aplicando..." : "Aplicar plano"}</button>
@@ -3359,7 +3359,7 @@ function App() {
                   <div className="owner-section-heading"><div><h3>Auditoria do Owner Panel</h3><p>Histórico de alterações administrativas e gerenciamento de planos/cupons.</p></div></div>
                   <div className="content-card">
                     {ownerAudit.length ? ownerAudit.map((entry, index) => <div className="data-row" key={index}>
-                      <span><b>{String(entry.action || "Ação").replace(/_/g, " ")}</b><small>{entry.planId ? "Plano/cupom: " + entry.planId + " · " : ""}{entry.guildId ? "Servidor: " + entry.guildId + " · " : ""}Responsável: {entry.actorId || "—"} · {new Date(Number(entry.at || entry.timestamp || 0)).toLocaleString("pt-BR")}</small></span>
+                      <span><b>{String(entry.action || "Ação").replace(/_/g, " ")}</b><small>{entry.planId ? "Plano/cupom: " + entry.planId + " · " : ""}{entry.guildId ? "Servidor: " + entry.guildId + " · " : ""}{entry.userId ? "Usuário: " + entry.userId + " · " : ""}Responsável: {entry.actorId || "—"} · {new Date(Number(entry.at || entry.timestamp || 0)).toLocaleString("pt-BR")}</small></span>
                     </div>) : <p className="muted">Nenhum registro de auditoria disponível.</p>}
                   </div>
                 </section>
