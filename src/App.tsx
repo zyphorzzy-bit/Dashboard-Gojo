@@ -231,7 +231,9 @@ type OwnerSales = {
   sales?: Array<{ id?: string; customerName?: string; userId?: string; guildName?: string; amount?: number; totalCents?: number; status?: string; paymentStatus?: string; deliveryStatus?: string; createdAt?: string | number; planDays?: number }>;
 };
 type OwnerCoupon = { code: string; type: "percent" | "fixed"; value: number; maxUses: number | null; uses: number; expiresAt: string | null; active: boolean; createdAt: number };
-type OwnerAuditEntry = { action: string; planId?: string; guildId?: string; actorId?: string; at?: number; timestamp?: number; details?: Record<string, unknown> };
+type OwnerEntitlementPlan = { id: string; name: string; description?: string; features: string[]; enabled: boolean };
+type OwnerEntitlementGrant = { id: string; type: string; planId?: string; planName?: string; status: string; features: string[]; expiresAt?: number | null; permanent?: boolean; activatedAt?: number | null };
+type OwnerAuditEntry = { action: string; planId?: string; guildId?: string; userId?: string; actorId?: string; at?: number; timestamp?: number; details?: Record<string, unknown> };
 
 async function api<T>(
   path: string,
@@ -402,9 +404,17 @@ function App() {
   const [ownerAssignGuild, setOwnerAssignGuild] = useState("");
   const [ownerAssignPlan, setOwnerAssignPlan] = useState("vip");
   const [ownerAssignDays, setOwnerAssignDays] = useState("30");
-  const [ownerTab, setOwnerTab] = useState<"overview" | "plans" | "sales" | "coupons" | "audit" | "members" | "gifs" | "emojis" | "streaming" | "logs">("overview");
+  const [ownerTab, setOwnerTab] = useState<"overview" | "plans" | "sales" | "coupons" | "audit" | "access" | "members" | "gifs" | "emojis" | "streaming" | "logs">("overview");
   const [ownerCoupons, setOwnerCoupons] = useState<OwnerCoupon[]>([]);
   const [ownerAudit, setOwnerAudit] = useState<OwnerAuditEntry[]>([]);
+  const [ownerEntitlementPlans, setOwnerEntitlementPlans] = useState<OwnerEntitlementPlan[]>([]);
+  const [ownerEntitlementUserId, setOwnerEntitlementUserId] = useState("");
+  const [ownerEntitlementGrants, setOwnerEntitlementGrants] = useState<OwnerEntitlementGrant[]>([]);
+  const [ownerEntitlementDraft, setOwnerEntitlementDraft] = useState({ id: "", name: "", description: "", features: "vip,tools,orbs" });
+  const [ownerGrantPlanId, setOwnerGrantPlanId] = useState("");
+  const [ownerGrantDays, setOwnerGrantDays] = useState("30");
+  const [ownerGrantPermanent, setOwnerGrantPermanent] = useState(false);
+  const [ownerGrantFeatures, setOwnerGrantFeatures] = useState("");
   const [couponDraft, setCouponDraft] = useState({ code: "", type: "percent" as "percent" | "fixed", value: "10", maxUses: "", expiresAt: "" });
   const [customEmojis, setCustomEmojis] = useState<Record<string, string>>({});
   const [emojiNameDraft, setEmojiNameDraft] = useState("");
@@ -739,6 +749,15 @@ function App() {
         setOwnerStreamingSnapshot(JSON.stringify(next));
       })
       .catch(error => { if (active) notify(error instanceof Error ? error.message : "Não foi possível carregar o streaming.", "error"); });
+    return () => { active = false; };
+  }, [page, ownerTab, isOwner, token, notify]);
+
+  useEffect(() => {
+    if (page !== "owner" || ownerTab !== "access" || !isOwner || !token) return;
+    let active = true;
+    api<{ plans?: OwnerEntitlementPlan[] }>("/owner/entitlement-plans", token)
+      .then(result => { if (active) { const plans = result.plans || []; setOwnerEntitlementPlans(plans); if (!ownerGrantPlanId && plans[0]) setOwnerGrantPlanId(plans[0].id); } })
+      .catch(error => { if (active) notify(error instanceof Error ? error.message : "Não foi possível carregar os planos de acesso.", "error"); });
     return () => { active = false; };
   }, [page, ownerTab, isOwner, token, notify]);
 
@@ -3073,6 +3092,7 @@ function App() {
                 <button type="button" className={ownerTab === "sales" ? "active" : ""} onClick={() => setOwnerTab("sales")}><CreditCard size={16} /> Vendas e financeiro</button>
                 <button type="button" className={ownerTab === "coupons" ? "active" : ""} onClick={() => setOwnerTab("coupons")}><Zap size={16} /> Cupons</button>
                 <button type="button" className={ownerTab === "audit" ? "active" : ""} onClick={() => setOwnerTab("audit")}><ClipboardList size={16} /> Auditoria</button>
+                <button type="button" className={ownerTab === "access" ? "active" : ""} onClick={() => setOwnerTab("access")}><ShieldCheck size={16} /> Acessos Discord</button>
                 <button type="button" className={ownerTab === "members" ? "active" : ""} onClick={() => setOwnerTab("members")}>
                   <Users size={16} /> Membros
                 </button>
@@ -3340,6 +3360,41 @@ function App() {
                     {ownerAudit.length ? ownerAudit.map((entry, index) => <div className="data-row" key={index}>
                       <span><b>{String(entry.action || "Ação").replace(/_/g, " ")}</b><small>{entry.planId ? "Plano/cupom: " + entry.planId + " · " : ""}{entry.guildId ? "Servidor: " + entry.guildId + " · " : ""}Responsável: {entry.actorId || "—"} · {new Date(Number(entry.at || entry.timestamp || 0)).toLocaleString("pt-BR")}</small></span>
                     </div>) : <p className="muted">Nenhum registro de auditoria disponível.</p>}
+                  </div>
+                </section>
+              )}
+
+              {ownerTab === "access" && (
+                <section className="owner-section">
+                  <div className="owner-section-heading"><div><h3>Planos e ferramentas por usuário Discord</h3><p>Conceda acesso diretamente pelo ID Discord, sem exigir Keys do usuário.</p></div></div>
+                  <div className="content-card">
+                    <h3>Planos de acesso disponíveis</h3>
+                    <div className="form-grid">
+                      <label className="field-label">ID do plano<input value={ownerEntitlementDraft.id} maxLength={40} placeholder="ex.: creator_tools" onChange={event => setOwnerEntitlementDraft(current => ({ ...current, id: event.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, "") }))} /></label>
+                      <label className="field-label">Nome<input value={ownerEntitlementDraft.name} maxLength={60} placeholder="Nome do plano" onChange={event => setOwnerEntitlementDraft(current => ({ ...current, name: event.target.value }))} /></label>
+                    </div>
+                    <label className="field-label">Descrição<input value={ownerEntitlementDraft.description} maxLength={300} onChange={event => setOwnerEntitlementDraft(current => ({ ...current, description: event.target.value }))} /></label>
+                    <label className="field-label">Ferramentas/recursos (separados por vírgula)<textarea value={ownerEntitlementDraft.features} onChange={event => setOwnerEntitlementDraft(current => ({ ...current, features: event.target.value }))} placeholder="vip,tools,orbs,avatar,banner,name,bio" /></label>
+                    <button className="primary-btn" disabled={busy || !/^[a-z0-9_-]{1,40}$/.test(ownerEntitlementDraft.id) || !ownerEntitlementDraft.name.trim()} onClick={async () => { setBusy(true); try { const result = await api<{ plans?: OwnerEntitlementPlan[] }>("/owner/entitlement-plans", token, { method: "POST", body: JSON.stringify({ ...ownerEntitlementDraft, features: ownerEntitlementDraft.features.split(",").map(value => value.trim()).filter(Boolean) }) }); setOwnerEntitlementPlans(result.plans || []); setOwnerEntitlementDraft({ id: "", name: "", description: "", features: "vip,tools,orbs" }); notify("Plano de acesso criado.", "success"); } catch (error) { notify(error instanceof Error ? error.message : "Não foi possível criar o plano.", "error"); } finally { setBusy(false); } }}>Criar plano de acesso</button>
+                    <div className="owner-member-list">{ownerEntitlementPlans.map(plan => <div className="data-row" key={plan.id}><span><b>{plan.name} · {plan.id}</b><small>{plan.description || "Sem descrição"} · {(plan.features || []).join(", ")}</small></span><span className="plan-actions"><button className="secondary-btn" disabled={busy} onClick={async () => { setBusy(true); try { const result = await api<{ plans?: OwnerEntitlementPlan[] }>("/owner/entitlement-plans/" + encodeURIComponent(plan.id), token, { method: "PUT", body: JSON.stringify({ enabled: !plan.enabled }) }); setOwnerEntitlementPlans(result.plans || []); notify("Plano atualizado.", "success"); } catch (error) { notify(error instanceof Error ? error.message : "Falha ao atualizar plano.", "error"); } finally { setBusy(false); } }}>{plan.enabled ? "Desativar" : "Ativar"}</button><button className="secondary-btn" disabled={busy} onClick={async () => { if (!window.confirm("Excluir o plano " + plan.name + "? Concessões já feitas continuam registradas.")) return; setBusy(true); try { const result = await api<{ plans?: OwnerEntitlementPlan[] }>("/owner/entitlement-plans/" + encodeURIComponent(plan.id), token, { method: "DELETE" }); setOwnerEntitlementPlans(result.plans || []); notify("Plano excluído.", "success"); } catch (error) { notify(error instanceof Error ? error.message : "Falha ao excluir plano.", "error"); } finally { setBusy(false); } }}>Excluir</button></span></div>)}</div>
+                  </div>
+                  <div className="content-card">
+                    <h3>Conceder ou gerenciar acesso</h3>
+                    <label className="field-label">ID Discord do usuário<input inputMode="numeric" value={ownerEntitlementUserId} maxLength={20} placeholder="Ex.: 123456789012345678" onChange={event => setOwnerEntitlementUserId(event.target.value.replace(/\D/g, ""))} /></label>
+                    <div className="plan-actions"><button className="primary-btn" disabled={busy || !/^\d{17,20}$/.test(ownerEntitlementUserId)} onClick={async () => { setBusy(true); try { const result = await api<{ grants?: OwnerEntitlementGrant[] }>("/owner/users/" + encodeURIComponent(ownerEntitlementUserId) + "/entitlements", token); setOwnerEntitlementGrants(result.grants || []); notify("Acessos do usuário carregados.", "success"); } catch (error) { notify(error instanceof Error ? error.message : "Não foi possível carregar o usuário.", "error"); } finally { setBusy(false); } }}>Buscar acessos</button></div>
+                    <div className="form-grid">
+                      <label className="field-label">Plano<select value={ownerGrantPlanId} onChange={event => setOwnerGrantPlanId(event.target.value)}><option value="">Selecione um plano</option>{ownerEntitlementPlans.filter(plan => plan.enabled).map(plan => <option key={plan.id} value={plan.id}>{plan.name}</option>)}</select></label>
+                      <label className="field-label">Duração (dias)<input type="number" min="1" max="3650" value={ownerGrantDays} disabled={ownerGrantPermanent} onChange={event => setOwnerGrantDays(event.target.value)} /></label>
+                    </div>
+                    <label className="security-master"><span><b>Acesso permanente</b><small>Não expira automaticamente.</small></span><input type="checkbox" checked={ownerGrantPermanent} onChange={event => setOwnerGrantPermanent(event.target.checked)} /></label>
+                    <label className="field-label">Recursos específicos (opcional)<input value={ownerGrantFeatures} placeholder="Vazio = todos os recursos do plano" onChange={event => setOwnerGrantFeatures(event.target.value)} /></label>
+                    <button className="primary-btn" disabled={busy || !/^\d{17,20}$/.test(ownerEntitlementUserId) || !ownerGrantPlanId || (!ownerGrantPermanent && (!Number.isInteger(Number(ownerGrantDays)) || Number(ownerGrantDays) < 1 || Number(ownerGrantDays) > 3650))} onClick={async () => { setBusy(true); try { const result = await api<{ grants?: OwnerEntitlementGrant[] }>("/owner/users/" + encodeURIComponent(ownerEntitlementUserId) + "/plans", token, { method: "POST", body: JSON.stringify({ planId: ownerGrantPlanId, days: ownerGrantPermanent ? null : Number(ownerGrantDays), permanent: ownerGrantPermanent, features: ownerGrantFeatures.trim() ? ownerGrantFeatures.split(",").map(value => value.trim()).filter(Boolean) : undefined }) }); setOwnerEntitlementGrants(result.grants || []); setOwnerGrantFeatures(""); notify("Acesso concedido diretamente ao Discord do usuário.", "success"); } catch (error) { notify(error instanceof Error ? error.message : "Não foi possível conceder o acesso.", "error"); } finally { setBusy(false); } }}>Conceder acesso</button>
+                    <div className="owner-member-list">
+                      {ownerEntitlementGrants.map(grant => <div className="data-row" key={grant.id}>
+                        <span><b>{grant.planName || grant.planId || grant.type} · {grant.status}</b><small>{(grant.features || []).join(", ") || "Sem recursos"} · {grant.permanent ? "Permanente" : grant.expiresAt ? "Expira " + new Date(grant.expiresAt).toLocaleDateString("pt-BR") : "Sem validade registrada"}</small></span>
+                        {grant.type === "plan" && <span className="plan-actions"><button className="secondary-btn" disabled={busy || grant.status === "revoked"} onClick={async () => { setBusy(true); try { const result = await api<{ grants?: OwnerEntitlementGrant[] }>("/owner/users/" + encodeURIComponent(ownerEntitlementUserId) + "/plans/" + encodeURIComponent(grant.id) + "/renew", token, { method: "POST", body: JSON.stringify({ days: Number(ownerGrantDays) || 30, permanent: ownerGrantPermanent }) }); setOwnerEntitlementGrants(result.grants || []); notify("Acesso renovado.", "success"); } catch (error) { notify(error instanceof Error ? error.message : "Não foi possível renovar o acesso.", "error"); } finally { setBusy(false); } }}>Renovar</button><button className="secondary-btn" disabled={busy || grant.status === "revoked"} onClick={async () => { if (!window.confirm("Revogar este acesso?")) return; setBusy(true); try { const result = await api<{ grants?: OwnerEntitlementGrant[] }>("/owner/users/" + encodeURIComponent(ownerEntitlementUserId) + "/plans/" + encodeURIComponent(grant.id), token, { method: "DELETE" }); setOwnerEntitlementGrants(result.grants || []); notify("Acesso revogado.", "success"); } catch (error) { notify(error instanceof Error ? error.message : "Não foi possível revogar o acesso.", "error"); } finally { setBusy(false); } }}>Revogar</button></span>}
+                      </div>)}
+                    </div>
                   </div>
                 </section>
               )}
