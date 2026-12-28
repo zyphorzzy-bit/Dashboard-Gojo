@@ -227,16 +227,11 @@ type OwnerGuilds = { servers?: Array<{ id: string; name: string; icon?: string |
 type PlanRolePayload = { roleId: string | null; roles: Array<{ id: string; name: string; position: number }> };
 type OwnerSales = {
   revenue?: number;
-  sales?: Array<{
-    id?: string;
-    customerName?: string;
-    userId?: string;
-    amount?: number;
-    status?: string;
-    paymentStatus?: string;
-    createdAt?: string;
-  }>;
+  finance?: { grossCents: number; refundedCents: number; feeCents: number | null; netCents: number | null; feesKnown: boolean; totalOrders: number; paidOrders: number; pendingOrders: number };
+  sales?: Array<{ id?: string; customerName?: string; userId?: string; guildName?: string; amount?: number; totalCents?: number; status?: string; paymentStatus?: string; deliveryStatus?: string; createdAt?: string | number; planDays?: number }>;
 };
+type OwnerCoupon = { code: string; type: "percent" | "fixed"; value: number; maxUses: number | null; uses: number; expiresAt: string | null; active: boolean; createdAt: number };
+type OwnerAuditEntry = { action: string; planId?: string; guildId?: string; actorId?: string; at?: number; timestamp?: number; details?: Record<string, unknown> };
 
 async function api<T>(
   path: string,
@@ -407,7 +402,10 @@ function App() {
   const [ownerAssignGuild, setOwnerAssignGuild] = useState("");
   const [ownerAssignPlan, setOwnerAssignPlan] = useState("vip");
   const [ownerAssignDays, setOwnerAssignDays] = useState("30");
-  const [ownerTab, setOwnerTab] = useState<"overview" | "plans" | "members" | "gifs" | "emojis" | "streaming" | "logs">("overview");
+  const [ownerTab, setOwnerTab] = useState<"overview" | "plans" | "sales" | "coupons" | "audit" | "members" | "gifs" | "emojis" | "streaming" | "logs">("overview");
+  const [ownerCoupons, setOwnerCoupons] = useState<OwnerCoupon[]>([]);
+  const [ownerAudit, setOwnerAudit] = useState<OwnerAuditEntry[]>([]);
+  const [couponDraft, setCouponDraft] = useState({ code: "", type: "percent" as "percent" | "fixed", value: "10", maxUses: "", expiresAt: "" });
   const [customEmojis, setCustomEmojis] = useState<Record<string, string>>({});
   const [emojiNameDraft, setEmojiNameDraft] = useState("");
   const [emojiValueDraft, setEmojiValueDraft] = useState("");
@@ -740,6 +738,24 @@ function App() {
         setOwnerStreamingSnapshot(JSON.stringify(next));
       })
       .catch(error => { if (active) notify(error instanceof Error ? error.message : "Não foi possível carregar o streaming.", "error"); });
+    return () => { active = false; };
+  }, [page, ownerTab, isOwner, token, notify]);
+
+  useEffect(() => {
+    if (page !== "owner" || ownerTab !== "coupons" || !isOwner || !token) return;
+    let active = true;
+    api<{ coupons?: OwnerCoupon[] }>("/owner/coupons", token)
+      .then(result => { if (active) setOwnerCoupons(result.coupons || []); })
+      .catch(error => { if (active) notify(error instanceof Error ? error.message : "Não foi possível carregar os cupons.", "error"); });
+    return () => { active = false; };
+  }, [page, ownerTab, isOwner, token, notify]);
+
+  useEffect(() => {
+    if (page !== "owner" || ownerTab !== "audit" || !isOwner || !token) return;
+    let active = true;
+    api<{ entries?: OwnerAuditEntry[] }>("/owner/audit", token)
+      .then(result => { if (active) setOwnerAudit(result.entries || []); })
+      .catch(error => { if (active) notify(error instanceof Error ? error.message : "Não foi possível carregar a auditoria.", "error"); });
     return () => { active = false; };
   }, [page, ownerTab, isOwner, token, notify]);
 
@@ -3050,6 +3066,9 @@ function App() {
                 <button type="button" className={ownerTab === "plans" ? "active" : ""} onClick={() => setOwnerTab("plans")}>
                   <CreditCard size={16} /> Planos e assinaturas
                 </button>
+                <button type="button" className={ownerTab === "sales" ? "active" : ""} onClick={() => setOwnerTab("sales")}><CreditCard size={16} /> Vendas e financeiro</button>
+                <button type="button" className={ownerTab === "coupons" ? "active" : ""} onClick={() => setOwnerTab("coupons")}><Zap size={16} /> Cupons</button>
+                <button type="button" className={ownerTab === "audit" ? "active" : ""} onClick={() => setOwnerTab("audit")}><ClipboardList size={16} /> Auditoria</button>
                 <button type="button" className={ownerTab === "members" ? "active" : ""} onClick={() => setOwnerTab("members")}>
                   <Users size={16} /> Membros
                 </button>
@@ -3255,6 +3274,69 @@ function App() {
                     </div>
                   </div>
                   <GifManager token={token} onNotice={notify} />
+                </section>
+              )}
+
+              {ownerTab === "sales" && (
+                <section className="owner-section">
+                  <div className="owner-section-heading"><div><h3>Vendas e financeiro global</h3><p>Pedidos e pagamentos registrados pelo Gojo, com valores em reais.</p></div></div>
+                  <div className="owner-stats">
+                    <Stat icon={<CreditCard />} label="Receita bruta confirmada" value={money((ownerSales.finance?.grossCents ?? Math.round(Number(ownerSales.revenue || 0) * 100)) / 100)} />
+                    <Stat icon={<RefreshCw />} label="Pedidos pagos" value={String(ownerSales.finance?.paidOrders ?? confirmedSales.length)} />
+                    <Stat icon={<ClipboardList />} label="Pedidos pendentes" value={String(ownerSales.finance?.pendingOrders ?? ownerSales.sales?.filter(item => item.paymentStatus === "pending").length ?? 0)} />
+                    <Stat icon={<ShieldCheck />} label="Pedidos registrados" value={String(ownerSales.finance?.totalOrders ?? ownerSales.sales?.length ?? 0)} />
+                  </div>
+                  <div className="content-card">
+                    <h3>Resumo financeiro</h3>
+                    <div className="data-row"><span>Estornos registrados</span><b>{money(Number(ownerSales.finance?.refundedCents || 0) / 100)}</b></div>
+                    <div className="data-row"><span>Taxas do provedor</span><b>{ownerSales.finance?.feesKnown ? money(Number(ownerSales.finance.feeCents || 0) / 100) : "Não informadas pelo provedor"}</b></div>
+                    <div className="data-row"><span>Receita líquida estimada</span><b>{ownerSales.finance?.feesKnown ? money(Number(ownerSales.finance.netCents || 0) / 100) : "Indisponível sem os dados de taxas"}</b></div>
+                  </div>
+                  <div className="content-card">
+                    <h3>Pedidos e pagamentos</h3>
+                    {(ownerSales.sales || []).length ? (ownerSales.sales || []).map((sale, index) => <div className="data-row" key={sale.id || index}>
+                      <span><b>{sale.guildName || sale.customerName || "Pedido Gojo"} · {sale.id || "Sem ID"}</b><small>Discord: {sale.userId || "—"} · Pagamento: {sale.paymentStatus || sale.status || "—"} · Entrega: {sale.deliveryStatus || "—"} · {sale.createdAt ? new Date(sale.createdAt).toLocaleString("pt-BR") : "Data não informada"}</small></span>
+                      <b>{money(Number(sale.totalCents ?? Math.round(Number(sale.amount || 0) * 100)) / 100)}</b>
+                    </div>) : <p className="muted">Nenhum pedido registrado.</p>}
+                  </div>
+                </section>
+              )}
+
+              {ownerTab === "coupons" && (
+                <section className="owner-section">
+                  <div className="owner-section-heading"><div><h3>Cupons globais</h3><p>Crie descontos para o checkout VIP. Os usos são contabilizados após a confirmação do pagamento.</p></div></div>
+                  <div className="content-card">
+                    <h3>Criar cupom</h3>
+                    <div className="form-grid">
+                      <label className="field-label">Código<input value={couponDraft.code} maxLength={24} placeholder="ZYPhor10" onChange={event => setCouponDraft(current => ({ ...current, code: event.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, "") }))} /></label>
+                      <label className="field-label">Tipo<select value={couponDraft.type} onChange={event => setCouponDraft(current => ({ ...current, type: event.target.value as "percent" | "fixed" }))}><option value="percent">Porcentagem (%)</option><option value="fixed">Valor fixo (R$)</option></select></label>
+                      <label className="field-label">Desconto<input type="number" min="0.01" step="0.01" max={couponDraft.type === "percent" ? 90 : 100000} value={couponDraft.value} onChange={event => setCouponDraft(current => ({ ...current, value: event.target.value }))} /></label>
+                      <label className="field-label">Limite de usos<input type="number" min="1" max="1000000" value={couponDraft.maxUses} placeholder="Ilimitado" onChange={event => setCouponDraft(current => ({ ...current, maxUses: event.target.value }))} /></label>
+                      <label className="field-label">Validade<input type="date" value={couponDraft.expiresAt} onChange={event => setCouponDraft(current => ({ ...current, expiresAt: event.target.value }))} /></label>
+                    </div>
+                    <button className="primary-btn" disabled={busy || couponDraft.code.length < 3 || Number(couponDraft.value) <= 0} onClick={async () => { setBusy(true); try { const result = await api<{ coupons?: OwnerCoupon[] }>("/owner/coupons", token, { method: "POST", body: JSON.stringify({ ...couponDraft, value: Number(couponDraft.value) }) }); setOwnerCoupons(result.coupons || []); setCouponDraft({ code: "", type: "percent", value: "10", maxUses: "", expiresAt: "" }); notify("Cupom criado.", "success"); } catch (error) { notify(error instanceof Error ? error.message : "Não foi possível criar o cupom.", "error"); } finally { setBusy(false); } }}>Criar cupom</button>
+                  </div>
+                  <div className="content-card">
+                    <h3>Cupons cadastrados ({ownerCoupons.length})</h3>
+                    {ownerCoupons.length ? ownerCoupons.map(coupon => <div className="data-row" key={coupon.code}>
+                      <span><b>{coupon.code} · {coupon.type === "percent" ? coupon.value + "%" : money(coupon.value)}</b><small>{coupon.uses} uso(s) {coupon.maxUses == null ? "· sem limite" : "· limite " + coupon.maxUses} · {coupon.expiresAt ? "Vence " + new Date(coupon.expiresAt).toLocaleDateString("pt-BR") : "Sem validade"} · {coupon.active ? "Ativo" : "Desativado"}</small></span>
+                      <span className="plan-actions">
+                        <button className="secondary-btn" disabled={busy} onClick={async () => { setBusy(true); try { await api("/owner/coupons/" + encodeURIComponent(coupon.code), token, { method: "PATCH", body: JSON.stringify({ active: !coupon.active }) }); setOwnerCoupons(current => current.map(item => item.code === coupon.code ? { ...item, active: !coupon.active } : item)); notify("Status do cupom atualizado.", "success"); } catch (error) { notify(error instanceof Error ? error.message : "Falha ao atualizar cupom.", "error"); } finally { setBusy(false); } }}>{coupon.active ? "Desativar" : "Ativar"}</button>
+                        <button className="secondary-btn" disabled={busy} onClick={async () => { if (!window.confirm("Excluir o cupom " + coupon.code + "?")) return; setBusy(true); try { const result = await api<{ coupons?: OwnerCoupon[] }>("/owner/coupons/" + encodeURIComponent(coupon.code), token, { method: "DELETE" }); setOwnerCoupons(result.coupons || []); notify("Cupom excluído.", "success"); } catch (error) { notify(error instanceof Error ? error.message : "Falha ao excluir cupom.", "error"); } finally { setBusy(false); } }}>Excluir</button>
+                      </span>
+                    </div>) : <p className="muted">Nenhum cupom cadastrado.</p>}
+                  </div>
+                </section>
+              )}
+
+              {ownerTab === "audit" && (
+                <section className="owner-section">
+                  <div className="owner-section-heading"><div><h3>Auditoria do Owner Panel</h3><p>Histórico de alterações administrativas e gerenciamento de planos/cupons.</p></div></div>
+                  <div className="content-card">
+                    {ownerAudit.length ? ownerAudit.map((entry, index) => <div className="data-row" key={index}>
+                      <span><b>{String(entry.action || "Ação").replace(/_/g, " ")}</b><small>{entry.planId ? "Plano/cupom: " + entry.planId + " · " : ""}{entry.guildId ? "Servidor: " + entry.guildId + " · " : ""}Responsável: {entry.actorId || "—"} · {new Date(Number(entry.at || entry.timestamp || 0)).toLocaleString("pt-BR")}</small></span>
+                    </div>) : <p className="muted">Nenhum registro de auditoria disponível.</p>}
+                  </div>
                 </section>
               )}
 
