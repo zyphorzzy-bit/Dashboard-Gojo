@@ -434,6 +434,7 @@ function App() {
     [key: string]: unknown;
   } | null>(null);
   const [selectedVipDuration, setSelectedVipDuration] = useState<30 | 365 | null>(null);
+  const [vipCouponCode, setVipCouponCode] = useState("");
   const [pixSecondsLeft, setPixSecondsLeft] = useState(300);
   const [paymentHistory, setPaymentHistory] = useState<Array<{
     id: string; type: string; guildName: string; amount: number;
@@ -1519,7 +1520,7 @@ function App() {
         token,
         {
           method: "POST",
-          body: JSON.stringify({ duration: days })
+          body: JSON.stringify({ duration: days, couponCode: vipCouponCode.trim().toUpperCase() })
         }
       );
 
@@ -2950,6 +2951,9 @@ function App() {
                     <p>
                       Você selecionou o plano {selectedVipDuration === 30 ? "VIP Mensal · R$ 7,90" : "VIP Anual · R$ 90,70"}. Ele libera todos os módulos pagos do Gojo durante o período contratado. Será criada uma única cobrança PIX válida por 5 minutos.
                     </p>
+                    <label className="field-label">Cupom de desconto (opcional)
+                      <input value={vipCouponCode} maxLength={24} placeholder="Digite seu cupom" onChange={event => setVipCouponCode(event.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, ""))} />
+                    </label>
                     <div className="plan-actions">
                       <button className="primary-btn" disabled={busy} onClick={() => void checkout(selectedVipDuration)}>
                         {busy ? "Preparando PIX..." : "Ir ao pagamento"}
