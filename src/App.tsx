@@ -123,7 +123,7 @@ type AutomationPayload = {
   channels?: Array<{ id: string; name: string }>;
 };
 type SniperDashboard = { enabled: boolean; forumId: string | null };
-type AISettings = { enabled: boolean; mentionEnabled?: boolean; channelId: string | null; staffChannelId: string | null; ticketEnabled: boolean; allowConfigurationActions: boolean; voiceEnabled: boolean };
+type AISettings = { enabled: boolean; mentionEnabled?: boolean; channelId: string | null; staffChannelId: string | null; ticketEnabled: boolean; allowConfigurationActions: boolean; voiceEnabled: boolean; voiceId?: string; responseIntervalSeconds?: number };
 type InstagramSettings = { enabled: boolean; approvalRequired: boolean; feedChannelId: string | null; submissionChannelId: string | null };
 type InstagramPost = { id: string; authorId: string; caption: string; mediaUrl: string | null; status: string; createdAt: number };
 type AntiBanSettings = { enabled: boolean; protectedRoleId: string | null; authorizedRoleId: string | null };
@@ -368,7 +368,7 @@ function App() {
   const [automationChannels, setAutomationChannels] = useState<Array<{ id: string; name: string; type?: number; isForum?: boolean }>>([]);
   const [sniperConfig, setSniperConfig] = useState<SniperDashboard>({ enabled: false, forumId: null });
   const [sniperAvailable, setSniperAvailable] = useState(false);
-  const [aiSettings, setAISettings] = useState<AISettings>({ enabled: false, mentionEnabled: true, channelId: null, staffChannelId: null, ticketEnabled: false, allowConfigurationActions: false, voiceEnabled: false });
+  const [aiSettings, setAISettings] = useState<AISettings>({ enabled: false, mentionEnabled: true, channelId: null, staffChannelId: null, ticketEnabled: false, allowConfigurationActions: false, voiceEnabled: false, voiceId: "vh-s3-ptbr-beatriz", responseIntervalSeconds: 3 });
   const [aiConfigured, setAIConfigured] = useState(false);
   const [voiceConfigured, setVoiceConfigured] = useState(false);
   const [aiChannels, setAIChannels] = useState<Array<{ id: string; name: string }>>([]);
@@ -971,7 +971,7 @@ function App() {
       if (savedPanels[firstPanelId]) setTicketPanel({ ...savedPanels[firstPanelId], image: savedPanels[firstPanelId].image || null, channelId: savedPanels[firstPanelId].channelId || null, buttons: Array.isArray(savedPanels[firstPanelId].buttons) ? savedPanels[firstPanelId].buttons : [], menus: Array.isArray(savedPanels[firstPanelId].menus) ? savedPanels[firstPanelId].menus : [] }); }));
     if (page === "ai") requests.push(api<{ ai?: AISettings; configured?: boolean; voiceConfigured?: boolean; channels?: Array<{ id: string; name: string }> }>(`/servers/${guild}/ai`, token).then(result => {
       if (!active) return;
-      setAISettings(result.ai || { enabled: false, mentionEnabled: true, channelId: null, staffChannelId: null, ticketEnabled: false, allowConfigurationActions: false, voiceEnabled: false });
+      setAISettings({ enabled: false, mentionEnabled: true, channelId: null, staffChannelId: null, ticketEnabled: false, allowConfigurationActions: false, voiceEnabled: false, voiceId: "vh-s3-ptbr-beatriz", responseIntervalSeconds: 3, ...(result.ai || {}) });
       setAIConfigured(result.configured === true);
       setVoiceConfigured(result.voiceConfigured === true);
       setAIChannels(result.channels || []);
@@ -2247,8 +2247,24 @@ function App() {
                   <div className="security-master"><div><h3>IA dentro dos tickets</h3><p className="card-help">O Gojo também pode responder nos atendimentos abertos.</p></div><Toggle disabled={!aiSettings.enabled || (!aiSettings.enabled)} checked={aiSettings.ticketEnabled}  onChange={value => void saveAISettings({ ...aiSettings, ticketEnabled: value })} /></div>
                 </div>
                 <div className="content-card">
-                  <div className="security-master"><div><h3>Respostas em áudio</h3><p className="card-help">{voiceConfigured ? "VoiceHue conectado · voz brasileira do Gojo disponível." : "Configure VOICEHUE_API_KEY na hospedagem para liberar o áudio."}</p></div><Toggle checked={aiSettings.voiceEnabled === true} disabled={!aiSettings.enabled || (!aiSettings.enabled || (!voiceConfigured))} onChange={value => void saveAISettings({ ...aiSettings, voiceEnabled: value })} /></div>
-                  <small>Quando ativado, o Gojo envia a resposta em áudio. Se a geração de voz falhar, ele ainda entrega a resposta em texto para ninguém ficar sem retorno.</small>
+                  <div className="security-master"><div><h3>Respostas em áudio</h3><p className="card-help">{voiceConfigured ? "VoiceHue conectado · escolha uma voz brasileira por servidor." : "Configure VOICEHUE_API_KEY na hospedagem para liberar o áudio."}</p></div><Toggle checked={aiSettings.voiceEnabled === true} disabled={!aiSettings.enabled || !voiceConfigured} onChange={value => void saveAISettings({ ...aiSettings, voiceEnabled: value })} /></div>
+                  <label className="field-label">Voz do servidor
+                    <select disabled={!aiSettings.enabled || !voiceConfigured} value={aiSettings.voiceId || "vh-s3-ptbr-beatriz"} onChange={event => void saveAISettings({ ...aiSettings, voiceId: event.target.value })}>
+                      <option value="vh-s3-ptbr-beatriz">Beatriz · Feminina · Português brasileiro</option>
+                      <option value="vh-s3-ptbr-rafael">Rafael · Masculina · Português brasileiro</option>
+                    </select>
+                  </label>
+                  <small>A voz fica salva separadamente em cada servidor. A opção feminina Beatriz é a padrão.</small>
+                  <small>Quando ativado, o Gojo responde com áudio e mantém a resposta ligada à mensagem original.</small>
+                </div>
+                <div className="content-card">
+                  <h3>Intervalo entre respostas</h3>
+                  <p className="card-help">Evita que a IA responda rápido demais no mesmo canal.</p>
+                  <label className="field-label">Aguardar antes de responder novamente (segundos)
+                    <input type="number" min="0" max="60" step="1" value={aiSettings.responseIntervalSeconds ?? 3} onChange={event => setAISettings(current => ({ ...current, responseIntervalSeconds: Math.max(0, Math.min(60, Number(event.target.value) || 0)) }))} />
+                  </label>
+                  <small>0 desativa o intervalo. O padrão é 3 segundos. Máximo: 60 segundos.</small>
+                  <button className="primary-btn" disabled={busy} onClick={() => void saveAISettings(aiSettings)}>Salvar intervalo da IA</button>
                 </div>
                 <div className="content-card">
                   <div className="security-master"><div><h3>Ações de configuração pela IA</h3><p className="card-help">Permite que administradores peçam ao Gojo alterações compatíveis pelo chat.</p></div><Toggle disabled={!aiSettings.enabled || (!aiSettings.enabled)} checked={aiSettings.allowConfigurationActions}  onChange={value => void saveAISettings({ ...aiSettings, allowConfigurationActions: value })} /></div>
@@ -3190,8 +3206,18 @@ function App() {
                       <label className="field-label">Duração (dias)<input type="number" min="0" max="3650" value={ownerAssignDays} disabled={ownerAssignPlan === "free"} onChange={event => setOwnerAssignDays(event.target.value)} /><small>Use 0 para um plano personalizado permanente. VIP usa 30 ou 365 dias.</small></label>
                     </div>
                     <button className="primary-btn" disabled={busy || !ownerAssignGuild || !ownerAssignPlan} onClick={async () => { setBusy(true); try { await api("/owner/plans/" + encodeURIComponent(ownerAssignGuild), token, { method: "POST", body: JSON.stringify({ planId: ownerAssignPlan, days: Number(ownerAssignDays) }) }); const refreshed = await api<OwnerPlans>("/owner/plans", token); setOwnerPlans(refreshed); notify("Plano atribuído ao servidor.", "success"); } catch (error) { notify(error instanceof Error ? error.message : "Não foi possível atribuir o plano.", "error"); } finally { setBusy(false); } }}>{busy ? "Aplicando..." : "Aplicar plano"}</button>
-                    <div className="owner-member-list">{(ownerPlans.servers || []).map(server => <div className="data-row" key={server.guildId}><span><b>{server.serverName || server.guildId}</b><small>{server.guildId} · Plano: {server.plan || "free"} · {server.expiresAt ? "Vence em " + new Date(server.expiresAt).toLocaleDateString("pt-BR") : "Sem vencimento"}</small></span>{server.plan !== "free" && <button className="secondary-btn" disabled={busy} onClick={async () => { setBusy(true); try { await api("/owner/plans/" + encodeURIComponent(server.guildId) + "/renew", token, { method: "POST", body: JSON.stringify({ days: Number(ownerAssignDays) || 30 }) }); const refreshed = await api<OwnerPlans>("/owner/plans", token); setOwnerPlans(refreshed); notify("Plano renovado.", "success"); } catch (error) { notify(error instanceof Error ? error.message : "Não foi possível renovar o plano.", "error"); } finally { setBusy(false); } }}>Renovar</button>}
-                          <button className="secondary-btn" disabled={busy || server.plan === "free"} onClick={async () => { setBusy(true); try { await api("/owner/plans/" + encodeURIComponent(server.guildId), token, { method: "DELETE" }); const refreshed = await api<OwnerPlans>("/owner/plans", token); setOwnerPlans(refreshed); notify("Plano removido; servidor voltou ao Free.", "success"); } catch (error) { notify(error instanceof Error ? error.message : "Não foi possível remover o plano.", "error"); } finally { setBusy(false); } }}>Remover plano</button></div>)}</div>
+                    {(() => {
+                      const currentServer = (ownerPlans.servers || []).find(server => server.guildId === ownerAssignGuild);
+                      if (!currentServer) return <p className="muted">Selecione um servidor para ver o plano atual e administrar a validade.</p>;
+                      return <div className="content-card">
+                        <h3>{currentServer.serverName || currentServer.guildId}</h3>
+                        <p className="card-help">Plano atual: <b>{currentServer.plan || "free"}</b> · {currentServer.expiresAt ? "Vence em " + new Date(currentServer.expiresAt).toLocaleString("pt-BR") : "Sem vencimento"}</p>
+                        <div className="plan-actions">
+                          {currentServer.plan !== "free" && <button className="secondary-btn" disabled={busy} onClick={async () => { setBusy(true); try { await api("/owner/plans/" + encodeURIComponent(currentServer.guildId) + "/renew", token, { method: "POST", body: JSON.stringify({ days: Number(ownerAssignDays) || 30 }) }); const refreshed = await api<OwnerPlans>("/owner/plans", token); setOwnerPlans(refreshed); notify("Validade renovada.", "success"); } catch (error) { notify(error instanceof Error ? error.message : "Não foi possível renovar o plano.", "error"); } finally { setBusy(false); } }}>Renovar validade</button>}
+                          <button className="secondary-btn" disabled={busy || currentServer.plan === "free"} onClick={async () => { setBusy(true); try { await api("/owner/plans/" + encodeURIComponent(currentServer.guildId), token, { method: "DELETE" }); const refreshed = await api<OwnerPlans>("/owner/plans", token); setOwnerPlans(refreshed); notify("Plano removido; servidor voltou ao Free.", "success"); } catch (error) { notify(error instanceof Error ? error.message : "Não foi possível remover o plano.", "error"); } finally { setBusy(false); } }}>Remover plano</button>
+                        </div>
+                      </div>;
+                    })()}
                   </div>
                 </section>
               )}
