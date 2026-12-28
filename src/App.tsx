@@ -414,6 +414,8 @@ function App() {
   const [emojiSavedSnapshot, setEmojiSavedSnapshot] = useState("");
   const [ownerStreaming, setOwnerStreaming] = useState({ enabled: true, url: "https://www.youtube.com/@Zyphorapps", interval: 30 });
   const [ownerStreamingSnapshot, setOwnerStreamingSnapshot] = useState("");
+  const [ownerAutoLogSetup, setOwnerAutoLogSetup] = useState(false);
+  const [ownerAutoLogSnapshot, setOwnerAutoLogSnapshot] = useState("false");
   const [ownerMembers, setOwnerMembers] = useState<OwnerMembers>({});
   const [ownerGuilds, setOwnerGuilds] = useState<OwnerGuilds>({});
   const [memberTargetGuild, setMemberTargetGuild] = useState("");
@@ -738,6 +740,20 @@ function App() {
         setOwnerStreamingSnapshot(JSON.stringify(next));
       })
       .catch(error => { if (active) notify(error instanceof Error ? error.message : "Não foi possível carregar o streaming.", "error"); });
+    return () => { active = false; };
+  }, [page, ownerTab, isOwner, token, notify]);
+
+  useEffect(() => {
+    if (page !== "owner" || ownerTab !== "logs" || !isOwner || !token) return;
+    let active = true;
+    api<{ automaticLogSetup?: boolean }>("/owner/logs-automation", token)
+      .then(result => {
+        if (!active) return;
+        const enabled = result.automaticLogSetup === true;
+        setOwnerAutoLogSetup(enabled);
+        setOwnerAutoLogSnapshot(String(enabled));
+      })
+      .catch(error => { if (active) notify(error instanceof Error ? error.message : "Não foi possível carregar a configuração global de logs.", "error"); });
     return () => { active = false; };
   }, [page, ownerTab, isOwner, token, notify]);
 
@@ -1950,7 +1966,7 @@ function App() {
                     <button className="secondary-btn" disabled={!config.enabled || (!config.enabled || (busy || !config.channelId))} onClick={() => void publishRank(kind)}>Enviar painel neste canal</button>
                   </div>;
                 })}
-                <div className="content-card"><div className="security-savebar"><span>{rankSavedSnapshot === JSON.stringify(rankSettings) ? "Configurações sincronizadas." : "Existem alterações não salvas."}</span><button className="primary-btn" onClick={() => void saveRankSettings()} disabled={!Object.values(rankSettings).some(category => category.enabled) || busy || rankSavedSnapshot === JSON.stringify(rankSettings)}><Check size={16} /> {busy ? "Salvando..." : "Salvar rankings"}</button></div></div>
+                <div className="content-card"><div className="security-savebar"><span>{rankSavedSnapshot === JSON.stringify(rankSettings) ? "Configurações sincronizadas." : "Existem alterações não salvas."}</span><button className="primary-btn" onClick={() => void saveRankSettings()} disabled={busy || rankSavedSnapshot === JSON.stringify(rankSettings)}><Check size={16} /> {busy ? "Salvando..." : "Salvar rankings"}</button></div></div>
                 <p className="card-help">As três configurações são independentes e ficam salvas por servidor. A execução automática de publicações, resets e cargos será ativada pelo processamento correspondente no bot.</p>
               </>}
             </>
@@ -3138,13 +3154,27 @@ function App() {
 
               {ownerTab === "logs" && (
                 <section className="owner-section">
-                  <div className="owner-section-heading"><div><h3>Proteção contra criação em massa</h3><p>A criação global automática está permanentemente desligada.</p></div></div>
+                  <div className="owner-section-heading"><div><h3>Automação global de logs</h3><p>Controle exclusivo do Owner. Por segurança, a automação nunca cria canais em massa nos servidores que já estão conectados.</p></div></div>
                   <div className="content-card">
-                    <div className="security-master">
-                      <span><b>Criação automática global</b><small>OFF — o Gojo não cria categorias, canais ou postagens em vários servidores por este painel. A estrutura só pode ser criada manualmente, dentro da configuração de cada servidor.</small></span>
-                      <span className="status-pill is-off">DESATIVADA</span>
+                    <label className="security-master">
+                      <span><b>Criar central de logs automaticamente em novos servidores</b><small>Quando ativada, o Gojo cria a central de logs somente quando entrar em um servidor novo. Servidores atuais não serão modificados automaticamente.</small></span>
+                      <Toggle checked={ownerAutoLogSetup} onChange={setOwnerAutoLogSetup} />
+                    </label>
+                    <div className="security-savebar">
+                      <span>{String(ownerAutoLogSetup) === ownerAutoLogSnapshot ? "Configuração sincronizada." : "Alteração ainda não salva."}</span>
+                      <button className="primary-btn" disabled={busy || String(ownerAutoLogSetup) === ownerAutoLogSnapshot} onClick={async () => {
+                        setBusy(true);
+                        try {
+                          const result = await api<{ automaticLogSetup?: boolean; message?: string }>("/owner/logs-automation", token, { method: "PUT", body: JSON.stringify({ automaticLogSetup: ownerAutoLogSetup }) });
+                          const saved = result.automaticLogSetup === true;
+                          setOwnerAutoLogSetup(saved);
+                          setOwnerAutoLogSnapshot(String(saved));
+                          notify(result.message || "Automação global de logs salva.", "success");
+                        } catch (error) { notify(error instanceof Error ? error.message : "Não foi possível salvar a automação.", "error"); }
+                        finally { setBusy(false); }
+                      }}><Check size={16} /> {busy ? "Salvando..." : "Salvar automação"}</button>
                     </div>
-                    <p className="card-help">Desativar esta função não apaga os canais de logs que já existem.</p>
+                    <p className="card-help">Desativar esta opção não apaga os canais, históricos ou configurações de logs que já existem. A criação manual continua disponível na página de Logs de cada servidor.</p>
                   </div>
                 </section>
               )}
