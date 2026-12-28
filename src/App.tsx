@@ -410,7 +410,7 @@ function App() {
   const [emojiNameDraft, setEmojiNameDraft] = useState("");
   const [emojiValueDraft, setEmojiValueDraft] = useState("");
   const [emojiSavedSnapshot, setEmojiSavedSnapshot] = useState("");
-  const [ownerStreaming, setOwnerStreaming] = useState({ enabled: true, url: "https://www.youtube.com/@Zyphorapps", interval: 30 });
+  const [ownerStreaming, setOwnerStreaming] = useState({ enabled: false, url: "https://www.youtube.com/@Zyphorapps", interval: 30 });
   const [ownerStreamingSnapshot, setOwnerStreamingSnapshot] = useState("");
   const [ownerAutoLogSetup, setOwnerAutoLogSetup] = useState(false);
   const [ownerAutoLogSnapshot, setOwnerAutoLogSnapshot] = useState("false");
@@ -734,7 +734,7 @@ function App() {
     api<{ streaming?: { enabled: boolean; url: string; interval: number } }>("/owner/streaming", token)
       .then(result => {
         if (!active) return;
-        const next = { enabled: result.streaming?.enabled ?? true, url: result.streaming?.url || "https://www.youtube.com/@Zyphorapps", interval: result.streaming?.interval || 30 };
+        const next = { enabled: result.streaming?.enabled ?? false, url: result.streaming?.url || "https://www.youtube.com/@Zyphorapps", interval: result.streaming?.interval || 30 };
         setOwnerStreaming(next);
         setOwnerStreamingSnapshot(JSON.stringify(next));
       })
