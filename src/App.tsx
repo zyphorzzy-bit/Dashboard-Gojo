@@ -216,13 +216,10 @@ type ServerOptions = {
   canSetManager?: boolean;
 };
 
+type OwnerPlanDefinition = { id: string; name: string; description?: string; durationDays?: number | null; price?: number | null; features?: string[]; limits?: Record<string, number>; active?: boolean };
 type OwnerPlans = {
-  servers?: Array<{
-    guildId: string;
-    serverName?: string;
-    plan?: string;
-    expiresAt?: string;
-  }>;
+  plans?: OwnerPlanDefinition[];
+  servers?: Array<{ guildId: string; serverName?: string; plan?: string; expiresAt?: string | null; status?: string }>;
 };
 
 type OwnerMembers = { members?: Array<{ id: string; username: string; avatar?: string | null; updatedAt?: string | null }> };
@@ -405,6 +402,11 @@ function App() {
 
   const [ownerPlans, setOwnerPlans] = useState<OwnerPlans>({});
   const [ownerSales, setOwnerSales] = useState<OwnerSales>({});
+  const [ownerPlanDraft, setOwnerPlanDraft] = useState({ id: "", name: "", description: "", durationDays: "30", price: "", features: "basic_commands,basic_moderation,basic_logs,basic_tickets", ticketPanels: "1", products: "0", giveaways: "2", customPanels: "0" });
+  const [editingOwnerPlanId, setEditingOwnerPlanId] = useState("");
+  const [ownerAssignGuild, setOwnerAssignGuild] = useState("");
+  const [ownerAssignPlan, setOwnerAssignPlan] = useState("vip");
+  const [ownerAssignDays, setOwnerAssignDays] = useState("30");
   const [ownerTab, setOwnerTab] = useState<"overview" | "plans" | "members" | "gifs" | "emojis" | "streaming" | "logs">("overview");
   const [customEmojis, setCustomEmojis] = useState<Record<string, string>>({});
   const [emojiNameDraft, setEmojiNameDraft] = useState("");
@@ -3029,6 +3031,9 @@ function App() {
                 <button type="button" className={ownerTab === "overview" ? "active" : ""} onClick={() => setOwnerTab("overview")}>
                   <Gauge size={16} /> Visão geral
                 </button>
+                <button type="button" className={ownerTab === "plans" ? "active" : ""} onClick={() => setOwnerTab("plans")}>
+                  <CreditCard size={16} /> Planos e assinaturas
+                </button>
                 <button type="button" className={ownerTab === "members" ? "active" : ""} onClick={() => setOwnerTab("members")}>
                   <Users size={16} /> Membros
                 </button>
@@ -3060,6 +3065,73 @@ function App() {
                     <Stat icon={<CreditCard />} label="Vendas confirmadas" value={String(confirmedSales.length)} />
                   </div>
 
+                </section>
+              )}
+
+              {ownerTab === "plans" && (
+                <section className="owner-section">
+                  <div className="owner-section-heading">
+                    <div><h3>Gerenciamento global de planos</h3><p>Crie, edite, ative, desative e remova planos. Free e VIP são planos padrão protegidos.</p></div>
+                  </div>
+                  <div className="content-card">
+                    <h3>{editingOwnerPlanId ? "Editar plano personalizado" : "Criar plano personalizado"}</h3>
+                    <div className="form-grid">
+                      <label className="field-label">ID único<input value={ownerPlanDraft.id} disabled={!!editingOwnerPlanId} maxLength={32} placeholder="ex.: premium_plus" onChange={event => setOwnerPlanDraft(current => ({ ...current, id: event.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, "") }))} /></label>
+                      <label className="field-label">Nome do plano<input value={ownerPlanDraft.name} maxLength={60} placeholder="Nome exibido" onChange={event => setOwnerPlanDraft(current => ({ ...current, name: event.target.value }))} /></label>
+                      <label className="field-label">Duração em dias<input type="number" min="1" max="3650" value={ownerPlanDraft.durationDays} placeholder="30" onChange={event => setOwnerPlanDraft(current => ({ ...current, durationDays: event.target.value }))} /><small>Use 0 para plano sem vencimento.</small></label>
+                      <label className="field-label">Preço (R$)<input type="number" min="0" max="100000" step="0.01" value={ownerPlanDraft.price} placeholder="0,00" onChange={event => setOwnerPlanDraft(current => ({ ...current, price: event.target.value }))} /></label>
+                    </div>
+                    <label className="field-label">Descrição<textarea value={ownerPlanDraft.description} maxLength={500} onChange={event => setOwnerPlanDraft(current => ({ ...current, description: event.target.value }))} /></label>
+                    <label className="field-label">Recursos (IDs separados por vírgula)<textarea value={ownerPlanDraft.features} onChange={event => setOwnerPlanDraft(current => ({ ...current, features: event.target.value }))} placeholder="basic_commands,advanced_logs,ai" /></label>
+                    <div className="form-grid">
+                      <label className="field-label">Limite de painéis de ticket<input type="number" min="0" value={ownerPlanDraft.ticketPanels} onChange={event => setOwnerPlanDraft(current => ({ ...current, ticketPanels: event.target.value }))} /></label>
+                      <label className="field-label">Limite de produtos<input type="number" min="0" value={ownerPlanDraft.products} onChange={event => setOwnerPlanDraft(current => ({ ...current, products: event.target.value }))} /></label>
+                      <label className="field-label">Limite de sorteios<input type="number" min="0" value={ownerPlanDraft.giveaways} onChange={event => setOwnerPlanDraft(current => ({ ...current, giveaways: event.target.value }))} /></label>
+                      <label className="field-label">Limite de painéis personalizados<input type="number" min="0" value={ownerPlanDraft.customPanels} onChange={event => setOwnerPlanDraft(current => ({ ...current, customPanels: event.target.value }))} /></label>
+                    </div>
+                    <div className="plan-actions">
+                      <button className="primary-btn" disabled={busy || !ownerPlanDraft.name.trim() || (!editingOwnerPlanId && !/^[a-z0-9_-]{3,32}$/.test(ownerPlanDraft.id))} onClick={async () => {
+                        setBusy(true);
+                        const duration = Number(ownerPlanDraft.durationDays);
+                        const plan = { id: ownerPlanDraft.id, name: ownerPlanDraft.name.trim(), description: ownerPlanDraft.description, durationDays: duration === 0 ? null : duration, price: ownerPlanDraft.price === "" ? null : Number(ownerPlanDraft.price), features: ownerPlanDraft.features.split(",").map(value => value.trim()).filter(Boolean), limits: { ticketPanels: Number(ownerPlanDraft.ticketPanels), products: Number(ownerPlanDraft.products), giveaways: Number(ownerPlanDraft.giveaways), customPanels: Number(ownerPlanDraft.customPanels) } };
+                        try {
+                          const result = await api<{ plans?: OwnerPlanDefinition[] }>(editingOwnerPlanId ? "/owner/plans/definitions/" + encodeURIComponent(editingOwnerPlanId) : "/owner/plans/definitions", token, { method: editingOwnerPlanId ? "PUT" : "POST", body: JSON.stringify({ plan }) });
+                          setOwnerPlans(current => ({ ...current, plans: result.plans || [...(current.plans || []).filter(item => item.id !== plan.id), { ...plan, active: true }] }));
+                          setEditingOwnerPlanId("");
+                          setOwnerPlanDraft({ id: "", name: "", description: "", durationDays: "30", price: "", features: "basic_commands,basic_moderation,basic_logs,basic_tickets", ticketPanels: "1", products: "0", giveaways: "2", customPanels: "0" });
+                          notify("Plano salvo no Owner Panel.", "success");
+                        } catch (error) { notify(error instanceof Error ? error.message : "Não foi possível salvar o plano.", "error"); }
+                        finally { setBusy(false); }
+                      }}>{busy ? "Salvando..." : editingOwnerPlanId ? "Salvar alterações" : "Criar plano"}</button>
+                      {editingOwnerPlanId && <button className="ghost-btn" onClick={() => { setEditingOwnerPlanId(""); setOwnerPlanDraft({ id: "", name: "", description: "", durationDays: "30", price: "", features: "basic_commands,basic_moderation,basic_logs,basic_tickets", ticketPanels: "1", products: "0", giveaways: "2", customPanels: "0" }); }}>Cancelar edição</button>}
+                    </div>
+                  </div>
+                  <div className="content-card">
+                    <h3>Planos cadastrados ({(ownerPlans.plans || []).length})</h3>
+                    {(ownerPlans.plans || []).map(plan => (
+                      <div className="data-row" key={plan.id}>
+                        <span><b>{plan.name} · {plan.id}</b><small>{plan.description || "Sem descrição"} · {plan.durationDays == null ? "Sem vencimento" : plan.durationDays + " dias"} · {plan.price == null ? "Preço não definido" : money(plan.price)} · {(plan.features || []).length} recursos</small></span>
+                        <span className="plan-actions">
+                          <small>{plan.active === false ? "Desativado" : "Ativo"}</small>
+                          {!["free", "vip"].includes(plan.id) && <>
+                            <button className="secondary-btn" onClick={() => { setEditingOwnerPlanId(plan.id); setOwnerPlanDraft({ id: plan.id, name: plan.name, description: plan.description || "", durationDays: plan.durationDays == null ? "0" : String(plan.durationDays), price: plan.price == null ? "" : String(plan.price), features: (plan.features || []).join(","), ticketPanels: String(plan.limits?.ticketPanels ?? 0), products: String(plan.limits?.products ?? 0), giveaways: String(plan.limits?.giveaways ?? 0), customPanels: String(plan.limits?.customPanels ?? 0) }); }}>Editar</button>
+                            <button className="secondary-btn" disabled={busy} onClick={async () => { setBusy(true); try { const result = await api<{ plans?: OwnerPlanDefinition[] }>("/owner/plans/definitions/" + encodeURIComponent(plan.id) + "/status", token, { method: "PATCH", body: JSON.stringify({ active: plan.active === false }) }); setOwnerPlans(current => ({ ...current, plans: result.plans || current.plans })); notify("Status do plano atualizado.", "success"); } catch (error) { notify(error instanceof Error ? error.message : "Falha ao alterar plano.", "error"); } finally { setBusy(false); } }}>{plan.active === false ? "Ativar" : "Desativar"}</button>
+                            <button className="secondary-btn" disabled={busy} onClick={async () => { if (!window.confirm("Excluir este plano? Servidores vinculados voltarão ao Free.")) return; setBusy(true); try { const result = await api<{ plans?: OwnerPlanDefinition[] }>("/owner/plans/definitions/" + encodeURIComponent(plan.id), token, { method: "DELETE" }); setOwnerPlans(current => ({ ...current, plans: result.plans || [], servers: (current.servers || []).map(server => server.plan === plan.id ? { ...server, plan: "free", status: "active", expiresAt: null } : server) })); notify("Plano removido. Servidores vinculados foram movidos para Free.", "success"); } catch (error) { notify(error instanceof Error ? error.message : "Falha ao excluir plano.", "error"); } finally { setBusy(false); } }}>Excluir</button>
+                          </>}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="content-card">
+                    <h3>Atribuir plano a um servidor</h3>
+                    <div className="form-grid">
+                      <label className="field-label">Servidor<select value={ownerAssignGuild} onChange={event => setOwnerAssignGuild(event.target.value)}><option value="">Selecione um servidor</option>{(ownerPlans.servers || []).map(server => <option key={server.guildId} value={server.guildId}>{server.serverName || server.guildId}</option>)}</select></label>
+                      <label className="field-label">Plano<select value={ownerAssignPlan} onChange={event => setOwnerAssignPlan(event.target.value)}>{(ownerPlans.plans || []).filter(plan => plan.active !== false).map(plan => <option key={plan.id} value={plan.id}>{plan.name}</option>)}</select></label>
+                      <label className="field-label">Duração (dias)<input type="number" min="1" max="3650" value={ownerAssignDays} disabled={ownerAssignPlan === "free"} onChange={event => setOwnerAssignDays(event.target.value)} /></label>
+                    </div>
+                    <button className="primary-btn" disabled={busy || !ownerAssignGuild || !ownerAssignPlan} onClick={async () => { setBusy(true); try { await api("/owner/plans/" + encodeURIComponent(ownerAssignGuild), token, { method: "POST", body: JSON.stringify({ planId: ownerAssignPlan, days: Number(ownerAssignDays) }) }); const refreshed = await api<OwnerPlans>("/owner/plans", token); setOwnerPlans(refreshed); notify("Plano atribuído ao servidor.", "success"); } catch (error) { notify(error instanceof Error ? error.message : "Não foi possível atribuir o plano.", "error"); } finally { setBusy(false); } }}>{busy ? "Aplicando..." : "Aplicar plano"}</button>
+                    <div className="owner-member-list">{(ownerPlans.servers || []).map(server => <div className="data-row" key={server.guildId}><span><b>{server.serverName || server.guildId}</b><small>{server.guildId} · Plano: {server.plan || "free"} · {server.expiresAt ? "Vence em " + new Date(server.expiresAt).toLocaleDateString("pt-BR") : "Sem vencimento"}</small></span><button className="secondary-btn" disabled={busy || server.plan === "free"} onClick={async () => { setBusy(true); try { await api("/owner/plans/" + encodeURIComponent(server.guildId), token, { method: "DELETE" }); const refreshed = await api<OwnerPlans>("/owner/plans", token); setOwnerPlans(refreshed); notify("Plano removido; servidor voltou ao Free.", "success"); } catch (error) { notify(error instanceof Error ? error.message : "Não foi possível remover o plano.", "error"); } finally { setBusy(false); } }}>Remover plano</button></div>)}</div>
+                  </div>
                 </section>
               )}
 
