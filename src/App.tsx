@@ -421,7 +421,7 @@ function App() {
   const [emojiNameDraft, setEmojiNameDraft] = useState("");
   const [emojiValueDraft, setEmojiValueDraft] = useState("");
   const [emojiSavedSnapshot, setEmojiSavedSnapshot] = useState("");
-  const [ownerStreaming, setOwnerStreaming] = useState({ enabled: false, url: "https://www.youtube.com/@Zyphorapps", interval: 30 });
+  const [ownerStreaming, setOwnerStreaming] = useState({ enabled: false, url: "", interval: 30 });
   const [ownerStreamingSnapshot, setOwnerStreamingSnapshot] = useState("");
   const [ownerAutoLogSetup, setOwnerAutoLogSetup] = useState(false);
   const [ownerAutoLogSnapshot, setOwnerAutoLogSnapshot] = useState("false");
@@ -3262,10 +3262,10 @@ function App() {
                 <section className="owner-section">
                   <div className="owner-section-heading"><div><h3>Streaming automático do Gojo</h3><p>Configure a atividade Transmitindo do perfil do bot. Somente o proprietário global pode alterar.</p></div></div>
                   <div className="content-card">
-                    <label className="security-master"><span><b>Ativar streaming automático</b><small>O Gojo alternará automaticamente a atividade no Discord.</small></span><input type="checkbox" checked={ownerStreaming.enabled} onChange={event => setOwnerStreaming(current => ({ ...current, enabled: event.target.checked }))} /></label>
-                    <label className="field-label">Link da transmissão (YouTube ou Twitch)<input value={ownerStreaming.url} maxLength={500} placeholder="https://www.youtube.com/@SeuCanal" onChange={event => setOwnerStreaming(current => ({ ...current, url: event.target.value }))} /></label>
+                    <label className="security-master"><span><b>Ativar streaming automático</b><small>O Gojo exibirá o status roxo de Transmitindo quando o link for compatível com o Discord.</small></span><input type="checkbox" checked={ownerStreaming.enabled} onChange={event => setOwnerStreaming(current => ({ ...current, enabled: event.target.checked }))} /></label>
+                    <label className="field-label">Link direto da transmissão<input value={ownerStreaming.url} maxLength={500} placeholder="Twitch: https://www.twitch.tv/seucanal · YouTube: link /watch?v=..." onChange={event => setOwnerStreaming(current => ({ ...current, url: event.target.value }))} /></label>
                     <label className="field-label">Intervalo de rotação (segundos)<input type="number" min={15} max={300} value={ownerStreaming.interval} onChange={event => setOwnerStreaming(current => ({ ...current, interval: Math.max(15, Math.min(300, Number(event.target.value) || 30)) }))} /></label>
-                    <p className="card-help">O Discord mostra o estado Transmitindo; isso não inicia uma live real no YouTube/Twitch. Aceita links públicos do YouTube ou Twitch.</p>
+                    <p className="card-help">O Discord mostra o estado Transmitindo; isso não inicia uma live real no YouTube/Twitch. O Discord exige um link de canal da Twitch ou de vídeo ao vivo no formato youtube.com/watch?v=...; links de página inicial ou perfil não ativam o selo roxo.</p>
                     <button className="primary-btn" disabled={busy || JSON.stringify(ownerStreaming) === ownerStreamingSnapshot} onClick={async () => {
                       setBusy(true);
                       try {
