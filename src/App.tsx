@@ -2247,14 +2247,14 @@ function App() {
                   <div className="security-master"><div><h3>IA dentro dos tickets</h3><p className="card-help">O Gojo também pode responder nos atendimentos abertos.</p></div><Toggle disabled={!aiSettings.enabled || (!aiSettings.enabled)} checked={aiSettings.ticketEnabled}  onChange={value => void saveAISettings({ ...aiSettings, ticketEnabled: value })} /></div>
                 </div>
                 <div className="content-card">
-                  <div className="security-master"><div><h3>Respostas em áudio</h3><p className="card-help">{voiceConfigured ? "VoiceHue conectado · escolha uma voz brasileira por servidor." : "Configure VOICEHUE_API_KEY na hospedagem para liberar o áudio."}</p></div><Toggle checked={aiSettings.voiceEnabled === true} disabled={!aiSettings.enabled || !voiceConfigured} onChange={value => void saveAISettings({ ...aiSettings, voiceEnabled: value })} /></div>
+                  <div className="security-master"><div><h3>Respostas em áudio</h3><p className="card-help">{voiceConfigured ? "VoiceHue conectado · áudio simples em português brasileiro." : "Configure VOICEHUE_API_KEY na hospedagem para liberar o áudio."}</p></div><Toggle checked={aiSettings.voiceEnabled === true} disabled={!aiSettings.enabled || !voiceConfigured} onChange={value => void saveAISettings({ ...aiSettings, voiceEnabled: value })} /></div>
                   <label className="field-label">Voz do servidor
                     <select disabled={!aiSettings.enabled || !voiceConfigured} value={aiSettings.voiceId || "vh-s3-ptbr-beatriz"} onChange={event => void saveAISettings({ ...aiSettings, voiceId: event.target.value })}>
                       <option value="vh-s3-ptbr-beatriz">Beatriz · Feminina · Português brasileiro</option>
-                      <option value="vh-s3-ptbr-rafael">Rafael · Masculina · Português brasileiro</option>
+                      
                     </select>
                   </label>
-                  <small>A voz fica salva separadamente em cada servidor. A opção feminina Beatriz é a padrão.</small>
+                  <small>O áudio é enviado como MP3 normal, sem cartão ou identificação personalizada.</small>
                   <small>Quando ativado, o Gojo responde com áudio e mantém a resposta ligada à mensagem original.</small>
                 </div>
                 <div className="content-card">
@@ -2412,7 +2412,7 @@ function App() {
                       <div className="security-master"><div><h3>Sistema de logs</h3><p className="card-help">Desative a central inteira ou controle cada categoria separadamente. Os canais não são apagados ao desligar.</p></div><Toggle checked={logsConfig.enabled} onChange={value => void saveLogs({ ...logsConfig, enabled: value })} /></div>
                       <div className="security-fields">
                         {([["messages","Mensagens"],["members","Membros"],["moderation","Moderação"],["server","Servidor"],["voice","Voz"],["security","Segurança"],["economy","Economia"],["tickets","Tickets"]] as const).map(([key,label]) => (
-                          <div className="security-master" key={key}><span>{label}</span><Toggle disabled={!logsConfig?.enabled || (!logsConfig?.enabled)} checked={logsConfig.enabledTypes?.[key] !== false}  onChange={value => void saveLogs({ ...logsConfig, enabledTypes: { ...logsConfig.enabledTypes, [key]: value } })} /></div>
+                          <div className="security-master" key={key}><span>{label}</span><Toggle  checked={logsConfig.enabledTypes?.[key] !== false}  onChange={value => void saveLogs({ ...logsConfig, enabledTypes: { ...logsConfig.enabledTypes, [key]: value } })} /></div>
                         ))}
 
                         {([["messages","Canal de mensagens"],["members","Canal de membros"],["moderation","Canal de moderação"],["server","Canal do servidor"],["voice","Canal de voz"],["security","Canal de segurança"],["economy","Canal de economia"],["tickets","Canal de tickets"]] as const).map(([key,label]) => (
@@ -2423,18 +2423,18 @@ function App() {
                           </label>
                         ))}
                         <label className="field-label">Cargos que podem visualizar os logs
-                          <select disabled={!logsConfig?.enabled || (!logsConfig?.enabled)} multiple  value={logsConfig.accessRoleIds || []} onChange={event => void saveLogs({ ...logsConfig, accessRoleIds: Array.from(event.target.selectedOptions, option => option.value) })}>
+                          <select  multiple  value={logsConfig.accessRoleIds || []} onChange={event => void saveLogs({ ...logsConfig, accessRoleIds: Array.from(event.target.selectedOptions, option => option.value) })}>
                             {automationRoles.map(role => <option key={role.id} value={role.id}>@{role.name}</option>)}
                           </select>
                         </label>
                         <label className="field-label">Canais ignorados pela central de logs
-                          <select disabled={!logsConfig?.enabled || (!logsConfig?.enabled)} multiple  value={logsConfig.ignoredChannels || []} onChange={event => void saveLogs({ ...logsConfig, ignoredChannels: Array.from(event.target.selectedOptions, option => option.value) })}>
+                          <select  multiple  value={logsConfig.ignoredChannels || []} onChange={event => void saveLogs({ ...logsConfig, ignoredChannels: Array.from(event.target.selectedOptions, option => option.value) })}>
                             {automationChannels.map(channel => <option key={channel.id} value={channel.id}>#{channel.name}</option>)}
                           </select>
                           <small>Eventos originados nos canais selecionados não serão publicados na central de logs.</small>
                         </label>
                         <label className="field-label">Retenção do histórico
-                          <select disabled={!logsConfig?.enabled || (!logsConfig?.enabled)}  value={logsConfig.retentionDays || 30} onChange={event => void saveLogs({ ...logsConfig, retentionDays: Number(event.target.value) })}>
+                          <select   value={logsConfig.retentionDays || 30} onChange={event => void saveLogs({ ...logsConfig, retentionDays: Number(event.target.value) })}>
                             <option value={7}>7 dias</option><option value={30}>30 dias</option><option value={90}>90 dias</option><option value={180}>180 dias</option><option value={365}>365 dias</option>
                           </select>
                         </label>
