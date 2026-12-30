@@ -2669,9 +2669,19 @@ function App() {
               </div>
               <div className="content-card">
                 <h3>Equipe e registros</h3>
-                <label className="field-label">Cargo de suporte
-                  <select disabled={!ticketSettings.enabled || (!ticketSettings.enabled)} value={ticketSettings.supportRoleId || ""} onChange={event => setTicketSettings(current => ({ ...current, supportRoleId: event.target.value || null }))}><option value="">Sem cargo específico</option>{ticketOptions.roles.map(item => <option key={item.id} value={item.id}>@{item.name}</option>)}</select>
-                </label>
+                <div className="content-card">
+                  <h4>Cargos de suporte (até 4)</h4>
+                  <p className="card-help">Todos os cargos selecionados poderão visualizar, responder, assumir e gerenciar os tickets. A equipe inteira será notificada quando um atendimento abrir.</p>
+                  {ticketOptions.roles.map(role => {
+                    const selectedRoles = ticketSettings.supportRoleIds || (ticketSettings.supportRoleId ? [ticketSettings.supportRoleId] : []);
+                    const checked = selectedRoles.includes(role.id);
+                    return <label className="security-master" key={role.id}>
+                      <div><strong>@{role.name}</strong></div>
+                      <input type="checkbox" checked={checked} disabled={!ticketSettings.enabled || (!checked && selectedRoles.length >= 4)} onChange={event => setTicketSettings(current => { const currentRoles = current.supportRoleIds || (current.supportRoleId ? [current.supportRoleId] : []); const nextRoles = event.target.checked ? [...currentRoles, role.id].slice(0, 4) : currentRoles.filter(id => id !== role.id); return { ...current, supportRoleIds: nextRoles, supportRoleId: nextRoles[0] || null }; })} />
+                    </label>;
+                  })}
+                  <small>{(ticketSettings.supportRoleIds || []).length}/4 cargos selecionados</small>
+                </div>
                 <label className="field-label">Canal de logs
                   <select disabled={!ticketSettings.enabled} value={ticketSettings.logChannelId || ""} onChange={event => setTicketSettings(current => ({ ...current, logChannelId: event.target.value || null }))}><option value="">Sem canal de logs</option>{ticketOptions.channels.map(item => <option key={item.id} value={item.id}>#{item.name}</option>)}</select>
                 </label>
