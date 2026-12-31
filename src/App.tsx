@@ -7,7 +7,7 @@ import ReportsPage from "./ReportsPage";
 import {
   Activity, ArrowUpRight, Bot, Check, ChevronDown, CircleHelp, ClipboardList, Film,
   CreditCard, Crown, Gauge, LayoutDashboard, LogOut, Menu,
-  RefreshCw, Server, Settings, Shield, ShieldCheck,
+  RefreshCw, Server, Settings, Shield, ShieldCheck, Scale,
   Sparkles, Users, X, Zap
 } from "lucide-react";
 
@@ -56,6 +56,7 @@ type Page =
   | "punishmentDm"
   | "welcome"
   | "verification"
+  | "tribunal"
   | "identity"
   | "plans"
   | "owner"
@@ -301,6 +302,7 @@ const moduleGroups = [
       ["welcome", "Boas-vindas", Users],
       ["tickets", "Tickets e atendimento", CircleHelp],
       ["reports", "Central de Relatórios", ClipboardList],
+      ["tribunal", "Tribunal / Proxy", Scale],
       ["giveaways", "Sorteios", Sparkles],
       ["rankings", "Rankings", Crown]
     ]
@@ -380,6 +382,9 @@ function App() {
   const [punishmentDm, setPunishmentDm] = useState<PunishmentDmSettings>(DEFAULT_PUNISHMENT_DM);
   const [verificationConfig, setVerificationConfig] = useState<any>({ enabled: false, format: "v2", channelId: null, verifiedRoleId: null, logChannelId: null, pendingLogChannelId: null, acceptedLogChannelId: null, rejectedLogChannelId: null, reviewRoleIds: [], rejectAction: "none", rejectReason: "Verificação recusada pela equipe.", buttonLabel: "Iniciar verificação", buttonEmoji: "", buttonStyle: "primary", title: "Verificação", description: "Para acessar o servidor, inicie sua verificação abaixo.", image: "", successMessage: "Sua verificação foi concluída com sucesso!", failureMessage: "Não foi possível concluir sua verificação." });
   const [verificationOptions, setVerificationOptions] = useState<{ channels: Array<{id:string;name:string}>; roles: Array<{id:string;name:string}> }>({ channels: [], roles: [] });
+  const [tribunal, setTribunal] = useState<any>({ enabled: false, destinationGuildId: "", destinationChannelId: "", judgeRoleIds: [], staffRoleIds: [], cases: [] });
+  const [tribunalOptions, setTribunalOptions] = useState<any>({ channels: [], roles: [], guilds: [] });
+  const [tribunalSearch, setTribunalSearch] = useState("");
   const [welcomeConfig, setWelcomeConfig] = useState<any>({ enabled: false, format: "v2", channelId: null, title: "Boas-vindas!", message: "Seja bem-vindo(a), {user}! Você é o membro {memberCount} de {server}!", author: "", footer: "", thumbnail: "", image: "", color: 2281199, deleteAfterSeconds: 0, goodbyeEnabled: false, goodbyeFormat: "v2", goodbyeChannelId: null, goodbyeTitle: "Até logo!", goodbyeMessage: "{username} saiu do servidor.", goodbyeImage: "", goodbyeThumbnail: "", goodbyeDeleteAfterSeconds: 0 });
   const [antiBanRoles, setAntiBanRoles] = useState<Array<{ id: string; name: string; position: number }>>([]);
 
@@ -938,7 +943,7 @@ function App() {
 
 
   useEffect(() => {
-    if (!selected || !token || !["rankings", "economy", "giveaways", "ai", "instagram", "antiBan", "tickets", "welcome"].includes(page)) return;
+    if (!selected || !token || !["rankings", "economy", "giveaways", "ai", "instagram", "antiBan", "tickets", "welcome", "tribunal"].includes(page)) return;
     let active = true;
     const guild = encodeURIComponent(selected.id);
     const requests: Promise<unknown>[] = [];
@@ -985,6 +990,7 @@ function App() {
     if (page === "instagram") requests.push(api<{ posts?: InstagramPost[] }>(`/servers/${guild}/instagram/posts`, token).then(result => { if (active) setInstagramPosts(result.posts || []); }));
     if (page === "verification") requests.push(api<{ verification?: any; channels?: Array<{id:string;name:string}>; roles?: Array<{id:string;name:string}> }>(`/servers/${guild}/verification`, token).then(result => { if (!active) return; setVerificationConfig((current:any) => ({...current, ...(result.verification || {})})); setVerificationOptions({channels:result.channels||[],roles:result.roles||[]}); }));
     if (page === "welcome") requests.push(api<{ welcome?: any }>(`/servers/${guild}/welcome`, token).then(result => { if (active && result.welcome) setWelcomeConfig(result.welcome); }));
+    if (page === "tribunal") requests.push(api<any>(`/servers/${guild}/tribunal`, token).then(result => { if (!active) return; setTribunal(result.tribunal || { enabled:false, destinationGuildId:"", destinationChannelId:"", judgeRoleIds:[], staffRoleIds:[], cases:[] }); setTribunalOptions({channels:result.channels||[],roles:result.roles||[],guilds:result.guilds||[]}); }));
     if (page === "antiBan") requests.push(api<{ antiBan?: AntiBanSettings; roles?: Array<{ id: string; name: string; position: number }> }>(`/servers/${guild}/anti-ban`, token).then(result => {
       if (!active) return;
       setAntiBanSettings(result.antiBan || { enabled: false, protectedRoleId: null, authorizedRoleId: null });
@@ -2339,6 +2345,22 @@ function App() {
             </>
           )}
 
+          {page === "tribunal" && (
+            <>
+              <div className="section-heading"><div><h2>Tribunal / Proxy</h2><p>Integre servidores, encaminhe relatórios de punição e acompanhe julgamentos. Gratuito para todos os servidores.</p></div><span className="status-pill is-on">SEM VIP</span></div>
+              {!selected ? <Empty title="Selecione um servidor" detail="Escolha o servidor de origem para configurar a integração." /> : <>
+                <div className="content-card">
+                  <div className="security-master"><div><h3>Integração com Tribunal</h3><p className="card-help">Configure o servidor de destino que receberá os relatórios enviados pela equipe.</p></div><Toggle checked={Boolean(tribunal.enabled)} onChange={value=>setTribunal((x:any)=>({...x,enabled:value}))}/></div>
+                  <label className="field-label">Servidor de Tribunal / Proxy<select disabled={!tribunal.enabled} value={tribunal.destinationGuildId||""} onChange={e=>setTribunal((x:any)=>({...x,destinationGuildId:e.target.value,destinationChannelId:""}))}><option value="">Selecione o servidor de destino</option>{(tribunalOptions.guilds||[]).map((g:any)=><option key={g.id} value={g.id}>{g.name}</option>)}</select></label>
+                  <label className="field-label">Canal de recebimento<select disabled={!tribunal.enabled||!tribunal.destinationGuildId} value={tribunal.destinationChannelId||""} onChange={e=>setTribunal((x:any)=>({...x,destinationChannelId:e.target.value}))}><option value="">Selecione o canal</option>{(tribunalOptions.channels||[]).filter((ch:any)=>String(ch.guildId||tribunal.destinationGuildId)===String(tribunal.destinationGuildId)).map((ch:any)=><option key={ch.id} value={ch.id}>#{ch.name}</option>)}</select></label>
+                  <label className="field-label">Cargos de juízes autorizados<select multiple value={tribunal.judgeRoleIds||[]} onChange={e=>setTribunal((x:any)=>({...x,judgeRoleIds:Array.from(e.target.selectedOptions).map(o=>o.value)}))}>{(tribunalOptions.roles||[]).map((role:any)=><option key={role.id} value={role.id}>{role.name}</option>)}</select><small>Selecione os cargos que poderão consultar e julgar os casos.</small></label>
+                  <label className="field-label">Cargos de suporte autorizados<select multiple value={tribunal.staffRoleIds||[]} onChange={e=>setTribunal((x:any)=>({...x,staffRoleIds:Array.from(e.target.selectedOptions).map(o=>o.value)}))}>{(tribunalOptions.roles||[]).map((role:any)=><option key={role.id} value={role.id}>{role.name}</option>)}</select><small>Selecione quem poderá registrar relatórios de punição.</small></label>
+                  <button className="primary-btn" disabled={busy||!tribunal.enabled||!tribunal.destinationGuildId||!tribunal.destinationChannelId} onClick={async()=>{setBusy(true);try{const result=await api<any>("/servers/"+encodeURIComponent(selected.id)+"/tribunal",token,{method:"PUT",body:JSON.stringify(tribunal)});setTribunal(result.tribunal);notify("Integração do Tribunal salva.","success");}catch(error){notify(error instanceof Error?error.message:"Não foi possível salvar o Tribunal.","error");}finally{setBusy(false);}}}>Salvar integração</button>
+                </div>
+                <div className="content-card"><h3>Casos e relatórios</h3><input placeholder="Pesquisar por ID ou nome do usuário..." value={tribunalSearch} onChange={e=>setTribunalSearch(e.target.value)}/>{(tribunal.cases||[]).filter((item:any)=>!tribunalSearch||String(item.userId||"").includes(tribunalSearch)||String(item.userName||"").toLowerCase().includes(tribunalSearch.toLowerCase())).map((item:any)=><div className="data-row" key={item.id}><span><b>{item.userName||"Usuário"} · {item.status||"Pendente"}</b><small>ID: {item.userId} · {item.reason||"Sem motivo"} · {item.createdAt?new Date(item.createdAt).toLocaleString("pt-BR"):""}</small></span></div>)}{!(tribunal.cases||[]).length&&<p className="muted">Nenhum relatório registrado neste servidor ainda.</p>}</div>
+              </>}
+            </>
+          )}
           {page === "punishmentDm" && (
             <>
               <div className="section-heading"><div><h2>DMs automáticas de punição</h2><p>Personalize a aparência e o botão de suporte. O Gojo preenche os dados automaticamente.</p></div><span className={punishmentDm.enabled ? "status-pill is-on" : "status-pill is-off"}>{punishmentDm.enabled ? "ATIVAS" : "DESATIVADAS"}</span></div>
