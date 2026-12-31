@@ -2303,8 +2303,22 @@ function App() {
                   </select>
                 </label>
                 <div className="security-master"><span>Exigir aprovação da staff antes de publicar</span><Toggle disabled={!instagramSettings.enabled || (!instagramSettings.enabled)} checked={instagramSettings.approvalRequired}  onChange={value => void saveInstagramSettings({ ...instagramSettings, approvalRequired: value })} /></div>
+                <div className="content-card" style={{ marginTop: 18, background: "#0b0b0d", border: "1px solid #25252b" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
+                    <span style={{ width: 38, height: 38, borderRadius: "50%", display: "grid", placeItems: "center", background: "linear-gradient(135deg,#30303a,#15151b)", fontWeight: 800 }}>G</span>
+                    <div><b>Prévia do Instagram</b><small style={{ display: "block", opacity: .65 }}>Como a publicação aparece no feed do Discord</small></div>
+                  </div>
+                  <div style={{ borderLeft: "3px solid #2563eb", borderRadius: 10, padding: 14, background: "#111114" }}>
+                    <b style={{ display: "block", marginBottom: 8 }}>📸 Nova publicação</b>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}><span style={{ width: 28, height: 28, borderRadius: "50%", background: "#292932", display: "grid", placeItems: "center" }}>☺</span><b>Membro da comunidade</b></div>
+                    <div style={{ minHeight: 150, borderRadius: 9, background: "linear-gradient(135deg,#20232b,#101014 55%,#202b42)", display: "grid", placeItems: "center", color: "#aeb6c8" }}>Imagem da publicação</div>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 12 }}>
+                      {[emojiSettings.like, emojiSettings.heart, "💬", "➤", emojiSettings.link].map((emoji, index) => <span key={index} style={{ padding: "7px 11px", borderRadius: 9, background: "#202025", border: "1px solid #303039" }}>{emoji}</span>)}
+                    </div>
+                  </div>
+                </div>
                 <h3>Emojis de interação</h3>
-                <p className="card-help">Personalize os emojis usados nas ações de curtida, excluir, Instagram, coração e link.</p>
+                <p className="card-help">Personalize os emojis usados nas ações de curtida, excluir, Instagram, coração e link. Só quem tem acesso de configuração ao Dashboard pode alterar estes emojis.</p>
                 {([["like","Curtida"],["trash","Excluir"],["instagram","Instagram"],["heart","Coração"],["link","Link"]] as const).map(([key,label]) => (
                   <label className="field-label" key={key}>{label}
                     <input disabled={!instagramSettings.enabled || (!instagramSettings.enabled)} value={emojiSettings[key]} maxLength={100}  onChange={event => setEmojiSettings(current => ({ ...current, [key]: event.target.value }))} />
