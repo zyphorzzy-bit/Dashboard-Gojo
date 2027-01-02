@@ -37,7 +37,7 @@ export default function CommunityModulesPage({ guildId, apiUrl, token, page, cha
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
-  const endpoint = useMemo(() => apiUrl.replace(/\\/+$/, "") + "/api/servers/" + guildId + "/community-modules", [apiUrl, guildId]);
+  const endpoint = useMemo(() => apiUrl.replace(/\/+$/, "") + "/api/servers/" + guildId + "/community-modules", [apiUrl, guildId]);
 
   const load = useCallback(async () => {
     setLoading(true);
