@@ -2512,7 +2512,7 @@ function App() {
             </>
           )}
 
-          {page === "reports" && <ReportsPage serverId={selected?.id || null} token={token} notify={notify} />}\n\n          {page === "reports" && <ReportsPage serverId={selected?.id || null} token={token} notify={notify} />}
+          {page === "reports" && <ReportsPage serverId={selected?.id || null} token={token} notify={notify} />}
 
           {page === "verification" && (
             <>
