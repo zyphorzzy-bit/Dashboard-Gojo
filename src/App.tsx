@@ -3602,6 +3602,7 @@ function App() {
           {["invites", "birthdays", "afk", "reminders", "suggestions", "adminNotes", "serverGoals", "memberStats", "translation", "nicknameControl", "calendar", "fileHub", "adminPolls", "reviews", "contentApproval", "surveys", "recognition", "knowledgeBase", "temporaryAccess", "automatedReports"].includes(page) && selected && session && (
             <CommunityModulesPage
               guildId={selected.id}
+              apiUrl={CONFIG.apiUrl}
               token={session.access_token}
               page={page}
               channels={serverOptions?.channels || []}
