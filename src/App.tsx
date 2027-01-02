@@ -1020,6 +1020,7 @@ function App() {
         antiBan: "Moderação e Proteção",
         punishmentDm: "DMs de punição",
         welcome: "Mensagens e boas-vindas",
+        tribunal: "Tribunal / Proxy",
         verification: "Verificação",
         identity: "Personalização do Gojo",
         plans: "Planos VIP",
