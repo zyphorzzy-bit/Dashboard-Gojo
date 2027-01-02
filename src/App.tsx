@@ -2315,13 +2315,11 @@ function App() {
                     <span style={{ width: 38, height: 38, borderRadius: "50%", display: "grid", placeItems: "center", background: "linear-gradient(135deg,#30303a,#15151b)", fontWeight: 800 }}>G</span>
                     <div><b>Prévia do Instagram</b><small style={{ display: "block", opacity: .65 }}>Como a publicação aparece no feed do Discord</small></div>
                   </div>
-                  <div style={{ borderLeft: "3px solid #2563eb", borderRadius: 10, padding: 14, background: "#111114" }}>
-                    <b style={{ display: "block", marginBottom: 8 }}>📸 Nova publicação</b>
-                    <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}><span style={{ width: 28, height: 28, borderRadius: "50%", background: "#292932", display: "grid", placeItems: "center" }}>☺</span><b>Membro da comunidade</b></div>
-                    <div style={{ minHeight: 150, borderRadius: 9, background: "linear-gradient(135deg,#20232b,#101014 55%,#202b42)", display: "grid", placeItems: "center", color: "#aeb6c8" }}>Imagem da publicação</div>
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 12 }}>
-                      {[emojiSettings.like, emojiSettings.heart, "💬", "➤", emojiSettings.link].map((emoji, index) => <span key={index} style={{ padding: "7px 11px", borderRadius: 9, background: "#202025", border: "1px solid #303039" }}>{emoji}</span>)}
-                    </div>
+                  <div style={{ border: "1px solid #393044", borderRadius: 16, overflow: "hidden", background: "linear-gradient(155deg,#17131d,#0d0d11 58%)", boxShadow: "0 18px 45px rgba(0,0,0,.28)" }}>
+                    <div style={{ height: 3, background: "linear-gradient(90deg,#8b5cf6,#c084fc,#6d28d9)" }} />
+                    <div style={{ display: "flex", alignItems: "center", gap: 11, padding: "15px 16px" }}><span style={{ width: 40, height: 40, borderRadius: "50%", padding: 2, background: "linear-gradient(135deg,#a855f7,#6d28d9)", display: "grid", placeItems: "center" }}><span style={{ width: 34, height: 34, borderRadius: "50%", background: "#292331", display: "grid", placeItems: "center", color: "#e9d5ff", fontWeight: 800 }}>G</span></span><div style={{ minWidth: 0, flex: 1 }}><b style={{ display: "block", color: "#f5f3ff" }}>Membro da comunidade</b><small style={{ color: "#a1a1aa" }}>@membro · agora</small></div><span style={{ color: "#c4b5fd", fontSize: 12, fontWeight: 700 }}>INSTAGRAM</span></div>
+                    <div style={{ minHeight: 190, display: "grid", placeItems: "center", color: "#c4b5fd", background: "radial-gradient(circle at 50% 35%,#49305f,#21192b 48%,#111014 100%)", fontSize: 14 }}>Prévia da foto ou vídeo</div>
+                    <div style={{ padding: "14px 16px 16px" }}><div style={{ display: "flex", alignItems: "center", gap: 8, color: "#e9d5ff", marginBottom: 10 }}>{[emojiSettings.like, emojiSettings.heart, "💬", emojiSettings.link].map((emoji,index)=><span key={index} style={{ padding: "7px 10px", borderRadius: 10, background: "#241d2c", border: "1px solid #44344f" }}>{emoji}</span>)}</div><b style={{ color: "#fafafa", fontSize: 13 }}>Membro da comunidade</b><p style={{ color: "#d4d4d8", margin: "5px 0 0", fontSize: 13 }}>Uma legenda de exemplo para a publicação aparecer no feed.</p><small style={{ display: "block", color: "#8b8794", marginTop: 12 }}>Instagram da comunidade · Gojo</small></div>
                   </div>
                 </div>
                 <h3>Emojis de interação</h3>
