@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { createClient, type Session } from "@supabase/supabase-js";
 import GifManager from "./GifManager";
 import ReportsPage from "./ReportsPage";
+import CommunityModulesPage from "./CommunityModulesPage";
 import {
   Activity, ArrowUpRight, Bot, Check, ChevronDown, CircleHelp, ClipboardList, Film,
   CreditCard, Crown, Gauge, LayoutDashboard, LogOut, Menu,
@@ -60,7 +61,11 @@ type Page =
   | "identity"
   | "plans"
   | "owner"
-  | "support";
+  | "support"
+  | "invites" | "birthdays" | "afk" | "reminders" | "suggestions" | "adminNotes"
+  | "serverGoals" | "memberStats" | "translation" | "nicknameControl" | "calendar"
+  | "fileHub" | "adminPolls" | "reviews" | "contentApproval" | "surveys"
+  | "recognition" | "knowledgeBase" | "temporaryAccess" | "automatedReports";
 
 type RankCategorySettings = { enabled: boolean; channelId: string | null; resetPeriod: "never" | "daily" | "weekly" | "monthly"; leaderboardLimit: number; format: "embed" | "components" | "photo"; photoStyle: "dark" | "gradient" | "minimal"; photoBackground: string; photoAccent: string; showAvatars: boolean; showBadges: boolean; showValues: boolean; firstRoleId: string | null; secondRoleId: string | null; thirdRoleId: string | null };
 type RankSettings = { economy: RankCategorySettings; messages: RankCategorySettings; calls: RankCategorySettings };
@@ -313,6 +318,31 @@ const moduleGroups = [
       ["automation", "Logs e automações", Zap],
       ["ai", "Inteligência artificial", Bot],
       ["instagram", "Instagram da comunidade", Activity]
+    ]
+  },
+  {
+    title: "COMUNIDADE E FERRAMENTAS",
+    items: [
+      ["invites", "Rastreamento de convites", Users],
+      ["birthdays", "Aniversários", Sparkles],
+      ["afk", "Sistema AFK", Activity],
+      ["reminders", "Lembretes", Activity],
+      ["suggestions", "Sugestões privadas", ClipboardList],
+      ["adminNotes", "Notas administrativas", ClipboardList],
+      ["serverGoals", "Metas do servidor", Gauge],
+      ["memberStats", "Estatísticas pessoais", Activity],
+      ["translation", "Tradução automática", Sparkles],
+      ["nicknameControl", "Controle de apelidos", Users],
+      ["calendar", "Calendário do servidor", LayoutDashboard],
+      ["fileHub", "Central de arquivos", ClipboardList],
+      ["adminPolls", "Votações administrativas", Check],
+      ["reviews", "Avaliações", Sparkles],
+      ["contentApproval", "Aprovação de conteúdo", ShieldCheck],
+      ["surveys", "Pesquisas de satisfação", ClipboardList],
+      ["recognition", "Reconhecimento de membros", Crown],
+      ["knowledgeBase", "Base de conhecimento / FAQ", CircleHelp],
+      ["temporaryAccess", "Acesso temporário", Shield],
+      ["automatedReports", "Relatórios automáticos", Activity]
     ]
   },
   {
@@ -3567,6 +3597,15 @@ function App() {
                 </section>
               )}
             </div>
+          )}
+
+          {["invites", "birthdays", "afk", "reminders", "suggestions", "adminNotes", "serverGoals", "memberStats", "translation", "nicknameControl", "calendar", "fileHub", "adminPolls", "reviews", "contentApproval", "surveys", "recognition", "knowledgeBase", "temporaryAccess", "automatedReports"].includes(page) && selected && session && (
+            <CommunityModulesPage
+              guildId={selected.id}
+              token={session.access_token}
+              page={page}
+              channels={serverOptions?.channels || []}
+            />
           )}
 
           {page === "support" && (
