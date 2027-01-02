@@ -1055,7 +1055,27 @@ function App() {
         identity: "Personalização do Gojo",
         plans: "Planos VIP",
         owner: "Owner Panel",
-        support: "Suporte"
+        support: "Suporte",
+        invites: "Rastreamento de convites",
+        birthdays: "Aniversários",
+        afk: "AFK",
+        reminders: "Lembretes",
+        suggestions: "Sugestões privadas",
+        adminNotes: "Notas administrativas",
+        serverGoals: "Metas do servidor",
+        memberStats: "Estatísticas pessoais",
+        translation: "Tradução automática",
+        nicknameControl: "Controle de apelidos",
+        calendar: "Calendário do servidor",
+        fileHub: "Central de arquivos",
+        adminPolls: "Votações administrativas",
+        reviews: "Avaliações",
+        contentApproval: "Aprovação de conteúdo",
+        surveys: "Pesquisas de satisfação",
+        recognition: "Reconhecimento de membros",
+        knowledgeBase: "Base de conhecimento / FAQ",
+        temporaryAccess: "Acesso temporário",
+        automatedReports: "Relatórios automáticos"
       } satisfies Record<Page, string>)[page],
     [page]
   );
