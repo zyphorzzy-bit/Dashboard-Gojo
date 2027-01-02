@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 type Channel = { id: string; name: string };
 type ModuleConfig = { enabled: boolean; channelId: string | null; settings: Record<string, unknown> };
-type Props = { guildId: string; token: string; page: string; channels: Channel[] };
+type Props = { guildId: string; apiUrl: string; token: string; page: string; channels: Channel[] };
 
 const MODULES: Record<string, { name: string; description: string; fields: string[] }> = {
   invites: { name: "Rastreamento de convites", description: "Acompanhe convites utilizados e atribua entradas aos seus criadores.", fields: ["Canal de registro", "Mensagem de entrada"] },
@@ -29,7 +29,7 @@ const MODULES: Record<string, { name: string; description: string; fields: strin
 
 const DEFAULT_CONFIG: ModuleConfig = { enabled: false, channelId: null, settings: {} };
 
-export default function CommunityModulesPage({ guildId, token, page, channels }: Props) {
+export default function CommunityModulesPage({ guildId, apiUrl, token, page, channels }: Props) {
   const meta = MODULES[page];
   const [config, setConfig] = useState<ModuleConfig>(DEFAULT_CONFIG);
   const [loading, setLoading] = useState(true);
@@ -37,7 +37,7 @@ export default function CommunityModulesPage({ guildId, token, page, channels }:
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
-  const endpoint = useMemo(() => "https://gojo-zyphor.fadehost.app/api/servers/" + guildId + "/community-modules", [guildId]);
+  const endpoint = useMemo(() => apiUrl.replace(/\\/+$/, "") + "/api/servers/" + guildId + "/community-modules", [apiUrl, guildId]);
 
   const load = useCallback(async () => {
     setLoading(true);
